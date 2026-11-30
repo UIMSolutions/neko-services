@@ -1,0 +1,36 @@
+module neko.services.auditlog.application.dtos.auditlog;
+import neko.services.auditlog;
+
+mixin(ShowModule!());
+
+@safe:
+
+struct CreateAuditConfigRequest {
+  TenantId tenantId;
+  string name;
+  bool logDataAccess;
+  bool logDataModification;
+  bool logSecurityEvents;
+  bool logConfigurationChanges;
+  bool enableDataMasking;
+  string[] maskedFields;
+  string[] excludedServices;
+  AuditSeverity minimumSeverity;
+  int rateLimitPerSecond;
+}
+
+struct UpdateAuditConfigRequest {
+  AuditConfigId id;
+  TenantId tenantId;
+  string name;
+  ConfigStatus status;
+  bool logDataAccess;
+  bool logDataModification;
+  bool logSecurityEvents;
+  bool logConfigurationChanges;
+  bool enableDataMasking;
+  string[] maskedFields;
+  string[] excludedServices;
+  AuditSeverity minimumSeverity;
+  int rateLimitPerSecond;
+}

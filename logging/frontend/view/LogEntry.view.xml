@@ -1,0 +1,46 @@
+<mvc:View
+  controllerName="neko.services.logging.controller.LogEntry"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:f="sap.ui.layout.form"
+  xmlns="sap.m">
+  <Page id="logEntryPage" title="{i18n>logEntryTitle}" showNavButton="true" navButtonPress=".onNavBack"
+    busy="{entry>/busy}" busyIndicatorDelay="0">
+    <ObjectHeader title="{entry>/message}" responsive="true" backgroundDesign="Solid">
+      <statuses>
+        <ObjectStatus text="{entry>/level}" state="{path: 'entry>/level', formatter: '.formatter.levelState'}" inverted="true"/>
+      </statuses>
+      <attributes>
+        <ObjectAttribute title="{i18n>colTimestamp}" text="{path: 'entry>/timestamp', formatter: '.formatter.timestamp'}"/>
+        <ObjectAttribute title="{i18n>colSource}" text="{entry>/source}"/>
+        <ObjectAttribute title="{i18n>colComponent}" text="{entry>/componentName}"/>
+      </attributes>
+    </ObjectHeader>
+
+    <f:SimpleForm editable="false" layout="ColumnLayout" columnsM="2" columnsL="3" title="{i18n>logEntryContext}">
+      <Label text="ID"/><Text text="{entry>/id}"/>
+      <Label text="{i18n>fieldStream}"/><Text text="{entry>/streamId}"/>
+      <Label text="{i18n>fieldTrace}"/>
+      <Link text="{entry>/traceId}" press=".onOpenTrace" enabled="{= !!${entry>/traceId} }"/>
+      <Label text="{i18n>fieldSpan}"/><Text text="{entry>/spanId}"/>
+      <Label text="{i18n>fieldCorrelation}"/><Text text="{entry>/correlationId}"/>
+      <Label text="{i18n>fieldRequest}"/><Text text="{entry>/requestId}"/>
+      <Label text="{i18n>fieldSpace}"/><Text text="{entry>/orgName} / {entry>/spaceName}"/>
+      <Label text="{i18n>fieldResource}"/><Text text="{entry>/resourceType} {entry>/resourceId}"/>
+      <Label text="{i18n>fieldTags}"/><Text text="{path: 'entry>/tags', formatter: '.formatter.list'}"/>
+    </f:SimpleForm>
+
+    <Table items="{entry>/attributeList}" headerText="{i18n>logEntryAttributes}" noDataText="{i18n>logEntryNoAttributes}"
+      class="sapUiResponsiveContentPadding">
+      <columns>
+        <Column width="16rem"><Text text="{i18n>colKey}"/></Column>
+        <Column><Text text="{i18n>colValue}"/></Column>
+      </columns>
+      <items>
+        <ColumnListItem>
+          <Text text="{entry>key}"/>
+          <Text text="{entry>value}" wrapping="true"/>
+        </ColumnListItem>
+      </items>
+    </Table>
+  </Page>
+</mvc:View>

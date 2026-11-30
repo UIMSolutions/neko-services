@@ -1,0 +1,10 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+  <ActionSheet id="userMenu" title="{session>/displayName}" showCancelButton="true" placement="Bottom">
+    <Button text="{session>/user/userName} ({session>/user/tenantId})" icon="sap-icon://employee" enabled="false"/>
+    <Button text="{i18n>passwordTitle}" icon="sap-icon://key" press=".onChangePassword"
+      visible="{= ${session>/user/authMethod} === 'local' }"/>
+    <Button text="{i18n>logout}" icon="sap-icon://log" press=".onLogout"/>
+    <Button text="{i18n>logoutEverywhere}" icon="sap-icon://journey-depart" press=".onLogoutEverywhere"
+      visible="{= ${session>/user/authMethod} === 'local' }"/>
+  </ActionSheet>
+</core:FragmentDefinition>

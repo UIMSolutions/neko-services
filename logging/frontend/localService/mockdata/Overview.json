@@ -1,0 +1,8 @@
+{
+  "tenantId": "default", "totalLogEntries": 3, "logsLastHour": 3, "errorsLastHour": 1, "totalSpans": 3,
+  "totalStreams": 1, "totalDashboards": 0, "totalAlertRules": 1, "openAlerts": 1, "criticalAlerts": 0,
+  "totalPipelines": 0, "activePipelines": 0, "totalChannels": 0, "totalUsers": 1,
+  "levels": [{ "level": "trace", "count": 0 }, { "level": "debug", "count": 0 }, { "level": "info", "count": 1 },
+             { "level": "warning", "count": 1 }, { "level": "error", "count": 1 }, { "level": "fatal", "count": 0 }],
+  "recentErrors": [], "generatedAt": 1795622237777
+}

@@ -1,0 +1,32 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+  <Dialog id="traceDialog" title="{i18n>traceTitle}: {trace>/traceId}" contentWidth="60rem" resizable="true" draggable="true">
+    <content>
+      <Table items="{trace>/spans}" noDataText="{i18n>tracesNoData}">
+        <columns>
+          <Column width="12rem"><Text text="{i18n>colStart}"/></Column>
+          <Column width="10rem"><Text text="{i18n>colService}"/></Column>
+          <Column><Text text="{i18n>colOperation}"/></Column>
+          <Column width="6rem"><Text text="{i18n>colKind}"/></Column>
+          <Column width="6rem"><Text text="{i18n>colStatus}"/></Column>
+          <Column hAlign="End" width="7rem"><Text text="{i18n>colDuration}"/></Column>
+        </columns>
+        <items>
+          <ColumnListItem>
+            <Text text="{path: 'trace>startTime', formatter: '.formatter.timestamp'}"/>
+            <Text text="{trace>serviceName}"/>
+            <ObjectIdentifier title="{trace>operationName}" text="{= ${trace>parentSpanId} ? '↳ ' + ${trace>parentSpanId} : '' }"/>
+            <Text text="{trace>kind}"/>
+            <ObjectStatus text="{trace>status}" state="{= ${trace>status} === 'error' ? 'Error' : (${trace>status} === 'ok' ? 'Success' : 'None') }"/>
+            <Text text="{path: 'trace>durationMs', formatter: '.formatter.duration'}"/>
+          </ColumnListItem>
+        </items>
+      </Table>
+    </content>
+    <beginButton>
+      <Button text="{i18n>traceShowLogs}" press=".onTraceLogs"/>
+    </beginButton>
+    <endButton>
+      <Button text="{i18n>close}" press=".onCloseDialog"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

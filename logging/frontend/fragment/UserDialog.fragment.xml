@@ -1,0 +1,31 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form">
+  <Dialog id="userDialog" title="{i18n>userCreateTitle}" contentWidth="28rem">
+    <content>
+      <MessageStrip text="{ui>/dialog/error}" type="Error" showIcon="true" visible="{= !!${ui>/dialog/error} }"
+        class="sapUiSmallMargin"/>
+      <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanS="12">
+        <Label text="{i18n>loginUser}" required="true"/>
+        <Input value="{ui>/userDraft/userName}"/>
+        <Label text="{i18n>userDisplayName}"/>
+        <Input value="{ui>/userDraft/displayName}"/>
+        <Label text="{i18n>userEmail}"/>
+        <Input value="{ui>/userDraft/email}" type="Email"/>
+        <Label text="{i18n>loginPassword}" required="true"/>
+        <Input value="{ui>/userDraft/password}" type="Password" placeholder="{i18n>passwordRules}"/>
+        <Label text="{i18n>colRoles}" required="true"/>
+        <MultiComboBox selectedKeys="{ui>/userDraft/roles}">
+          <core:Item key="viewer" text="{i18n>roleViewer}"/>
+          <core:Item key="ingestor" text="{i18n>roleIngestor}"/>
+          <core:Item key="operator" text="{i18n>roleOperator}"/>
+          <core:Item key="admin" text="{i18n>roleAdmin}"/>
+        </MultiComboBox>
+      </f:SimpleForm>
+    </content>
+    <beginButton>
+      <Button text="{i18n>create}" type="Emphasized" press=".onSaveUser"/>
+    </beginButton>
+    <endButton>
+      <Button text="{i18n>cancel}" press=".onCloseDialog"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

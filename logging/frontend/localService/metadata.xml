@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:DataServices>
+    <Schema Namespace="neko.services.logging" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <EntityType Name="LogEntry">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="streamId" Type="Edm.String"/>
+        <Property Name="timestamp" Type="Edm.Int64"/>
+        <Property Name="level" Type="Edm.String"/>
+        <Property Name="source" Type="Edm.String"/>
+        <Property Name="message" Type="Edm.String"/>
+        <Property Name="traceId" Type="Edm.String"/>
+        <Property Name="spanId" Type="Edm.String"/>
+        <Property Name="requestId" Type="Edm.String"/>
+        <Property Name="correlationId" Type="Edm.String"/>
+        <Property Name="componentName" Type="Edm.String"/>
+        <Property Name="spaceName" Type="Edm.String"/>
+        <Property Name="orgName" Type="Edm.String"/>
+        <Property Name="resourceType" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="tags" Type="Collection(Edm.String)"/>
+      </EntityType>
+      <EntityType Name="Trace">
+        <Key><PropertyRef Name="traceId"/></Key>
+        <Property Name="traceId" Type="Edm.String" Nullable="false"/>
+        <Property Name="rootOperation" Type="Edm.String"/>
+        <Property Name="rootService" Type="Edm.String"/>
+        <Property Name="services" Type="Collection(Edm.String)"/>
+        <Property Name="spanCount" Type="Edm.Int64"/>
+        <Property Name="errorCount" Type="Edm.Int64"/>
+        <Property Name="startTime" Type="Edm.Int64"/>
+        <Property Name="durationMs" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityType Name="Alert">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="ruleId" Type="Edm.String"/>
+        <Property Name="ruleName" Type="Edm.String"/>
+        <Property Name="severity" Type="Edm.String"/>
+        <Property Name="state" Type="Edm.String"/>
+        <Property Name="message" Type="Edm.String"/>
+        <Property Name="matchCount" Type="Edm.Int64"/>
+        <Property Name="sampleLogEntryId" Type="Edm.String"/>
+        <Property Name="triggeredAt" Type="Edm.Int64"/>
+        <Property Name="lastMatchAt" Type="Edm.Int64"/>
+        <Property Name="acknowledgedBy" Type="Edm.String"/>
+        <Property Name="acknowledgedAt" Type="Edm.Int64"/>
+        <Property Name="resolvedBy" Type="Edm.String"/>
+        <Property Name="resolvedAt" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityType Name="AlertRule">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="condition" Type="Edm.String"/>
+        <Property Name="field" Type="Edm.String"/>
+        <Property Name="pattern" Type="Edm.String"/>
+        <Property Name="minLevel" Type="Edm.String"/>
+        <Property Name="streamId" Type="Edm.String"/>
+        <Property Name="thresholdValue" Type="Edm.Double"/>
+        <Property Name="thresholdOperator" Type="Edm.String"/>
+        <Property Name="evaluationWindowSeconds" Type="Edm.Int32"/>
+        <Property Name="suppressWhileOpen" Type="Edm.Boolean"/>
+        <Property Name="severity" Type="Edm.String"/>
+        <Property Name="channelIds" Type="Collection(Edm.String)"/>
+        <Property Name="isEnabled" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityType Name="LogStream">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="sourceType" Type="Edm.String"/>
+        <Property Name="retentionPolicyId" Type="Edm.String"/>
+        <Property Name="isActive" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityType Name="Pipeline">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="sourceType" Type="Edm.String"/>
+        <Property Name="format" Type="Edm.String"/>
+        <Property Name="targetStreamId" Type="Edm.String"/>
+        <Property Name="isActive" Type="Edm.Boolean"/>
+        <Property Name="processedCount" Type="Edm.Int64"/>
+        <Property Name="droppedCount" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityType Name="Dashboard">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="isDefault" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityType Name="NotificationChannel">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="channelType" Type="Edm.String"/>
+        <Property Name="state" Type="Edm.String"/>
+        <Property Name="emailRecipients" Type="Collection(Edm.String)"/>
+        <Property Name="emailSubjectPrefix" Type="Edm.String"/>
+        <Property Name="url" Type="Edm.String"/>
+        <Property Name="slackChannel" Type="Edm.String"/>
+        <Property Name="lastError" Type="Edm.String"/>
+        <Property Name="lastDeliveryAt" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityType Name="RetentionPolicy">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="dataType" Type="Edm.String"/>
+        <Property Name="retentionDays" Type="Edm.Int32"/>
+        <Property Name="isDefault" Type="Edm.Boolean"/>
+        <Property Name="isActive" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityContainer Name="EntityContainer">
+        <EntitySet Name="LogEntries" EntityType="neko.services.logging.LogEntry"/>
+        <EntitySet Name="Traces" EntityType="neko.services.logging.Trace"/>
+        <EntitySet Name="Alerts" EntityType="neko.services.logging.Alert"/>
+        <EntitySet Name="AlertRules" EntityType="neko.services.logging.AlertRule"/>
+        <EntitySet Name="LogStreams" EntityType="neko.services.logging.LogStream"/>
+        <EntitySet Name="Pipelines" EntityType="neko.services.logging.Pipeline"/>
+        <EntitySet Name="Dashboards" EntityType="neko.services.logging.Dashboard"/>
+        <EntitySet Name="NotificationChannels" EntityType="neko.services.logging.NotificationChannel"/>
+        <EntitySet Name="RetentionPolicies" EntityType="neko.services.logging.RetentionPolicy"/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

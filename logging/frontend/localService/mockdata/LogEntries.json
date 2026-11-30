@@ -1,0 +1,5 @@
+[
+  { "id": "7d1c0d7e-0001", "tenantId": "default", "timestamp": 1795622237777, "level": "error", "source": "orders", "componentName": "checkout", "message": "DB timeout after 30s", "traceId": "trace-42", "spanId": "span-1", "correlationId": "c-1", "tags": ["db"] },
+  { "id": "7d1c0d7e-0002", "tenantId": "default", "timestamp": 1795622230000, "level": "warning", "source": "orders", "componentName": "checkout", "message": "Retrying payment provider", "traceId": "trace-42", "spanId": "span-2", "correlationId": "c-1", "tags": [] },
+  { "id": "7d1c0d7e-0003", "tenantId": "default", "timestamp": 1795622220000, "level": "info", "source": "gateway", "componentName": "router", "message": "GET /orders 200 (12 ms)", "traceId": "trace-42", "spanId": "span-0", "correlationId": "c-1", "tags": ["http"] }
+]

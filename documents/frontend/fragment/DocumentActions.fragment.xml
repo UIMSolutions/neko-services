@@ -1,0 +1,11 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+  <ActionSheet id="documentActions" showCancelButton="true" placement="Bottom">
+    <Button text="{i18n>move}" icon="sap-icon://move" press=".onMove" enabled="{doc>/canEdit}"/>
+    <Button text="{i18n>archive}" icon="sap-icon://inbox" press=".onArchive"
+      visible="{= ${doc>/document/status} !== 'archived' }" enabled="{= ${doc>/canWrite} &amp;&amp; !${doc>/document/checkedOutBy} }"/>
+    <Button text="{i18n>unarchive}" icon="sap-icon://open-folder" press=".onUnarchive"
+      visible="{= ${doc>/document/status} === 'archived' }" enabled="{doc>/canWrite}"/>
+    <Button text="{i18n>copyId}" icon="sap-icon://copy" press=".onCopyId"/>
+    <Button text="{i18n>delete}" icon="sap-icon://delete" press=".onDelete" type="Reject" enabled="{doc>/canDelete}"/>
+  </ActionSheet>
+</core:FragmentDefinition>

@@ -1,0 +1,32 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form">
+  <Dialog id="permissionDialog" title="{i18n>permissionGrant}" contentWidth="28rem">
+    <content>
+      <MessageStrip text="{ui>/dialog/error}" type="Error" showIcon="true" visible="{= !!${ui>/dialog/error} }"
+        class="sapUiSmallMargin"/>
+      <MessageStrip text="{i18n>permissionHint}" type="Information" showIcon="true" class="sapUiSmallMargin"/>
+      <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanS="12">
+        <Label text="{i18n>permissionOn}"/>
+        <Select selectedKey="{ui>/permissionDraft/target}" items="{ui>/permissionDraft/targets}" width="100%">
+          <core:Item key="{ui>key}" text="{ui>text}"/>
+        </Select>
+        <Label text="{i18n>loginUser}" required="true"/>
+        <Input value="{ui>/permissionDraft/userName}" suggestionItems="{ui>/users}" showSuggestion="true">
+          <suggestionItems><core:Item text="{ui>userName}"/></suggestionItems>
+        </Input>
+        <Label text="{i18n>colLevel}"/>
+        <Select selectedKey="{ui>/permissionDraft/level}">
+          <core:Item key="read" text="{i18n>level_read}"/>
+          <core:Item key="write" text="{i18n>level_write}"/>
+          <core:Item key="admin" text="{i18n>level_admin}"/>
+          <core:Item key="owner" text="{i18n>level_owner}"/>
+        </Select>
+      </f:SimpleForm>
+    </content>
+    <beginButton>
+      <Button text="{i18n>grant}" type="Emphasized" press=".onSavePermission"/>
+    </beginButton>
+    <endButton>
+      <Button text="{i18n>cancel}" press=".onCloseDialog"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

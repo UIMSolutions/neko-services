@@ -1,0 +1,26 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:u="sap.ui.unified">
+  <Dialog id="uploadDialog" title="{ui>/dialog/title}" contentWidth="30rem">
+    <content>
+      <MessageStrip text="{ui>/dialog/error}" type="Error" showIcon="true" visible="{= !!${ui>/dialog/error} }"
+        class="sapUiSmallMargin"/>
+      <MessageStrip text="{i18n>checkInHint}" type="Information" showIcon="true" visible="{= ${ui>/dialog/mode} === 'checkin' }"
+        class="sapUiSmallMargin"/>
+      <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanS="12">
+        <Label text="{i18n>file}" required="{= ${ui>/dialog/mode} === 'version' }"/>
+        <u:FileUploader id="versionUploader" width="100%" change=".onVersionFileChange" sameFilenameAllowed="true"
+          placeholder="{i18n>chooseFile}"/>
+        <Label text="{i18n>versionComment}"/>
+        <Input value="{ui>/uploadDraft/comment}" maxLength="500"/>
+        <Label text=""/>
+        <CheckBox text="{i18n>majorVersion}" selected="{ui>/uploadDraft/major}"/>
+      </f:SimpleForm>
+    </content>
+    <beginButton>
+      <Button text="{= ${ui>/dialog/mode} === 'checkin' ? ${i18n>checkIn} : ${i18n>upload} }" type="Emphasized"
+        press=".onConfirmUpload"/>
+    </beginButton>
+    <endButton>
+      <Button text="{i18n>cancel}" press=".onCloseDialog"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

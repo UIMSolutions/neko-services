@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:DataServices>
+    <Schema Namespace="neko.services.documents" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <EntityType Name="Repository">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="status" Type="Edm.String"/>
+        <Property Name="maxFileSize" Type="Edm.Int64"/>
+        <Property Name="allowedFileTypes" Type="Collection(Edm.String)"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="folderCount" Type="Edm.Int64"/>
+        <Property Name="documentCount" Type="Edm.Int64"/>
+        <Property Name="storageBytes" Type="Edm.Int64"/>
+        <Property Name="myPermission" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="Folder">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="repositoryId" Type="Edm.String"/>
+        <Property Name="parentFolderId" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="path" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="myPermission" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="Document">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="repositoryId" Type="Edm.String"/>
+        <Property Name="folderId" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="contentCategory" Type="Edm.String"/>
+        <Property Name="linkUrl" Type="Edm.String"/>
+        <Property Name="status" Type="Edm.String"/>
+        <Property Name="tags" Type="Collection(Edm.String)"/>
+        <Property Name="currentVersionId" Type="Edm.String"/>
+        <Property Name="versionLabel" Type="Edm.String"/>
+        <Property Name="versionCount" Type="Edm.Int32"/>
+        <Property Name="mimeType" Type="Edm.String"/>
+        <Property Name="fileSize" Type="Edm.Int64"/>
+        <Property Name="checksum" Type="Edm.String"/>
+        <Property Name="checkedOutBy" Type="Edm.String"/>
+        <Property Name="checkedOutByName" Type="Edm.String"/>
+        <Property Name="checkedOutAt" Type="Edm.Int64"/>
+        <Property Name="checkedOutByMe" Type="Edm.Boolean"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="updatedBy" Type="Edm.String"/>
+        <Property Name="path" Type="Edm.String"/>
+        <Property Name="isFavorite" Type="Edm.Boolean"/>
+        <Property Name="myPermission" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="DocumentVersion">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="documentId" Type="Edm.String"/>
+        <Property Name="label" Type="Edm.String"/>
+        <Property Name="major" Type="Edm.Int32"/>
+        <Property Name="minor" Type="Edm.Int32"/>
+        <Property Name="status" Type="Edm.String"/>
+        <Property Name="fileName" Type="Edm.String"/>
+        <Property Name="mimeType" Type="Edm.String"/>
+        <Property Name="fileSize" Type="Edm.Int64"/>
+        <Property Name="checksum" Type="Edm.String"/>
+        <Property Name="comment" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="createdByName" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="Share">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="documentId" Type="Edm.String"/>
+        <Property Name="documentName" Type="Edm.String"/>
+        <Property Name="shareType" Type="Edm.String"/>
+        <Property Name="sharedWith" Type="Edm.String"/>
+        <Property Name="permissionLevel" Type="Edm.String"/>
+        <Property Name="status" Type="Edm.String"/>
+        <Property Name="expiresAt" Type="Edm.Int64"/>
+        <Property Name="note" Type="Edm.String"/>
+        <Property Name="accessCount" Type="Edm.Int64"/>
+        <Property Name="lastAccessedAt" Type="Edm.Int64"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="Permission">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="resourceType" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="resourceName" Type="Edm.String"/>
+        <Property Name="userName" Type="Edm.String"/>
+        <Property Name="level" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="Favorite">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="resourceType" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="repositoryId" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="path" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityContainer Name="EntityContainer">
+        <EntitySet Name="Repositories" EntityType="neko.services.documents.Repository"/>
+        <EntitySet Name="Folders" EntityType="neko.services.documents.Folder"/>
+        <EntitySet Name="Documents" EntityType="neko.services.documents.Document"/>
+        <EntitySet Name="DocumentVersions" EntityType="neko.services.documents.DocumentVersion"/>
+        <EntitySet Name="Shares" EntityType="neko.services.documents.Share"/>
+        <EntitySet Name="Permissions" EntityType="neko.services.documents.Permission"/>
+        <EntitySet Name="Favorites" EntityType="neko.services.documents.Favorite"/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

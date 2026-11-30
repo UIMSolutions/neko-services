@@ -1,0 +1,348 @@
+<mvc:View
+  controllerName="neko.services.documents.controller.Main"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns:f="sap.f"
+  xmlns:l="sap.ui.layout"
+  xmlns:u="sap.ui.unified"
+  xmlns="sap.m">
+  <Page id="mainPage" enableScrolling="true">
+    <customHeader>
+      <f:ShellBar id="shellBar" title="{i18n>appTitle}" secondTitle="{session>/user/tenantId}"
+        showSearch="true" searchButtonPressed=".onShellSearch">
+        <f:profile>
+          <Avatar id="avatar" initials="{session>/initials}" press=".onAvatarPress" tooltip="{session>/displayName}"/>
+        </f:profile>
+      </f:ShellBar>
+    </customHeader>
+
+    <IconTabBar id="tabs" selectedKey="{ui>/selectedTab}" select=".onTabSelect" expandable="false"
+      stretchContentHeight="false" applyContentPadding="true" class="sapUiResponsiveContentPadding">
+      <items>
+
+        <!-- ── Overview ─────────────────────────────────────────────────── -->
+        <IconTabFilter key="overview" icon="sap-icon://business-objects-experience" text="{i18n>tabOverview}">
+          <l:HorizontalLayout allowWrapping="true">
+            <GenericTile header="{i18n>kpiDocuments}" subheader="{ui>/dashboard/versions} {i18n>kpiVersions}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileBrowse">
+              <TileContent><NumericContent value="{ui>/dashboard/documents}" icon="sap-icon://document" withMargin="false"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiFolders}" subheader="{ui>/dashboard/repositories} {i18n>kpiRepositories}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileRepositories">
+              <TileContent><NumericContent value="{ui>/dashboard/folders}" icon="sap-icon://folder-blank" withMargin="false"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiStorage}" subheader="{i18n>kpiStorageSub}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+              <TileContent><Text text="{path: 'ui>/dashboard/storageBytes', formatter: '.formatter.bytes'}" class="sapMNCValue"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiCheckedOut}" subheader="{ui>/dashboard/checkedOutByMe} {i18n>kpiByMe}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileCheckedOut">
+              <TileContent><NumericContent value="{ui>/dashboard/checkedOut}" icon="sap-icon://locked" withMargin="false"
+                valueColor="{= ${ui>/dashboard/checkedOutByMe} > 0 ? 'Critical' : 'Neutral' }"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiShares}" subheader="{ui>/dashboard/favorites} {i18n>kpiFavorites}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileShares">
+              <TileContent><NumericContent value="{ui>/dashboard/activeShares}" icon="sap-icon://share-2" withMargin="false"/></TileContent>
+            </GenericTile>
+          </l:HorizontalLayout>
+
+          <Table id="myCheckoutsTable" items="{ui>/dashboard/myCheckouts}" class="sapUiSmallMarginTop"
+            headerText="{i18n>overviewMyCheckouts}" noDataText="{i18n>overviewNoCheckouts}"
+            visible="{= ${ui>/dashboard/checkedOutByMe} > 0 }">
+            <columns>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colPath}"/></Column>
+              <Column width="6rem"><Text text="{i18n>colVersion}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true" width="12rem"><Text text="{i18n>colCheckedOutAt}"/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onOpenDocument">
+                <cells>
+                  <ObjectIdentifier title="{ui>name}"/>
+                  <Text text="{ui>path}"/>
+                  <Text text="{ui>versionLabel}"/>
+                  <Text text="{path: 'ui>checkedOutAt', formatter: '.formatter.dateTime'}"/>
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+
+          <Table id="recentTable" items="{ui>/dashboard/recentDocuments}" class="sapUiSmallMarginTop"
+            headerText="{i18n>overviewRecent}" noDataText="{i18n>noDocuments}">
+            <columns>
+              <Column width="3rem"><Text text=""/></Column>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colPath}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colStatus}"/></Column>
+              <Column width="5rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colVersion}"/></Column>
+              <Column width="12rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colModified}"/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onOpenDocument">
+                <cells>
+                  <core:Icon src="{parts: [{value: 'document'}, 'ui>mimeType', 'ui>contentCategory'], formatter: '.formatter.documentIcon'}"/>
+                  <ObjectIdentifier title="{ui>name}" text="{ui>description}"/>
+                  <Text text="{ui>path}"/>
+                  <ObjectStatus text="{path: 'ui>status', formatter: '.statusText'}" state="{path: 'ui>status', formatter: '.formatter.statusState'}"
+                    icon="{path: 'ui>status', formatter: '.formatter.statusIcon'}"/>
+                  <Text text="{ui>versionLabel}"/>
+                  <Text text="{path: 'ui>updatedAt', formatter: '.formatter.dateTime'}"/>
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Browse ───────────────────────────────────────────────────── -->
+        <IconTabFilter key="browse" icon="sap-icon://folder" text="{i18n>tabBrowse}">
+          <Table id="browseTable" items="{ui>/browse/items}" mode="None" growing="true" growingThreshold="200"
+            noDataText="{i18n>browseEmpty}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Select id="repositorySelect" selectedKey="{ui>/browse/repositoryId}" change=".onRepositoryChange"
+                  items="{ui>/repositories}" width="14rem" tooltip="{i18n>colRepository}">
+                  <core:Item key="{ui>id}" text="{ui>name}"/>
+                </Select>
+                <Breadcrumbs id="breadcrumbs" currentLocationText="{= ${ui>/browse/folder/name} || ${ui>/browse/repository/name} }"
+                  links="{ui>/browse/crumbs}">
+                  <Link text="{ui>name}" press=".onCrumbPress"/>
+                </Breadcrumbs>
+                <ToolbarSpacer/>
+                <Button icon="sap-icon://favorite" tooltip="{i18n>addFavorite}" press=".onFavoriteFolder"/>
+                <Button icon="sap-icon://add-folder" text="{i18n>newFolder}" press=".onCreateFolder"
+                  enabled="{ui>/browse/canWrite}"/>
+                <Button icon="sap-icon://add-document" text="{i18n>newLink}" press=".onCreateLink"
+                  enabled="{ui>/browse/canWrite}"/>
+                <u:FileUploader id="browseUploader" buttonOnly="true" buttonText="{i18n>upload}" icon="sap-icon://upload"
+                  multiple="true" sameFilenameAllowed="true" change=".onUploadFiles" enabled="{ui>/browse/canWrite}"
+                  iconFirst="true" style="Emphasized"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadBrowse"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column width="3rem"><Text text=""/></Column>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colStatus}"/></Column>
+              <Column width="5rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colVersion}"/></Column>
+              <Column width="6rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colSize}"/></Column>
+              <Column width="12rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colModified}"/></Column>
+              <Column width="10rem" hAlign="End"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onBrowseItemPress">
+                <cells>
+                  <core:Icon src="{parts: ['ui>kind', 'ui>mimeType', 'ui>contentCategory'], formatter: '.formatter.documentIcon'}"/>
+                  <ObjectIdentifier title="{ui>name}" text="{ui>description}"/>
+                  <ObjectStatus text="{path: 'ui>status', formatter: '.statusText'}" state="{path: 'ui>status', formatter: '.formatter.statusState'}"
+                    icon="{path: 'ui>status', formatter: '.formatter.statusIcon'}"
+                    tooltip="{= ${ui>checkedOutByName} ? ${i18n>checkedOutBy} + ' ' + ${ui>checkedOutByName} : '' }"/>
+                  <Text text="{ui>versionLabel}"/>
+                  <Text text="{= ${ui>kind} === 'document' &amp;&amp; ${ui>fileSize} > 0 ? ${path: 'ui>fileSize', formatter: '.formatter.bytes'} : '' }"/>
+                  <Text text="{path: 'ui>updatedAt', formatter: '.formatter.dateTime'}"/>
+                  <HBox justifyContent="End">
+                    <Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>download}" press=".onDownloadRow"
+                      visible="{= ${ui>kind} === 'document' &amp;&amp; !!${ui>currentVersionId} }"/>
+                    <Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>rename}" press=".onRenameFolder"
+                      visible="{= ${ui>kind} === 'folder' &amp;&amp; ${path: 'ui>myPermission', formatter: '.formatter.canWrite'} }"/>
+                    <Button icon="sap-icon://move" type="Transparent" tooltip="{i18n>move}" press=".onMoveRow"
+                      visible="{path: 'ui>myPermission', formatter: '.formatter.canWrite'}"/>
+                    <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDeleteRow"
+                      visible="{path: 'ui>myPermission', formatter: '.formatter.canAdmin'}"/>
+                  </HBox>
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Search ───────────────────────────────────────────────────── -->
+        <IconTabFilter key="search" icon="sap-icon://search" text="{i18n>tabSearch}">
+          <Table id="searchTable" items="{ui>/search/results}" growing="true" growingThreshold="50"
+            noDataText="{i18n>searchNoResults}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <SearchField id="searchField" value="{ui>/search/text}" search=".onSearch" width="20rem"
+                  placeholder="{i18n>searchPlaceholder}"/>
+                <Select selectedKey="{ui>/search/status}" change=".onSearch" width="11rem">
+                  <core:Item key="" text="{i18n>statusAll}"/>
+                  <core:Item key="active" text="{i18n>status_active}"/>
+                  <core:Item key="draft" text="{i18n>status_draft}"/>
+                  <core:Item key="checkedOut" text="{i18n>status_checkedOut}"/>
+                  <core:Item key="archived" text="{i18n>status_archived}"/>
+                </Select>
+                <CheckBox text="{i18n>checkedOutByMe}" selected="{ui>/search/mine}" select=".onSearch"/>
+                <ToolbarSpacer/>
+                <Title text="{i18n>searchHits} ({ui>/search/count})" level="H4"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column width="3rem"><Text text=""/></Column>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colPath}"/></Column>
+              <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colTags}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colStatus}"/></Column>
+              <Column width="12rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colModified}"/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onOpenDocument">
+                <cells>
+                  <core:Icon src="{parts: [{value: 'document'}, 'ui>mimeType', 'ui>contentCategory'], formatter: '.formatter.documentIcon'}"/>
+                  <ObjectIdentifier title="{ui>name}" text="{ui>description}"/>
+                  <Text text="{ui>path}"/>
+                  <Text text="{path: 'ui>tags', formatter: '.formatter.list'}"/>
+                  <ObjectStatus text="{path: 'ui>status', formatter: '.statusText'}" state="{path: 'ui>status', formatter: '.formatter.statusState'}"/>
+                  <Text text="{path: 'ui>updatedAt', formatter: '.formatter.dateTime'}"/>
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Favorites ────────────────────────────────────────────────── -->
+        <IconTabFilter key="favorites" icon="sap-icon://favorite" text="{i18n>tabFavorites}" count="{= ${ui>/favorites}.length || '' }">
+          <List id="favoriteList" items="{ui>/favorites}" noDataText="{i18n>favoritesEmpty}" mode="Delete" delete=".onDeleteFavorite">
+            <StandardListItem title="{ui>name}" description="{ui>path}" type="Navigation" press=".onOpenFavorite"
+              icon="{= ${ui>resourceType} === 'document' ? 'sap-icon://document' : (${ui>resourceType} === 'folder' ? 'sap-icon://folder-blank' : 'sap-icon://database') }"
+              info="{path: 'ui>resourceType', formatter: '.resourceTypeText'}"/>
+          </List>
+        </IconTabFilter>
+
+        <!-- ── Shares ───────────────────────────────────────────────────── -->
+        <IconTabFilter key="shares" icon="sap-icon://share-2" text="{i18n>tabShares}">
+          <Table id="shareTable" items="{ui>/shares}" noDataText="{i18n>sharesEmpty}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title text="{i18n>sharesTitle}"/>
+                <ToolbarSpacer/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadShares"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column><Text text="{i18n>colDocument}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colShareType}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colSharedWith}"/></Column>
+              <Column width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colLevel}"/></Column>
+              <Column width="7rem"><Text text="{i18n>colStatus}"/></Column>
+              <Column width="10rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colExpires}"/></Column>
+              <Column width="5rem" hAlign="End" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colAccesses}"/></Column>
+              <Column width="6rem" hAlign="End"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onOpenShareDocument">
+                <cells>
+                  <ObjectIdentifier title="{ui>documentName}" text="{ui>note}"/>
+                  <Text text="{path: 'ui>shareType', formatter: '.shareTypeText'}"/>
+                  <Text text="{ui>sharedWith}"/>
+                  <Text text="{path: 'ui>permissionLevel', formatter: '.levelText'}"/>
+                  <ObjectStatus text="{path: 'ui>status', formatter: '.statusText'}" state="{path: 'ui>status', formatter: '.formatter.statusState'}"/>
+                  <Text text="{path: 'ui>expiresAt', formatter: '.formatter.dateTime'}"/>
+                  <Text text="{ui>accessCount}"/>
+                  <HBox justifyContent="End">
+                    <Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>revoke}" press=".onRevokeShare"
+                      visible="{= ${ui>status} === 'active' }"/>
+                    <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDeleteShare"/>
+                  </HBox>
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Repositories ─────────────────────────────────────────────── -->
+        <IconTabFilter key="repositories" icon="sap-icon://database" text="{i18n>tabRepositories}">
+          <Table id="repositoryTable" items="{ui>/repositories}" noDataText="{i18n>repositoriesEmpty}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title text="{i18n>tabRepositories}"/>
+                <ToolbarSpacer/>
+                <Button icon="sap-icon://add" text="{i18n>create}" press=".onCreateRepository" visible="{session>/canAdmin}"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadRepositories"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column width="7rem"><Text text="{i18n>colStatus}"/></Column>
+              <Column width="6rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>kpiDocuments}"/></Column>
+              <Column width="6rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>kpiFolders}"/></Column>
+              <Column width="7rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>kpiStorage}"/></Column>
+              <Column width="7rem" hAlign="End" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colMaxFileSize}"/></Column>
+              <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colFileTypes}"/></Column>
+              <Column width="11rem" hAlign="End"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onOpenRepository">
+                <cells>
+                  <ObjectIdentifier title="{ui>name}" text="{ui>description}"/>
+                  <ObjectStatus text="{path: 'ui>status', formatter: '.statusText'}" state="{path: 'ui>status', formatter: '.formatter.statusState'}"/>
+                  <Text text="{ui>documentCount}"/>
+                  <Text text="{ui>folderCount}"/>
+                  <Text text="{path: 'ui>storageBytes', formatter: '.formatter.bytes'}"/>
+                  <Text text="{path: 'ui>maxFileSize', formatter: '.formatter.bytes'}"/>
+                  <Text text="{path: 'ui>allowedFileTypes', formatter: '.fileTypesText'}"/>
+                  <HBox justifyContent="End">
+                    <Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>edit}" press=".onEditRepository"
+                      visible="{path: 'ui>myPermission', formatter: '.formatter.canAdmin'}"/>
+                    <Button icon="sap-icon://locked" type="Transparent" tooltip="{i18n>deactivate}" press=".onRepositoryStatus"
+                      visible="{= ${ui>status} === 'active' &amp;&amp; ${path: 'ui>myPermission', formatter: '.formatter.canAdmin'} }">
+                      <customData><core:CustomData key="action" value="deactivate"/></customData>
+                    </Button>
+                    <Button icon="sap-icon://unlocked" type="Transparent" tooltip="{i18n>activate}" press=".onRepositoryStatus"
+                      visible="{= ${ui>status} !== 'active' &amp;&amp; ${path: 'ui>myPermission', formatter: '.formatter.canAdmin'} }">
+                      <customData><core:CustomData key="action" value="activate"/></customData>
+                    </Button>
+                    <Button icon="sap-icon://inbox" type="Transparent" tooltip="{i18n>archive}" press=".onRepositoryStatus"
+                      visible="{= ${ui>status} !== 'archived' &amp;&amp; ${path: 'ui>myPermission', formatter: '.formatter.canAdmin'} }">
+                      <customData><core:CustomData key="action" value="archive"/></customData>
+                    </Button>
+                    <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDeleteRepository"
+                      visible="{= ${ui>myPermission} === 'owner' }"/>
+                  </HBox>
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Users (admin) ───────────────────────────────────────────── -->
+        <IconTabFilter key="users" icon="sap-icon://group" text="{i18n>tabUsers}" visible="{session>/canAdmin}">
+          <Table id="userTable" items="{ui>/users}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title text="{i18n>tabUsers}"/>
+                <ToolbarSpacer/>
+                <Button icon="sap-icon://add-employee" text="{i18n>create}" press=".onCreateUser"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadUsers"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column><Text text="{i18n>colUser}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>userEmail}"/></Column>
+              <Column><Text text="{i18n>colRoles}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colStatus}"/></Column>
+              <Column width="12rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colLastLogin}"/></Column>
+              <Column width="9rem" hAlign="End"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <cells>
+                  <ObjectIdentifier title="{ui>displayName}" text="{ui>userName}"/>
+                  <Text text="{ui>email}"/>
+                  <Text text="{path: 'ui>roles', formatter: '.formatter.list'}"/>
+                  <ObjectStatus text="{= ${ui>isLocked} ? ${i18n>userLocked} : (${ui>isActive} ? ${i18n>userActive} : ${i18n>userDisabled}) }"
+                    state="{= ${ui>isLocked} ? 'Error' : (${ui>isActive} ? 'Success' : 'None') }"/>
+                  <Text text="{path: 'ui>lastLoginAt', formatter: '.formatter.dateTime'}"/>
+                  <HBox justifyContent="End">
+                    <Button icon="sap-icon://unlocked" type="Transparent" tooltip="{i18n>userUnlock}" press=".onUnlockUser" visible="{ui>isLocked}"/>
+                    <Button icon="{= ${ui>isActive} ? 'sap-icon://cancel' : 'sap-icon://accept' }" type="Transparent"
+                      tooltip="{= ${ui>isActive} ? ${i18n>userDisable} : ${i18n>userEnable} }" press=".onToggleUser"/>
+                    <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDeleteUser"/>
+                  </HBox>
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+      </items>
+    </IconTabBar>
+  </Page>
+</mvc:View>

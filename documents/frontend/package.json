@@ -1,0 +1,14 @@
+{
+  "name": "neko-documents-ui",
+  "version": "2.0.0",
+  "description": "SAP Fiori 3 / OpenUI5 frontend of the NEKO Document Management service",
+  "private": true,
+  "scripts": {
+    "build": "ui5 build --clean-dest --dest dist",
+    "start": "ui5 serve --open index.html",
+    "test": "ui5 serve --open test/testsuite.qunit.html"
+  },
+  "devDependencies": {
+    "@ui5/cli": "^3.9.0"
+  }
+}

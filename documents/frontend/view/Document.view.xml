@@ -1,0 +1,231 @@
+<mvc:View
+  controllerName="neko.services.documents.controller.Document"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns:uxap="sap.uxap"
+  xmlns:f="sap.ui.layout.form"
+  xmlns:l="sap.ui.layout"
+  xmlns="sap.m">
+  <uxap:ObjectPageLayout id="documentPage" showTitleInHeaderContent="true" upperCaseAnchorBar="false"
+    busy="{doc>/busy}" busyIndicatorDelay="0" useIconTabBar="true">
+    <uxap:headerTitle>
+      <uxap:ObjectPageDynamicHeaderTitle>
+        <uxap:breadcrumbs>
+          <Breadcrumbs currentLocationText="{doc>/document/name}" links="{doc>/crumbs}">
+            <Link text="{doc>name}" press=".onCrumbPress"/>
+          </Breadcrumbs>
+        </uxap:breadcrumbs>
+        <uxap:navigationActions>
+          <Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>close}" press=".onNavBack"/>
+        </uxap:navigationActions>
+        <uxap:expandedHeading>
+          <HBox alignItems="Center">
+            <core:Icon src="{parts: [{value: 'document'}, 'doc>/document/mimeType', 'doc>/document/contentCategory'], formatter: '.formatter.documentIcon'}"
+              size="1.5rem" class="sapUiSmallMarginEnd"/>
+            <Title text="{doc>/document/name}" wrapping="true"/>
+          </HBox>
+        </uxap:expandedHeading>
+        <uxap:snappedHeading>
+          <Title text="{doc>/document/name}" wrapping="true"/>
+        </uxap:snappedHeading>
+        <uxap:expandedContent>
+          <Text text="{doc>/document/path}"/>
+        </uxap:expandedContent>
+        <uxap:actions>
+          <ToggleButton icon="{= ${doc>/document/isFavorite} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
+            pressed="{doc>/document/isFavorite}" press=".onToggleFavorite" tooltip="{i18n>addFavorite}" type="Transparent"/>
+          <Button text="{i18n>open}" icon="sap-icon://inspection" press=".onPreview"
+            visible="{= !!${doc>/document/currentVersionId} &amp;&amp; ${path: 'doc>/document/mimeType', formatter: '.formatter.previewable'} }"/>
+          <Button text="{i18n>openLink}" icon="sap-icon://action" press=".onOpenLink"
+            visible="{= ${doc>/document/contentCategory} === 'link' }"/>
+          <Button text="{i18n>download}" icon="sap-icon://download" press=".onDownload" type="Emphasized"
+            visible="{= !!${doc>/document/currentVersionId} }"/>
+          <Button text="{i18n>newVersion}" icon="sap-icon://upload" press=".onNewVersion" visible="{doc>/canUpload}"/>
+          <Button text="{i18n>checkOut}" icon="sap-icon://locked" press=".onCheckOut" visible="{doc>/canCheckOut}"/>
+          <Button text="{i18n>checkIn}" icon="sap-icon://unlocked" press=".onCheckIn" type="Accept"
+            visible="{doc>/document/checkedOutByMe}"/>
+          <Button text="{i18n>cancelCheckOut}" icon="sap-icon://undo" press=".onCancelCheckOut" visible="{doc>/canCancelCheckOut}"/>
+          <Button icon="sap-icon://overflow" tooltip="{i18n>more}" press=".onMore" type="Transparent"/>
+        </uxap:actions>
+      </uxap:ObjectPageDynamicHeaderTitle>
+    </uxap:headerTitle>
+
+    <uxap:headerContent>
+      <l:HorizontalLayout allowWrapping="true">
+        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+          <Label text="{i18n>colStatus}"/>
+          <ObjectStatus text="{path: 'doc>/document/status', formatter: '.statusText'}"
+            state="{path: 'doc>/document/status', formatter: '.formatter.statusState'}"
+            icon="{path: 'doc>/document/status', formatter: '.formatter.statusIcon'}" inverted="true"/>
+        </VBox>
+        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+          <Label text="{i18n>colVersion}"/>
+          <ObjectNumber number="{= ${doc>/document/versionLabel} || '—' }" unit="{doc>/document/versionCount} {i18n>kpiVersions}"/>
+        </VBox>
+        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+          <Label text="{i18n>colSize}"/>
+          <Text text="{path: 'doc>/document/fileSize', formatter: '.formatter.bytes'}"/>
+        </VBox>
+        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${doc>/document/checkedOutBy} }">
+          <Label text="{i18n>checkedOutBy}"/>
+          <Text text="{doc>/document/checkedOutByName} · {path: 'doc>/document/checkedOutAt', formatter: '.formatter.dateTime'}"/>
+        </VBox>
+        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+          <Label text="{i18n>myPermission}"/>
+          <Text text="{path: 'doc>/document/myPermission', formatter: '.levelText'}"/>
+        </VBox>
+      </l:HorizontalLayout>
+    </uxap:headerContent>
+
+    <uxap:sections>
+      <!-- ── Details ───────────────────────────────────────────────────── -->
+      <uxap:ObjectPageSection id="detailsSection" title="{i18n>sectionDetails}">
+        <uxap:subSections>
+          <uxap:ObjectPageSubSection>
+            <uxap:actions>
+              <Button text="{i18n>edit}" icon="sap-icon://edit" press=".onEdit" visible="{= ${doc>/canEdit} &amp;&amp; !${doc>/editing} }"/>
+              <Button text="{i18n>save}" type="Emphasized" press=".onSave" visible="{doc>/editing}"/>
+              <Button text="{i18n>cancel}" press=".onCancelEdit" visible="{doc>/editing}"/>
+            </uxap:actions>
+            <VBox>
+              <MessageStrip text="{doc>/error}" type="Error" showIcon="true" visible="{= !!${doc>/error} }" class="sapUiSmallMarginBottom"/>
+              <f:SimpleForm editable="{doc>/editing}" layout="ColumnLayout" columnsM="2" columnsL="2" columnsXL="2">
+                <Label text="{i18n>colName}" required="{doc>/editing}"/>
+                <Input value="{doc>/draft/name}" visible="{doc>/editing}"/>
+                <Text text="{doc>/document/name}" visible="{= !${doc>/editing} }"/>
+                <Label text="{i18n>colDescription}"/>
+                <TextArea value="{doc>/draft/description}" rows="3" growing="true" visible="{doc>/editing}"/>
+                <Text text="{doc>/document/description}" visible="{= !${doc>/editing} }"/>
+                <Label text="{i18n>colTags}"/>
+                <Input value="{doc>/draft/tags}" placeholder="{i18n>tagsPlaceholder}" visible="{doc>/editing}"/>
+                <Text text="{path: 'doc>/document/tags', formatter: '.formatter.list'}" visible="{= !${doc>/editing} }"/>
+                <Label text="{i18n>linkUrl}" visible="{= ${doc>/document/contentCategory} !== 'file' }"/>
+                <Input value="{doc>/draft/linkUrl}" visible="{= ${doc>/editing} &amp;&amp; ${doc>/document/contentCategory} !== 'file' }"/>
+                <Link text="{doc>/document/linkUrl}" href="{doc>/document/linkUrl}" target="_blank"
+                  visible="{= !${doc>/editing} &amp;&amp; ${doc>/document/contentCategory} !== 'file' }"/>
+                <Label text="{i18n>properties}"/>
+                <TextArea value="{doc>/draft/properties}" rows="3" placeholder="{i18n>propertiesPlaceholder}" visible="{doc>/editing}"/>
+                <Text text="{doc>/propertiesText}" visible="{= !${doc>/editing} }"/>
+
+                <core:Title text="{i18n>sectionTechnical}"/>
+                <Label text="{i18n>colMimeType}"/>
+                <Text text="{doc>/document/mimeType}"/>
+                <Label text="{i18n>colChecksum}"/>
+                <Text text="{doc>/document/checksum}" wrapping="true"/>
+                <Label text="{i18n>colCreated}"/>
+                <Text text="{path: 'doc>/document/createdAt', formatter: '.formatter.dateTime'}"/>
+                <Label text="{i18n>colModified}"/>
+                <Text text="{path: 'doc>/document/updatedAt', formatter: '.formatter.dateTime'}"/>
+              </f:SimpleForm>
+            </VBox>
+          </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+      </uxap:ObjectPageSection>
+
+      <!-- ── Versions ──────────────────────────────────────────────────── -->
+      <uxap:ObjectPageSection id="versionsSection" title="{i18n>sectionVersions}" visible="{= ${doc>/document/contentCategory} === 'file' }">
+        <uxap:subSections>
+          <uxap:ObjectPageSubSection>
+            <Table items="{doc>/versions}" noDataText="{i18n>versionsEmpty}">
+              <columns>
+                <Column width="5rem"><Text text="{i18n>colVersion}"/></Column>
+                <Column><Text text="{i18n>colFileName}"/></Column>
+                <Column width="6rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colSize}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>versionComment}"/></Column>
+                <Column width="12rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colCreated}"/></Column>
+                <Column width="8rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colUser}"/></Column>
+                <Column width="6rem" hAlign="End"><Text text=""/></Column>
+              </columns>
+              <items>
+                <ColumnListItem>
+                  <cells>
+                    <ObjectStatus text="{doc>label}" state="{= ${doc>status} === 'current' ? 'Success' : 'None' }"
+                      icon="{= ${doc>status} === 'current' ? 'sap-icon://accept' : '' }"/>
+                    <Text text="{doc>fileName}"/>
+                    <Text text="{path: 'doc>fileSize', formatter: '.formatter.bytes'}"/>
+                    <Text text="{doc>comment}"/>
+                    <Text text="{path: 'doc>createdAt', formatter: '.formatter.dateTime'}"/>
+                    <Text text="{doc>createdByName}"/>
+                    <HBox justifyContent="End">
+                      <Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>download}" press=".onDownloadVersion"/>
+                      <Button icon="sap-icon://history" type="Transparent" tooltip="{i18n>restore}" press=".onRestoreVersion"
+                        visible="{= ${doc>status} !== 'current' &amp;&amp; ${doc>/canUpload} }"/>
+                    </HBox>
+                  </cells>
+                </ColumnListItem>
+              </items>
+            </Table>
+          </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+      </uxap:ObjectPageSection>
+
+      <!-- ── Shares ────────────────────────────────────────────────────── -->
+      <uxap:ObjectPageSection id="sharesSection" title="{i18n>tabShares}" visible="{doc>/canAdmin}">
+        <uxap:subSections>
+          <uxap:ObjectPageSubSection>
+            <uxap:actions>
+              <Button text="{i18n>shareCreate}" icon="sap-icon://share-2" press=".onCreateShare"/>
+            </uxap:actions>
+            <Table items="{doc>/shares}" noDataText="{i18n>sharesEmpty}">
+              <columns>
+                <Column width="8rem"><Text text="{i18n>colShareType}"/></Column>
+                <Column><Text text="{i18n>colSharedWith}"/></Column>
+                <Column width="6rem"><Text text="{i18n>colLevel}"/></Column>
+                <Column width="7rem"><Text text="{i18n>colStatus}"/></Column>
+                <Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colExpires}"/></Column>
+                <Column width="5rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colAccesses}"/></Column>
+                <Column width="6rem" hAlign="End"><Text text=""/></Column>
+              </columns>
+              <items>
+                <ColumnListItem>
+                  <cells>
+                    <Text text="{path: 'doc>shareType', formatter: '.shareTypeText'}"/>
+                    <ObjectIdentifier title="{doc>sharedWith}" text="{doc>note}"/>
+                    <Text text="{path: 'doc>permissionLevel', formatter: '.levelText'}"/>
+                    <ObjectStatus text="{path: 'doc>status', formatter: '.statusText'}" state="{path: 'doc>status', formatter: '.formatter.statusState'}"/>
+                    <Text text="{path: 'doc>expiresAt', formatter: '.formatter.dateTime'}"/>
+                    <Text text="{doc>accessCount}"/>
+                    <HBox justifyContent="End">
+                      <Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>revoke}" press=".onRevokeShare"
+                        visible="{= ${doc>status} === 'active' }"/>
+                      <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDeleteShare"/>
+                    </HBox>
+                  </cells>
+                </ColumnListItem>
+              </items>
+            </Table>
+          </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+      </uxap:ObjectPageSection>
+
+      <!-- ── Permissions ───────────────────────────────────────────────── -->
+      <uxap:ObjectPageSection id="permissionsSection" title="{i18n>sectionPermissions}" visible="{doc>/canAdmin}">
+        <uxap:subSections>
+          <uxap:ObjectPageSubSection>
+            <uxap:actions>
+              <Button text="{i18n>permissionGrant}" icon="sap-icon://add-employee" press=".onGrantPermission"/>
+            </uxap:actions>
+            <Table items="{doc>/permissions}" noDataText="{i18n>permissionsEmpty}">
+              <columns>
+                <Column><Text text="{i18n>colUser}"/></Column>
+                <Column width="7rem"><Text text="{i18n>colLevel}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>permissionOn}"/></Column>
+                <Column width="4rem" hAlign="End"><Text text=""/></Column>
+              </columns>
+              <items>
+                <ColumnListItem>
+                  <cells>
+                    <Text text="{doc>userName}"/>
+                    <Text text="{path: 'doc>level', formatter: '.levelText'}"/>
+                    <Text text="{path: 'doc>resourceType', formatter: '.resourceTypeText'}: {doc>resourceName}"/>
+                    <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>revoke}" press=".onRevokePermission"/>
+                  </cells>
+                </ColumnListItem>
+              </items>
+            </Table>
+          </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+      </uxap:ObjectPageSection>
+    </uxap:sections>
+  </uxap:ObjectPageLayout>
+</mvc:View>

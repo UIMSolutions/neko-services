@@ -1,0 +1,44 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form">
+  <Dialog id="shareDialog" title="{i18n>shareTitle}" contentWidth="32rem">
+    <content>
+      <MessageStrip text="{ui>/dialog/error}" type="Error" showIcon="true" visible="{= !!${ui>/dialog/error} }"
+        class="sapUiSmallMargin"/>
+      <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanS="12"
+        visible="{= !${ui>/shareDraft/link} }">
+        <Label text="{i18n>colShareType}"/>
+        <SegmentedButton selectedKey="{ui>/shareDraft/shareType}" selectionChange=".onShareTypeChange">
+          <items>
+            <SegmentedButtonItem key="internal" text="{i18n>shareType_internal}"/>
+            <SegmentedButtonItem key="external" text="{i18n>shareType_external}" enabled="{ui>/limits/linkSharesEnabled}"/>
+            <SegmentedButtonItem key="public" text="{i18n>shareType_public}" enabled="{ui>/limits/linkSharesEnabled}"/>
+          </items>
+        </SegmentedButton>
+        <Label text="{= ${ui>/shareDraft/shareType} === 'external' ? ${i18n>userEmail} : ${i18n>loginUser} }"
+          required="true" visible="{= ${ui>/shareDraft/shareType} !== 'public' }"/>
+        <Input value="{ui>/shareDraft/sharedWith}" visible="{= ${ui>/shareDraft/shareType} !== 'public' }"
+          type="{= ${ui>/shareDraft/shareType} === 'external' ? 'Email' : 'Text' }"/>
+        <Label text="{i18n>colLevel}" visible="{= ${ui>/shareDraft/shareType} === 'internal' }"/>
+        <Select selectedKey="{ui>/shareDraft/permissionLevel}" visible="{= ${ui>/shareDraft/shareType} === 'internal' }">
+          <core:Item key="read" text="{i18n>level_read}"/>
+          <core:Item key="write" text="{i18n>level_write}"/>
+          <core:Item key="admin" text="{i18n>level_admin}"/>
+        </Select>
+        <Label text="{i18n>colExpires}"/>
+        <DatePicker dateValue="{ui>/shareDraft/expires}" placeholder="{= ${ui>/shareDraft/shareType} === 'internal' ? ${i18n>noExpiry} : ${i18n>defaultExpiry} }"/>
+        <Label text="{i18n>shareNote}"/>
+        <Input value="{ui>/shareDraft/note}" maxLength="500"/>
+      </f:SimpleForm>
+      <VBox class="sapUiSmallMargin" visible="{= !!${ui>/shareDraft/link} }">
+        <MessageStrip text="{i18n>shareLinkOnce}" type="Warning" showIcon="true" class="sapUiSmallMarginBottom"/>
+        <Input value="{ui>/shareDraft/link}" editable="false" width="100%"/>
+        <Button text="{i18n>copyLink}" icon="sap-icon://copy" press=".onCopyShareLink" class="sapUiTinyMarginTop"/>
+      </VBox>
+    </content>
+    <beginButton>
+      <Button text="{i18n>shareCreate}" type="Emphasized" press=".onSaveShare" visible="{= !${ui>/shareDraft/link} }"/>
+    </beginButton>
+    <endButton>
+      <Button text="{= ${ui>/shareDraft/link} ? ${i18n>close} : ${i18n>cancel} }" press=".onCloseDialog"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

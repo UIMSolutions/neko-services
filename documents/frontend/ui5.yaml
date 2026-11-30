@@ -1,0 +1,8 @@
+specVersion: "3.0"
+metadata:
+  name: neko.services.documents
+type: application
+resources:
+  configuration:
+    paths:
+      webapp: .

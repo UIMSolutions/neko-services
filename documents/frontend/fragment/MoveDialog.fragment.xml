@@ -1,0 +1,25 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form">
+  <Dialog id="moveDialog" title="{i18n>move}: {ui>/moveDraft/name}" contentWidth="30rem">
+    <content>
+      <MessageStrip text="{ui>/dialog/error}" type="Error" showIcon="true" visible="{= !!${ui>/dialog/error} }"
+        class="sapUiSmallMargin"/>
+      <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanS="12">
+        <Label text="{i18n>colRepository}"/>
+        <Select selectedKey="{ui>/moveDraft/repositoryId}" items="{ui>/repositories}" change=".onMoveRepositoryChange"
+          enabled="{= ${ui>/moveDraft/kind} === 'document' }" width="100%">
+          <core:Item key="{ui>id}" text="{ui>name}"/>
+        </Select>
+        <Label text="{i18n>targetFolder}"/>
+        <Select selectedKey="{ui>/moveDraft/folderId}" items="{ui>/moveDraft/folders}" width="100%">
+          <core:Item key="{ui>id}" text="{ui>path}"/>
+        </Select>
+      </f:SimpleForm>
+    </content>
+    <beginButton>
+      <Button text="{i18n>move}" type="Emphasized" press=".onConfirmMove"/>
+    </beginButton>
+    <endButton>
+      <Button text="{i18n>cancel}" press=".onCloseDialog"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

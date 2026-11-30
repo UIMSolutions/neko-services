@@ -1,0 +1,24 @@
+{
+  "xsappname": "neko-documents",
+  "tenant-mode": "dedicated",
+  "description": "NEKO Document Management service",
+  "scopes": [
+    { "name": "$XSAPPNAME.Read", "description": "Browse repositories, read metadata and download content" },
+    { "name": "$XSAPPNAME.Write", "description": "Create folders and documents, upload versions, check out / in" },
+    { "name": "$XSAPPNAME.Admin", "description": "Manage repositories, permissions, shares and users" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Document viewer", "scope-references": ["$XSAPPNAME.Read"] },
+    { "name": "Editor", "description": "Document editor", "scope-references": ["$XSAPPNAME.Read", "$XSAPPNAME.Write"] },
+    { "name": "Administrator", "description": "Document administrator", "scope-references": ["$XSAPPNAME.Read", "$XSAPPNAME.Write", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "NEKO Documents Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "NEKO Documents Editor", "role-template-references": ["$XSAPPNAME.Editor"] },
+    { "name": "NEKO Documents Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 900,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}

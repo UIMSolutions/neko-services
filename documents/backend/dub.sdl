@@ -1,0 +1,33 @@
+name "documents"
+description "NEKO Document Management Service — D/vibe.d backend (REST + OData v4 + JWT login) for an SAP Fiori 3 UI"
+homepage "https://github.com/UIMSolutions/neko-platform"
+authors "Ozan Nurettin Süel" "UI Manufaktur (R.I.P)"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+targetPath "build"
+sourcePaths "source"
+importPaths "source"
+
+// Self-contained: only vibe.d (the former uim-framework / uim-platform
+// dependencies are gone).
+dependency "vibe-d" version="~>0.10.5"
+
+buildRequirements "allowWarnings"
+
+// ── HTTP server: REST /api/v1 + OData v4 /odata/v4/documents + Fiori app ──
+// dub build                ./build/neko-documents-service
+configuration "defaultRun" {
+	targetType "executable"
+	targetName "neko-documents-service"
+	mainSourceFile "source/app.d"
+}
+
+// dub test --config=unittest
+configuration "unittest" {
+	targetType "executable"
+	targetName "neko-documents-tests"
+	excludedSourceFiles "source/app.d"
+	mainSourceFile "tests/main.d"
+	sourcePaths "source" "tests"
+}

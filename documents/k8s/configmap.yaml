@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: documents-config
+  labels:
+    app: documents
+    part-of: neko-platform
+data:
+  DMS_HOST: "0.0.0.0"
+  DMS_PORT: "8094"
+  DMS_STORAGE: "file"
+  DMS_MAX_UPLOAD_BYTES: "104857600"
+  DMS_MAX_LINK_SHARE_DAYS: "30"
+  DMS_DATA_DIR: "/app/data"
+---
+# Create the secret out of band, e.g.
+#   kubectl create secret generic documents-secrets \
+#     --from-literal=DMS_JWT_SECRET="$(openssl rand -base64 48)" \
+#     --from-literal=DMS_ADMIN_PASSWORD='<initial admin password>'

@@ -1,0 +1,39 @@
+{
+  "welcomeFile": "/index.html",
+  "authenticationMethod": "route",
+  "logout": {
+    "logoutEndpoint": "/do/logout",
+    "logoutPage": "/index.html"
+  },
+  "routes": [
+    {
+      "source": "^/api/v1/health$",
+      "target": "/api/v1/health",
+      "destination": "monitoring-srv",
+      "authenticationType": "none",
+      "csrfProtection": false
+    },
+    {
+      "source": "^/odata/v4/monitoring/(.*)$",
+      "target": "/odata/v4/monitoring/$1",
+      "destination": "monitoring-srv",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true,
+      "scope": ["$XSAPPNAME.Read", "$XSAPPNAME.Admin"]
+    },
+    {
+      "source": "^/api/v1/(.*)$",
+      "target": "/api/v1/$1",
+      "destination": "monitoring-srv",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true
+    },
+    {
+      "source": "^/(.*)$",
+      "target": "$1",
+      "localDir": "resources",
+      "authenticationType": "xsuaa",
+      "cacheControl": "no-cache, no-store, must-revalidate"
+    }
+  ]
+}

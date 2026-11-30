@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-monitoring
+  labels:
+    app: cloud-monitoring
+    part-of: neko-platform
+spec:
+  # in-memory store + file snapshots: run exactly one replica
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cloud-monitoring
+  template:
+    metadata:
+      labels:
+        app: cloud-monitoring
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 999
+      containers:
+        - name: cloud-monitoring
+          image: neko-platform/cloud-monitoring:2.0.0
+          ports:
+            - containerPort: 8093
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: cloud-monitoring-config
+            - secretRef:
+                name: cloud-monitoring-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8093
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8093
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: cloud-monitoring-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cloud-monitoring-data
+  labels:
+    app: cloud-monitoring
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi

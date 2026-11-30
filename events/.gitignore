@@ -12,3 +12,6 @@ frontend/node_modules/
 frontend/dist/
 mta_archives/
 *.mtar
+nafv4.md
+UML.md
+dub.selections.json

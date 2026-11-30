@@ -15,3 +15,6 @@ mta_archives/
 *.mtar
 # archive of the pre-2.0 layout
 .legacy/
+nafv4.md
+UML.md
+dub.selections.json

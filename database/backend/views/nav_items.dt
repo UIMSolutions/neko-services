@@ -1,0 +1,72 @@
+header
+  nav
+    i.ti.ti-database.primary-text
+    h6.max hdb Admin
+- if (page.isSystem)
+  a(href="/admin/tenants", class=page.active == "tenants" ? "active" : "")
+    i.ti.ti-building
+    div Tenants
+  a(href="/admin/users", class=page.active == "users" ? "active" : "")
+    i.ti.ti-user-shield
+    div System administrators
+  a(href="/admin/help", class=page.active == "help" ? "active" : "")
+    i.ti.ti-help-circle
+    div Help
+- else
+  a(href="/admin", class=page.active == "dashboard" ? "active" : "")
+    i.ti.ti-layout-dashboard
+    div Dashboard
+  a(href="/admin/sql", class=page.active == "sql" ? "active" : "")
+    i.ti.ti-terminal-2
+    div SQL Console
+  a(href="/admin/stats", class=page.active == "stats" ? "active" : "")
+    i.ti.ti-chart-bar
+    div Statistics
+  a(href="/admin/help", class=page.active == "help" ? "active" : "")
+    i.ti.ti-help-circle
+    div Help
+  div.small-text.muted.nav-title Tables
+  - foreach (t; page.tables)
+    a(href="/admin/tables/#{t}", class=page.active == t ? "active" : "")
+      i.ti.ti-table
+      div.mono #{t}
+  - if (page.tables.length == 0)
+    div.small-text.muted.nav-title No tables yet
+  div.small-text.muted.nav-title Apps
+  a(href="/ui5/", hx-boost="false")
+    i.ti.ti-apps
+    div Fiori client
+  - if (page.canManageAccess || page.canManageBackups || page.canManageReplication)
+    div.small-text.muted.nav-title Access
+  - if (page.canManageAccess)
+    a(href="/admin/users", class=page.active == "users" ? "active" : "")
+      i.ti.ti-users
+      div Users
+    a(href="/admin/roles", class=page.active == "roles" ? "active" : "")
+      i.ti.ti-shield-check
+      div Roles
+    a(href="/admin/network", class=page.active == "network" ? "active" : "")
+      i.ti.ti-network
+      div Allowed networks
+  - if (page.canManageBackups)
+    a(href="/admin/backups", class=page.active == "backups" ? "active" : "")
+      i.ti.ti-archive
+      div Backups
+  - if (page.canManageReplication)
+    a(href="/admin/replication", class=page.active == "replication" ? "active" : "")
+      i.ti.ti-refresh
+      div Replication
+div.divider
+div.account
+  a.row(href="/admin/account")
+    i.ti.ti-user-circle
+    div.max.truncate #{page.userName}
+    span.chip.small #{page.roleLabel}
+  div.row.small-text.muted(title="Tenant")
+    i.ti.ti-building.small
+    span.mono.truncate #{page.tenant}
+  //- Abmelden lädt die Seite ganz neu: die Anmeldeseite hat ihr eigenes Gerüst
+  form(action="/admin/logout", method="POST", hx-boost="false")
+    button.border.small.responsive(type="submit")
+      i.ti.ti-logout
+      span Sign out

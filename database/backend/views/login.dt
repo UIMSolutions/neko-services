@@ -1,0 +1,42 @@
+doctype html
+html(lang="en", data-bs-theme="dark")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1")
+    title Sign in - hdb Admin
+    link(rel="icon", href="data:,")
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css", rel="stylesheet")
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/tabler-icons.min.css", rel="stylesheet")
+    link(href="/admin.css", rel="stylesheet")
+
+  //- Ohne hx-boost: nach der Anmeldung lädt die Admin-Oberfläche mit ihrem eigenen Gerüst (htmx, admin.js)
+  body.dark
+    main.responsive.login
+      article.round.border.login-card
+        header
+          nav
+            i.ti.ti-database.primary-text
+            h5.max hdb Admin
+        - if (loginNotice.length)
+          article.round.primary-container.notice(role="status")
+            i.ti.ti-circle-check
+            span #{loginNotice}
+        - if (loginError.length)
+          article.round.error-container.notice(role="alert")
+            i.ti.ti-alert-circle
+            span #{loginError}
+        form(action="/admin/login", method="POST")
+          - if (!singleTenant)
+            div.field.label.border
+              input.mono(type="text", name="tenant", value=tenantValue, autocomplete="organization", autocapitalize="none", spellcheck="false")
+              label Tenant
+              span.helper Leave empty for the default tenant. System administrators use "system".
+          div.field.label.border
+            input(type="text", name="user", required=true, autofocus=true, autocomplete="username")
+            label User name
+          div.field.label.border
+            input(type="password", name="password", required=true, autocomplete="current-password")
+            label Password
+          button.responsive(type="submit")
+            i.ti.ti-login-2
+            span Sign in

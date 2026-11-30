@@ -1,0 +1,44 @@
+[
+  {
+    "updatedAt": 1795625003770,
+    "id": "39023f3c-1093-49f2-9700-f8268730313b",
+    "createdAt": 1795625003770,
+    "createdBy": "4d1f3464-425c-4296-8556-d2dc689efb9e",
+    "name": "cpu.usage",
+    "resourceId": "59ee1224-4f98-45ad-bf1d-994ff4816962",
+    "category": "cpu",
+    "timestamp": 1795625003770,
+    "value": 42.5,
+    "definitionId": "e944317b-1190-4450-a98c-382fa1575571",
+    "tenantId": "default",
+    "unit": "percent"
+  },
+  {
+    "updatedAt": 1795625003770,
+    "id": "abf97baa-783c-4a3e-a574-da1468a76c2e",
+    "createdAt": 1795625003770,
+    "createdBy": "4d1f3464-425c-4296-8556-d2dc689efb9e",
+    "name": "memory.usage",
+    "resourceId": "59ee1224-4f98-45ad-bf1d-994ff4816962",
+    "category": "memory",
+    "timestamp": 1795625003770,
+    "value": 61,
+    "definitionId": "88760d50-ee86-4684-8ec0-831921b57214",
+    "tenantId": "default",
+    "unit": "percent"
+  },
+  {
+    "updatedAt": 1795625003770,
+    "id": "9fee7bd2-1b9a-4e58-a421-c20775713ff7",
+    "createdAt": 1795625003770,
+    "createdBy": "4d1f3464-425c-4296-8556-d2dc689efb9e",
+    "name": "cpu.usage",
+    "resourceId": "59ee1224-4f98-45ad-bf1d-994ff4816962",
+    "category": "cpu",
+    "timestamp": 1795625003770,
+    "value": 97.1,
+    "definitionId": "e944317b-1190-4450-a98c-382fa1575571",
+    "tenantId": "default",
+    "unit": "percent"
+  }
+]

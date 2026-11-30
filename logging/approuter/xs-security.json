@@ -1,0 +1,27 @@
+{
+  "xsappname": "neko-logging",
+  "tenant-mode": "dedicated",
+  "description": "NEKO Cloud Logging service",
+  "scopes": [
+    { "name": "$XSAPPNAME.Read", "description": "Read logs, traces, alerts and configuration" },
+    { "name": "$XSAPPNAME.Ingest", "description": "Send log entries and spans" },
+    { "name": "$XSAPPNAME.Write", "description": "Manage streams, dashboards, alert rules, channels, pipelines and alerts" },
+    { "name": "$XSAPPNAME.Admin", "description": "Manage users and retention policies" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Logging viewer", "scope-references": ["$XSAPPNAME.Read"] },
+    { "name": "Ingestor", "description": "Technical log shipper", "scope-references": ["$XSAPPNAME.Ingest"] },
+    { "name": "Operator", "description": "Logging operator", "scope-references": ["$XSAPPNAME.Read", "$XSAPPNAME.Ingest", "$XSAPPNAME.Write"] },
+    { "name": "Administrator", "description": "Logging administrator", "scope-references": ["$XSAPPNAME.Read", "$XSAPPNAME.Ingest", "$XSAPPNAME.Write", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "NEKO Logging Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "NEKO Logging Operator", "role-template-references": ["$XSAPPNAME.Operator"] },
+    { "name": "NEKO Logging Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "authorities": ["$XSAPPNAME.Ingest"],
+  "oauth2-configuration": {
+    "token-validity": 900,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}

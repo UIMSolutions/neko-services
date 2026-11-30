@@ -1,0 +1,39 @@
+<mvc:View
+  controllerName="neko.monitoring.controller.Login"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns:f="sap.ui.layout.form"
+  xmlns="sap.m">
+  <Page id="loginPage" showHeader="false" class="sapUiContentPadding" backgroundDesign="List">
+    <FlexBox height="100%" alignItems="Center" justifyContent="Center">
+      <VBox width="22rem" class="sapUiMediumMargin">
+        <HBox alignItems="Center" class="sapUiSmallMarginBottom">
+          <core:Icon src="sap-icon://line-chart" size="2rem" class="sapUiSmallMarginEnd"/>
+          <VBox>
+            <Title text="{i18n>appTitle}" level="H1" titleStyle="H3"/>
+            <Text text="{i18n>loginSubtitle}"/>
+          </VBox>
+        </HBox>
+
+        <MessageStrip id="loginError" type="Error" showIcon="true" visible="false" class="sapUiSmallMarginBottom"/>
+        <MessageStrip text="{i18n>loginSsoHint}" type="Information" showIcon="true"
+          visible="{session>/xsuaa}" class="sapUiSmallMarginBottom"/>
+        <MessageStrip text="{i18n>loginAuthDisabled}" type="Warning" showIcon="true"
+          visible="{= ${session>/authMode} === 'none'}" class="sapUiSmallMarginBottom"/>
+
+        <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanL="12" labelSpanM="12" labelSpanS="12">
+          <Label text="{i18n>loginUser}" labelFor="userInput" required="true"/>
+          <Input id="userInput" value="{login>/userName}" autocomplete="false" submit=".onLogin"
+            placeholder="{i18n>loginUserPlaceholder}"/>
+          <Label text="{i18n>loginPassword}" labelFor="passwordInput" required="true"/>
+          <Input id="passwordInput" value="{login>/password}" type="Password" submit=".onLogin"/>
+          <Label text="{i18n>loginTenant}" labelFor="tenantInput"/>
+          <Input id="tenantInput" value="{login>/tenantId}" placeholder="{i18n>loginTenantPlaceholder}" submit=".onLogin"/>
+        </f:SimpleForm>
+
+        <Button id="loginButton" text="{i18n>loginButton}" type="Emphasized" width="100%"
+          press=".onLogin" busy="{session>/busy}" busyIndicatorDelay="0"/>
+      </VBox>
+    </FlexBox>
+  </Page>
+</mvc:View>

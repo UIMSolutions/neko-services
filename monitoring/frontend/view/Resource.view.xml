@@ -1,0 +1,122 @@
+<mvc:View
+  controllerName="neko.monitoring.controller.Resource"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns:f="sap.ui.layout.form"
+  xmlns="sap.m">
+  <Page id="resourcePage" title="{i18n>resourceTitle}" showNavButton="true" navButtonPress=".onNavBack"
+    busy="{page>/busy}" busyIndicatorDelay="0">
+    <headerContent>
+      <Button icon="sap-icon://line-chart" text="{i18n>resourceShowMetrics}" press=".onShowMetrics"/>
+      <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".onRefresh"/>
+    </headerContent>
+
+    <ObjectHeader id="resourceHeader" title="{page>/resource/name}" responsive="true" backgroundDesign="Solid"
+      icon="{path: 'page>/resource/health', formatter: '.formatter.healthIcon'}">
+      <statuses>
+        <ObjectStatus title="{i18n>colHealth}" text="{page>/resource/health}"
+          state="{path: 'page>/resource/health', formatter: '.formatter.healthState'}" inverted="true"/>
+        <ObjectStatus title="{i18n>colState}" text="{page>/resource/state}"/>
+      </statuses>
+      <attributes>
+        <ObjectAttribute title="{i18n>colType}" text="{page>/resource/resourceType}"/>
+        <ObjectAttribute title="{i18n>colLastSeen}" text="{path: 'page>/resource/lastSeenAt', formatter: '.formatter.timestamp'}"/>
+        <ObjectAttribute title="{i18n>fieldHealthSince}" text="{path: 'page>/resource/healthChangedAt', formatter: '.formatter.timestamp'}"/>
+      </attributes>
+    </ObjectHeader>
+
+    <f:SimpleForm editable="false" layout="ColumnLayout" columnsM="2" columnsL="3" title="{i18n>resourceDetails}">
+      <Label text="ID"/><Text text="{page>/resource/id}"/>
+      <Label text="URL"/><Link text="{page>/resource/url}" href="{page>/resource/url}" target="_blank" rel="noopener noreferrer"/>
+      <Label text="{i18n>colRuntime}"/><Text text="{page>/resource/runtime}"/>
+      <Label text="{i18n>fieldRegion}"/><Text text="{page>/resource/region}"/>
+      <Label text="{i18n>fieldSubaccount}"/><Text text="{page>/resource/subaccount}"/>
+      <Label text="{i18n>fieldInstances}"/><Text text="{page>/resource/instanceCount}"/>
+      <Label text="{i18n>fieldTags}"/><Text text="{path: 'page>/resource/tags', formatter: '.formatter.list'}"/>
+      <Label text="{i18n>colDescription}"/><Text text="{page>/resource/description}"/>
+    </f:SimpleForm>
+
+    <Table id="resourceChecks" items="{page>/checks}" headerText="{i18n>tabChecks}" noDataText="{i18n>checksNoData}"
+      class="sapUiResponsiveContentPadding">
+      <columns>
+        <Column width="8rem"><Text text="{i18n>colStatus}"/></Column>
+        <Column><Text text="{i18n>colName}"/></Column>
+        <Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colType}"/></Column>
+        <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colMessage}"/></Column>
+        <Column hAlign="End" width="7rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colResponseTime}"/></Column>
+        <Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colLastRun}"/></Column>
+        <Column hAlign="End" width="11rem"><Text text=""/></Column>
+      </columns>
+      <items>
+        <ColumnListItem>
+          <ObjectStatus text="{page>lastStatus}" state="{path: 'page>lastStatus', formatter: '.formatter.healthState'}"
+            icon="{path: 'page>lastStatus', formatter: '.formatter.healthIcon'}"/>
+          <ObjectIdentifier title="{page>name}" text="{page>url}"/>
+          <Text text="{page>checkType}"/>
+          <Text text="{page>lastMessage}" maxLines="2"/>
+          <Text text="{path: 'page>lastResponseTimeMs', formatter: '.formatter.duration'}"/>
+          <Text text="{path: 'page>lastRunAt', formatter: '.formatter.relative'}"/>
+          <HBox justifyContent="End">
+            <Button icon="sap-icon://history" type="Transparent" tooltip="{i18n>checkHistory}" press=".onShowResults"/>
+            <Button text="{i18n>checkRun}" icon="sap-icon://play" press=".onRunCheck"
+              visible="{= ${session>/canWrite} &amp;&amp; (${page>checkType} === 'availability' || ${page>checkType} === 'customHttp') }"/>
+          </HBox>
+        </ColumnListItem>
+      </items>
+    </Table>
+
+    <Table id="resourceMetrics" items="{page>/latestMetrics}" headerText="{i18n>resourceLatestMetrics}"
+      noDataText="{i18n>metricsNoData}" class="sapUiResponsiveContentPadding">
+      <columns>
+        <Column><Text text="{i18n>colMetric}"/></Column>
+        <Column hAlign="End" width="10rem"><Text text="{i18n>colValue}"/></Column>
+        <Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colCategory}"/></Column>
+        <Column width="12rem"><Text text="{i18n>colTimestamp}"/></Column>
+      </columns>
+      <items>
+        <ColumnListItem type="Navigation" press=".onMetricPress">
+          <Text text="{page>name}"/>
+          <ObjectNumber number="{parts: ['page>value', 'page>unit'], formatter: '.formatter.metricValue'}"/>
+          <Text text="{page>category}"/>
+          <Text text="{path: 'page>timestamp', formatter: '.formatter.timestamp'}"/>
+        </ColumnListItem>
+      </items>
+    </Table>
+
+    <Table id="resourceAlerts" items="{page>/activeAlerts}" headerText="{i18n>resourceActiveAlerts}"
+      noDataText="{i18n>overviewNoAlerts}" class="sapUiResponsiveContentPadding">
+      <columns>
+        <Column width="10rem"><Text text="{i18n>colTriggered}"/></Column>
+        <Column width="7rem"><Text text="{i18n>colSeverity}"/></Column>
+        <Column width="8rem"><Text text="{i18n>colState}"/></Column>
+        <Column><Text text="{i18n>colMessage}"/></Column>
+      </columns>
+      <items>
+        <ColumnListItem>
+          <Text text="{path: 'page>triggeredAt', formatter: '.formatter.relative'}"/>
+          <ObjectStatus text="{page>severity}" state="{path: 'page>severity', formatter: '.formatter.severityState'}" inverted="true"/>
+          <ObjectStatus text="{page>state}" state="{path: 'page>state', formatter: '.formatter.alertState'}"/>
+          <ObjectIdentifier title="{page>ruleName}" text="{page>message}"/>
+        </ColumnListItem>
+      </items>
+    </Table>
+
+    <Table id="resourceRules" items="{page>/rules}" headerText="{i18n>resourceRules}" noDataText="{i18n>configNoData}"
+      class="sapUiResponsiveContentPadding">
+      <columns>
+        <Column><Text text="{i18n>colName}"/></Column>
+        <Column><Text text="{i18n>colMetric}"/></Column>
+        <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colThresholds}"/></Column>
+        <Column width="7rem"><Text text="{i18n>colStatus}"/></Column>
+      </columns>
+      <items>
+        <ColumnListItem>
+          <ObjectIdentifier title="{page>name}" text="{page>description}"/>
+          <Text text="{page>aggregation}({page>metricName}) / {page>evaluationPeriodSeconds} s"/>
+          <Text text="{= (${page>criticalEnabled} ? 'crit ' + ${page>criticalThreshold} : '') + (${page>warningEnabled} ? ' warn ' + ${page>warningThreshold} : '') }"/>
+          <ObjectStatus text="{= ${page>isEnabled} ? ${i18n>enabled} : ${i18n>disabled} }" state="{= ${page>isEnabled} ? 'Success' : 'None' }"/>
+        </ColumnListItem>
+      </items>
+    </Table>
+  </Page>
+</mvc:View>

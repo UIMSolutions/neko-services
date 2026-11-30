@@ -1,0 +1,331 @@
+<mvc:View
+  controllerName="neko.monitoring.controller.Main"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns:f="sap.f"
+  xmlns:l="sap.ui.layout"
+  xmlns="sap.m">
+  <Page id="mainPage" enableScrolling="true">
+    <customHeader>
+      <f:ShellBar id="shellBar" title="{i18n>appTitle}" secondTitle="{session>/user/tenantId}"
+        showNotifications="true"
+        notificationsNumber="{= ${ui>/dashboard/openAlerts} > 0 ? String(${ui>/dashboard/openAlerts}) : '' }"
+        notificationsPressed=".onShowAlerts">
+        <f:profile>
+          <Avatar id="avatar" initials="{session>/initials}" press=".onAvatarPress" tooltip="{session>/displayName}"/>
+        </f:profile>
+      </f:ShellBar>
+    </customHeader>
+
+    <IconTabBar id="tabs" selectedKey="{ui>/selectedTab}" select=".onTabSelect" expandable="false"
+      stretchContentHeight="false" applyContentPadding="true" class="sapUiResponsiveContentPadding">
+      <items>
+
+        <!-- ── Overview ─────────────────────────────────────────────────── -->
+        <IconTabFilter key="overview" icon="sap-icon://business-objects-experience" text="{i18n>tabOverview}">
+          <l:HorizontalLayout allowWrapping="true">
+            <GenericTile header="{i18n>kpiResources}" subheader="{ui>/dashboard/healthyResources} {i18n>kpiHealthy}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileResources">
+              <TileContent><NumericContent value="{ui>/dashboard/totalResources}" icon="sap-icon://it-system" withMargin="false"
+                valueColor="{= ${ui>/dashboard/criticalResources} > 0 ? 'Error' : (${ui>/dashboard/warningResources} > 0 ? 'Critical' : 'Good') }"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiFailingChecks}" subheader="{ui>/dashboard/enabledChecks} {i18n>kpiEnabled}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileChecks">
+              <TileContent><NumericContent value="{ui>/dashboard/failingChecks}" icon="sap-icon://stethoscope" withMargin="false"
+                valueColor="{= ${ui>/dashboard/failingChecks} > 0 ? 'Error' : 'Good' }"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiOpenAlerts}" subheader="{i18n>kpiCritical}: {ui>/dashboard/criticalAlerts}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onShowAlerts">
+              <TileContent><NumericContent value="{ui>/dashboard/openAlerts}" icon="sap-icon://alert" withMargin="false"
+                valueColor="{= ${ui>/dashboard/criticalAlerts} > 0 ? 'Error' : 'Neutral' }"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiMetricsLastHour}" subheader="{ui>/dashboard/storedMetricPoints} {i18n>kpiStored}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileMetrics">
+              <TileContent><NumericContent value="{ui>/dashboard/metricPointsLastHour}" icon="sap-icon://line-chart" withMargin="false"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiAlertRules}" subheader="{ui>/dashboard/enabledAlertRules} {i18n>kpiEnabled}"
+              class="sapUiTinyMarginEnd sapUiTinyMarginBottom" press=".onTileRules">
+              <TileContent><NumericContent value="{ui>/dashboard/totalAlertRules}" icon="sap-icon://measuring-point" withMargin="false"/></TileContent>
+            </GenericTile>
+          </l:HorizontalLayout>
+
+          <Table id="healthTable" items="{ui>/dashboard/resources}" class="sapUiSmallMarginTop"
+            headerText="{i18n>overviewHealth}" noDataText="{i18n>resourcesNoData}">
+            <columns>
+              <Column width="3rem"><Text text=""/></Column>
+              <Column><Text text="{i18n>colResource}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colType}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colHealth}"/></Column>
+              <Column hAlign="End" width="7rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colChecks}"/></Column>
+              <Column hAlign="End" width="7rem"><Text text="{i18n>colAlerts}"/></Column>
+              <Column width="9rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colLastSeen}"/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onResourcePress">
+                <core:Icon src="{path: 'ui>health', formatter: '.formatter.healthIcon'}"
+                  color="{= ${ui>health} === 'ok' ? 'Positive' : (${ui>health} === 'critical' ? 'Negative' : (${ui>health} === 'warning' ? 'Critical' : 'Neutral')) }"/>
+                <ObjectIdentifier title="{ui>name}" text="{ui>state}"/>
+                <Text text="{ui>resourceType}"/>
+                <ObjectStatus text="{ui>health}" state="{path: 'ui>health', formatter: '.formatter.healthState'}"/>
+                <ObjectNumber number="{ui>failingChecks} / {ui>checks}" state="{= ${ui>failingChecks} > 0 ? 'Error' : 'None' }"/>
+                <ObjectNumber number="{ui>activeAlerts}" state="{= ${ui>activeAlerts} > 0 ? 'Error' : 'None' }"/>
+                <Text text="{path: 'ui>lastSeenAt', formatter: '.formatter.relative'}"/>
+              </ColumnListItem>
+            </items>
+          </Table>
+
+          <Table id="recentAlerts" items="{ui>/dashboard/recentAlerts}" class="sapUiSmallMarginTop"
+            headerText="{i18n>overviewRecentAlerts}" noDataText="{i18n>overviewNoAlerts}">
+            <columns>
+              <Column width="10rem"><Text text="{i18n>colLastSeen}"/></Column>
+              <Column width="7rem"><Text text="{i18n>colSeverity}"/></Column>
+              <Column><Text text="{i18n>colMessage}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true" width="12rem"><Text text="{i18n>colResource}"/></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <Text text="{path: 'ui>lastSeenAt', formatter: '.formatter.relative'}"/>
+                <ObjectStatus text="{ui>severity}" state="{path: 'ui>severity', formatter: '.formatter.severityState'}" inverted="true"/>
+                <ObjectIdentifier title="{ui>ruleName}" text="{ui>message}"/>
+                <Link text="{parts: [{path: 'ui>resourceId'}, {path: 'ui>/resources'}], formatter: '.resourceName'}" press=".onAlertResourcePress"/>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Resources ───────────────────────────────────────────────── -->
+        <IconTabFilter key="resources" icon="sap-icon://it-system" text="{i18n>tabResources}">
+          <Table id="resourceList" items="{path: 'ui>/resources', sorter: {path: 'name'}}" noDataText="{i18n>resourcesNoData}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title text="{i18n>tabResources}"/>
+                <ToolbarSpacer/>
+                <SearchField width="16rem" liveChange=".onResourceSearch" placeholder="{i18n>resourcesSearch}"/>
+                <Button text="{i18n>create}" icon="sap-icon://add" press=".onCreateMonitoredResource" visible="{session>/canWrite}"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadResourceList"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colType}"/></Column>
+              <Column width="7rem"><Text text="{i18n>colState}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colHealth}"/></Column>
+              <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colRuntime}"/></Column>
+              <Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colLastSeen}"/></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onResourcePress">
+                <ObjectIdentifier title="{ui>name}" text="{ui>description}"/>
+                <Text text="{ui>resourceType}"/>
+                <Text text="{ui>state}"/>
+                <ObjectStatus text="{ui>health}" state="{path: 'ui>health', formatter: '.formatter.healthState'}"
+                  icon="{path: 'ui>health', formatter: '.formatter.healthIcon'}"/>
+                <Text text="{ui>runtime} {ui>region}"/>
+                <Text text="{path: 'ui>lastSeenAt', formatter: '.formatter.relative'}"/>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Metrics (OData v4, server-side paging) ──────────────────── -->
+        <IconTabFilter key="metrics" icon="sap-icon://line-chart" text="{i18n>tabMetrics}">
+          <Table id="metricTable" growing="true" growingThreshold="50" growingScrollToLoad="true"
+            sticky="ColumnHeaders,HeaderToolbar" noDataText="{i18n>metricsNoData}"
+            items="{path: '/Metrics', suspended: true, parameters: {$count: true},
+                    sorter: {path: 'timestamp', descending: true}, events: {dataReceived: '.onMetricsReceived'}}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title id="metricTableTitle" text="{i18n>tabMetrics}"/>
+                <ToolbarSpacer/>
+                <Select id="metricResource" selectedKey="{ui>/metricFilter/resourceId}" change=".onMetricSearch"
+                  items="{path: 'ui>/resources', sorter: {path: 'name'}, templateShareable: false}" forceSelection="false">
+                  <core:Item key="{ui>id}" text="{ui>name}"/>
+                </Select>
+                <Button icon="sap-icon://clear-filter" tooltip="{i18n>clearFilter}" press=".onClearMetricResource"
+                  visible="{= !!${ui>/metricFilter/resourceId} }"/>
+                <SearchField id="metricName" width="14rem" value="{ui>/metricFilter/name}" search=".onMetricSearch"
+                  placeholder="{i18n>metricsNamePlaceholder}"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".onMetricSearch"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column width="12rem"><Text text="{i18n>colTimestamp}"/></Column>
+              <Column><Text text="{i18n>colResource}"/></Column>
+              <Column><Text text="{i18n>colMetric}"/></Column>
+              <Column hAlign="End" width="10rem"><Text text="{i18n>colValue}"/></Column>
+              <Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colCategory}"/></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <Text text="{path: 'timestamp', targetType: 'any', formatter: '.formatter.timestamp'}"/>
+                <Text text="{parts: [{path: 'resourceId'}, {path: 'ui>/resources'}], formatter: '.resourceName'}"/>
+                <Text text="{name}"/>
+                <ObjectNumber number="{parts: [{path: 'value', targetType: 'any'}, {path: 'unit'}], formatter: '.formatter.metricValue'}"/>
+                <Text text="{category}"/>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Health checks ───────────────────────────────────────────── -->
+        <IconTabFilter key="checks" icon="sap-icon://stethoscope" text="{i18n>tabChecks}"
+          count="{= ${ui>/dashboard/failingChecks} > 0 ? String(${ui>/dashboard/failingChecks}) : '' }">
+          <Table id="checkTable" items="{path: 'ui>/checks', sorter: {path: 'name'}}" noDataText="{i18n>checksNoData}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title text="{i18n>tabChecks}"/>
+                <ToolbarSpacer/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadChecks"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column width="8rem"><Text text="{i18n>colStatus}"/></Column>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colResource}"/></Column>
+              <Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colType}"/></Column>
+              <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colMessage}"/></Column>
+              <Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colLastRun}"/></Column>
+              <Column hAlign="End" width="8rem" visible="{session>/canWrite}"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <ObjectStatus text="{ui>lastStatus}" state="{path: 'ui>lastStatus', formatter: '.formatter.healthState'}"
+                  icon="{path: 'ui>lastStatus', formatter: '.formatter.healthIcon'}"/>
+                <ObjectIdentifier title="{ui>name}" text="{ui>url}"/>
+                <Link text="{parts: [{path: 'ui>resourceId'}, {path: 'ui>/resources'}], formatter: '.resourceName'}" press=".onCheckResourcePress"/>
+                <Text text="{ui>checkType}"/>
+                <Text text="{ui>lastMessage}" maxLines="2"/>
+                <Text text="{path: 'ui>lastRunAt', formatter: '.formatter.relative'}"/>
+                <Button text="{i18n>checkRun}" icon="sap-icon://play" press=".onRunCheck"
+                  visible="{= ${ui>checkType} === 'availability' || ${ui>checkType} === 'customHttp' }"/>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Alerts ──────────────────────────────────────────────────── -->
+        <IconTabFilter key="alerts" icon="sap-icon://alert" text="{i18n>tabAlerts}"
+          count="{= ${ui>/dashboard/openAlerts} > 0 ? String(${ui>/dashboard/openAlerts}) : '' }">
+          <Table id="alertTable" items="{ui>/alerts}" noDataText="{i18n>alertsNoData}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title text="{i18n>tabAlerts}"/>
+                <ToolbarSpacer/>
+                <SegmentedButton selectedKey="{ui>/alertStateFilter}" selectionChange=".loadAlerts">
+                  <items>
+                    <SegmentedButtonItem key="active" text="{i18n>alertsActive}"/>
+                    <SegmentedButtonItem key="open" text="{i18n>alertsOpen}"/>
+                    <SegmentedButtonItem key="acknowledged" text="{i18n>alertsAcknowledged}"/>
+                    <SegmentedButtonItem key="resolved" text="{i18n>alertsResolved}"/>
+                    <SegmentedButtonItem key="" text="{i18n>alertsAll}"/>
+                  </items>
+                </SegmentedButton>
+                <Button text="{i18n>alertsEvaluate}" icon="sap-icon://synchronize" press=".onEvaluateRules" visible="{session>/canWrite}"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadAlerts"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column width="10rem"><Text text="{i18n>colTriggered}"/></Column>
+              <Column width="7rem"><Text text="{i18n>colSeverity}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colState}"/></Column>
+              <Column><Text text="{i18n>colMessage}"/></Column>
+              <Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colResource}"/></Column>
+              <Column hAlign="End" width="5rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colOccurrences}"/></Column>
+              <Column hAlign="End" width="14rem" visible="{session>/canWrite}"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <Text text="{path: 'ui>triggeredAt', formatter: '.formatter.timestamp'}"/>
+                <ObjectStatus text="{ui>severity}" state="{path: 'ui>severity', formatter: '.formatter.severityState'}" inverted="true"/>
+                <ObjectStatus text="{ui>state}" state="{path: 'ui>state', formatter: '.formatter.alertState'}"/>
+                <ObjectIdentifier title="{ui>ruleName}" text="{ui>message}"/>
+                <Link text="{parts: [{path: 'ui>resourceId'}, {path: 'ui>/resources'}], formatter: '.resourceName'}" press=".onAlertResourcePress"/>
+                <ObjectNumber number="{ui>occurrences}"/>
+                <HBox justifyContent="End">
+                  <Button text="{i18n>alertAcknowledge}" press=".onAcknowledge" visible="{= ${ui>state} === 'open'}" class="sapUiTinyMarginEnd"/>
+                  <Button text="{i18n>alertResolve}" type="Accept" press=".onResolve" visible="{= ${ui>state} !== 'resolved'}"/>
+                </HBox>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Configuration (resources, definitions, checks, rules, channels) ── -->
+        <IconTabFilter key="config" icon="sap-icon://action-settings" text="{i18n>tabConfig}">
+          <Table id="resourceTable" items="{path: 'ui>/currentResources'}" noDataText="{i18n>configNoData}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Select id="resourceKind" selectedKey="{ui>/resourceKind}" change=".loadConfig">
+                  <core:Item key="resources" text="{i18n>resResources}"/>
+                  <core:Item key="metric-definitions" text="{i18n>resMetricDefinitions}"/>
+                  <core:Item key="checks" text="{i18n>resChecks}"/>
+                  <core:Item key="alert-rules" text="{i18n>resAlertRules}"/>
+                  <core:Item key="channels" text="{i18n>resChannels}"/>
+                </Select>
+                <ToolbarSpacer/>
+                <Button text="{i18n>create}" icon="sap-icon://add" press=".onCreateResource" visible="{session>/canWrite}"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadConfig"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column><Text text="{i18n>colName}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDescription}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDetails}"/></Column>
+              <Column width="11rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colUpdated}"/></Column>
+              <Column hAlign="End" width="7rem" visible="{session>/canWrite}"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <ObjectIdentifier title="{ui>name}" text="{ui>id}"/>
+                <Text text="{ui>description}" maxLines="2"/>
+                <Text text="{ui>summary}"/>
+                <Text text="{path: 'ui>updatedAt', formatter: '.formatter.timestamp'}"/>
+                <HBox justifyContent="End">
+                  <Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>edit}" press=".onEditResource"/>
+                  <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDeleteResource"/>
+                </HBox>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+
+        <!-- ── Users (admin) ───────────────────────────────────────────── -->
+        <IconTabFilter key="users" icon="sap-icon://group" text="{i18n>tabUsers}" visible="{session>/canAdmin}">
+          <Table id="userTable" items="{ui>/users}">
+            <headerToolbar>
+              <OverflowToolbar>
+                <Title text="{i18n>tabUsers}"/>
+                <ToolbarSpacer/>
+                <Button text="{i18n>create}" icon="sap-icon://add-employee" press=".onCreateUser"/>
+                <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" press=".loadUsers"/>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column><Text text="{i18n>colUser}"/></Column>
+              <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colRoles}"/></Column>
+              <Column width="8rem"><Text text="{i18n>colStatus}"/></Column>
+              <Column width="12rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colLastLogin}"/></Column>
+              <Column hAlign="End" width="10rem"><Text text=""/></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <ObjectIdentifier title="{ui>displayName}" text="{ui>userName} {ui>email}"/>
+                <Text text="{path: 'ui>roles', formatter: '.formatter.list'}"/>
+                <ObjectStatus
+                  text="{= ${ui>isLocked} ? ${i18n>userLocked} : (${ui>isActive} ? ${i18n>userActive} : ${i18n>userInactive}) }"
+                  state="{= ${ui>isLocked} ? 'Error' : (${ui>isActive} ? 'Success' : 'Warning') }"/>
+                <Text text="{path: 'ui>lastLoginAt', formatter: '.formatter.timestamp'}"/>
+                <HBox justifyContent="End">
+                  <Button icon="sap-icon://unlocked" type="Transparent" tooltip="{i18n>userUnlock}" press=".onUnlockUser" visible="{ui>isLocked}"/>
+                  <Button icon="{= ${ui>isActive} ? 'sap-icon://decline' : 'sap-icon://accept' }" type="Transparent"
+                    tooltip="{= ${ui>isActive} ? ${i18n>userDeactivate} : ${i18n>userActivate} }" press=".onToggleUser"/>
+                  <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDeleteUser"/>
+                </HBox>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </IconTabFilter>
+      </items>
+    </IconTabBar>
+  </Page>
+</mvc:View>

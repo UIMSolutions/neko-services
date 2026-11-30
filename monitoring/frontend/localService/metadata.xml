@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:DataServices>
+    <Schema Namespace="neko.monitoring" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <EntityType Name="MonitoredResource">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="resourceType" Type="Edm.String"/>
+        <Property Name="state" Type="Edm.String"/>
+        <Property Name="health" Type="Edm.String"/>
+        <Property Name="healthChangedAt" Type="Edm.Int64"/>
+        <Property Name="url" Type="Edm.String"/>
+        <Property Name="runtime" Type="Edm.String"/>
+        <Property Name="region" Type="Edm.String"/>
+        <Property Name="subaccount" Type="Edm.String"/>
+        <Property Name="instanceCount" Type="Edm.Int32"/>
+        <Property Name="tags" Type="Collection(Edm.String)"/>
+        <Property Name="lastSeenAt" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityType Name="MetricDefinition">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="displayName" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="category" Type="Edm.String"/>
+        <Property Name="unit" Type="Edm.String"/>
+        <Property Name="aggregation" Type="Edm.String"/>
+        <Property Name="isCustom" Type="Edm.Boolean"/>
+        <Property Name="isEnabled" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityType Name="Metric">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="definitionId" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="value" Type="Edm.Double"/>
+        <Property Name="unit" Type="Edm.String"/>
+        <Property Name="category" Type="Edm.String"/>
+        <Property Name="timestamp" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityType Name="HealthCheck">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="checkType" Type="Edm.String"/>
+        <Property Name="isEnabled" Type="Edm.Boolean"/>
+        <Property Name="intervalSeconds" Type="Edm.Int32"/>
+        <Property Name="url" Type="Edm.String"/>
+        <Property Name="httpMethod" Type="Edm.String"/>
+        <Property Name="expectedStatus" Type="Edm.String"/>
+        <Property Name="expectedResponseContains" Type="Edm.String"/>
+        <Property Name="mbeanName" Type="Edm.String"/>
+        <Property Name="mbeanAttribute" Type="Edm.String"/>
+        <Property Name="warningThreshold" Type="Edm.Double"/>
+        <Property Name="criticalThreshold" Type="Edm.Double"/>
+        <Property Name="thresholdOperator" Type="Edm.String"/>
+        <Property Name="channelIds" Type="Collection(Edm.String)"/>
+        <Property Name="lastStatus" Type="Edm.String"/>
+        <Property Name="lastMessage" Type="Edm.String"/>
+        <Property Name="lastRunAt" Type="Edm.Int64"/>
+        <Property Name="lastResponseTimeMs" Type="Edm.Int32"/>
+        <Property Name="consecutiveFailures" Type="Edm.Int32"/>
+      </EntityType>
+      <EntityType Name="HealthCheckResult">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="checkId" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="status" Type="Edm.String"/>
+        <Property Name="value" Type="Edm.Double"/>
+        <Property Name="message" Type="Edm.String"/>
+        <Property Name="responseTimeMs" Type="Edm.Int32"/>
+        <Property Name="httpStatusCode" Type="Edm.Int32"/>
+        <Property Name="executedAt" Type="Edm.Int64"/>
+        <Property Name="origin" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="AlertRule">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="metricName" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="operator_" Type="Edm.String"/>
+        <Property Name="aggregation" Type="Edm.String"/>
+        <Property Name="warningEnabled" Type="Edm.Boolean"/>
+        <Property Name="warningThreshold" Type="Edm.Double"/>
+        <Property Name="criticalEnabled" Type="Edm.Boolean"/>
+        <Property Name="criticalThreshold" Type="Edm.Double"/>
+        <Property Name="evaluationPeriodSeconds" Type="Edm.Int32"/>
+        <Property Name="consecutiveBreaches" Type="Edm.Int32"/>
+        <Property Name="autoResolve" Type="Edm.Boolean"/>
+        <Property Name="channelIds" Type="Collection(Edm.String)"/>
+        <Property Name="isEnabled" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityType Name="Alert">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="source" Type="Edm.String"/>
+        <Property Name="ruleId" Type="Edm.String"/>
+        <Property Name="checkId" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="ruleName" Type="Edm.String"/>
+        <Property Name="metricName" Type="Edm.String"/>
+        <Property Name="currentValue" Type="Edm.Double"/>
+        <Property Name="thresholdValue" Type="Edm.Double"/>
+        <Property Name="operator_" Type="Edm.String"/>
+        <Property Name="severity" Type="Edm.String"/>
+        <Property Name="state" Type="Edm.String"/>
+        <Property Name="message" Type="Edm.String"/>
+        <Property Name="occurrences" Type="Edm.Int32"/>
+        <Property Name="triggeredAt" Type="Edm.Int64"/>
+        <Property Name="lastSeenAt" Type="Edm.Int64"/>
+        <Property Name="acknowledgedBy" Type="Edm.String"/>
+        <Property Name="acknowledgedAt" Type="Edm.Int64"/>
+        <Property Name="resolvedBy" Type="Edm.String"/>
+        <Property Name="resolvedAt" Type="Edm.Int64"/>
+      </EntityType>
+      <EntityType Name="NotificationChannel">
+        <Key><PropertyRef Name="id"/></Key>
+        <Property Name="id" Type="Edm.String" Nullable="false"/>
+        <Property Name="tenantId" Type="Edm.String"/>
+        <Property Name="createdAt" Type="Edm.Int64"/>
+        <Property Name="updatedAt" Type="Edm.Int64"/>
+        <Property Name="createdBy" Type="Edm.String"/>
+        <Property Name="name" Type="Edm.String"/>
+        <Property Name="description" Type="Edm.String"/>
+        <Property Name="channelType" Type="Edm.String"/>
+        <Property Name="state" Type="Edm.String"/>
+        <Property Name="emailRecipients" Type="Collection(Edm.String)"/>
+        <Property Name="emailSubjectPrefix" Type="Edm.String"/>
+        <Property Name="url" Type="Edm.String"/>
+        <Property Name="slackChannel" Type="Edm.String"/>
+        <Property Name="minSeverity" Type="Edm.String"/>
+        <Property Name="lastDeliveryAt" Type="Edm.Int64"/>
+        <Property Name="lastError" Type="Edm.String"/>
+      </EntityType>
+      <EntityContainer Name="EntityContainer">
+        <EntitySet Name="MonitoredResources" EntityType="neko.monitoring.MonitoredResource"/>
+        <EntitySet Name="MetricDefinitions" EntityType="neko.monitoring.MetricDefinition"/>
+        <EntitySet Name="Metrics" EntityType="neko.monitoring.Metric"/>
+        <EntitySet Name="HealthChecks" EntityType="neko.monitoring.HealthCheck"/>
+        <EntitySet Name="HealthCheckResults" EntityType="neko.monitoring.HealthCheckResult"/>
+        <EntitySet Name="AlertRules" EntityType="neko.monitoring.AlertRule"/>
+        <EntitySet Name="Alerts" EntityType="neko.monitoring.Alert"/>
+        <EntitySet Name="NotificationChannels" EntityType="neko.monitoring.NotificationChannel"/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

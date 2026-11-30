@@ -1,0 +1,19 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+  <Dialog id="resourceDialog" title="{ui>/dialog/title}" contentWidth="40rem" resizable="true" draggable="true">
+    <content>
+      <VBox class="sapUiSmallMargin">
+        <MessageStrip text="{ui>/dialog/error}" type="Error" showIcon="true" visible="{= !!${ui>/dialog/error} }"
+          class="sapUiSmallMarginBottom"/>
+        <Text text="{i18n>resourceDialogHint}" class="sapUiTinyMarginBottom"/>
+        <TextArea value="{ui>/dialog/json}" rows="18" width="100%" growing="false"
+          class="sapUiTinyMarginTop" ariaLabelledBy="resourceDialog"/>
+      </VBox>
+    </content>
+    <beginButton>
+      <Button text="{i18n>save}" type="Emphasized" press=".onSaveResource"/>
+    </beginButton>
+    <endButton>
+      <Button text="{i18n>cancel}" press=".onCloseDialog"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

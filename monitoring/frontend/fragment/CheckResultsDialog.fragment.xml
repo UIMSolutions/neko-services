@@ -1,0 +1,28 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+  <Dialog id="checkResultsDialog" title="{i18n>checkHistory}: {results>/checkName}" contentWidth="48rem"
+    resizable="true" draggable="true">
+    <content>
+      <Table items="{results>/items}" noDataText="{i18n>checkNoResults}">
+        <columns>
+          <Column width="11rem"><Text text="{i18n>colTimestamp}"/></Column>
+          <Column width="7rem"><Text text="{i18n>colStatus}"/></Column>
+          <Column width="5rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colOrigin}"/></Column>
+          <Column hAlign="End" width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colResponseTime}"/></Column>
+          <Column><Text text="{i18n>colMessage}"/></Column>
+        </columns>
+        <items>
+          <ColumnListItem>
+            <Text text="{path: 'results>executedAt', formatter: '.formatter.timestamp'}"/>
+            <ObjectStatus text="{results>status}" state="{path: 'results>status', formatter: '.formatter.healthState'}"/>
+            <Text text="{results>origin}"/>
+            <Text text="{path: 'results>responseTimeMs', formatter: '.formatter.duration'}"/>
+            <Text text="{results>message}" maxLines="2"/>
+          </ColumnListItem>
+        </items>
+      </Table>
+    </content>
+    <endButton>
+      <Button text="{i18n>close}" press=".onCloseResults"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

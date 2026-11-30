@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-logging-config
+  labels:
+    app: cloud-logging
+    part-of: neko-platform
+data:
+  LOG_HOST: "0.0.0.0"
+  LOG_PORT: "8094"
+  LOG_STORAGE: "file"
+  LOG_DATA_DIR: "/app/data"
+  LOG_RETENTION_INTERVAL: "60"
+  LOG_DEFAULT_RETENTION_DAYS: "30"
+---
+# Create the secret out of band, e.g.
+#   kubectl create secret generic cloud-logging-secrets \
+#     --from-literal=LOG_JWT_SECRET="$(openssl rand -base64 48)" \
+#     --from-literal=LOG_ADMIN_PASSWORD='<initial admin password>'

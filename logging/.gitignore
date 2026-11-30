@@ -1,0 +1,17 @@
+# local secrets (simulated VCAP_SERVICES)
+approuter/default-env.json
+approuter/node_modules/
+approuter/resources/
+frontend/node_modules/
+frontend/dist/
+# build output and runtime data (snapshots contain user password hashes)
+backend/build/
+backend/.dub/
+backend/data/
+data/
+# MTA build output
+mta_archives/
+.mta/
+*.mtar
+# archive of the pre-2.0 layout
+.legacy/

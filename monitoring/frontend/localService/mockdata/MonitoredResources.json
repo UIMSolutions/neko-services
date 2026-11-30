@@ -1,0 +1,22 @@
+[
+  {
+    "state": "started",
+    "healthChangedAt": 1795625003743,
+    "updatedAt": 1795625003743,
+    "id": "59ee1224-4f98-45ad-bf1d-994ff4816962",
+    "instanceCount": 1,
+    "subaccount": "",
+    "createdAt": 1795625003743,
+    "createdBy": "4d1f3464-425c-4296-8556-d2dc689efb9e",
+    "name": "shop-backend",
+    "url": "https://shop.example.com",
+    "health": "unknown",
+    "tags": [],
+    "lastSeenAt": 1795625003770,
+    "region": "eu10",
+    "resourceType": "javaApplication",
+    "description": "",
+    "tenantId": "default",
+    "runtime": "sapmachine-21"
+  }
+]

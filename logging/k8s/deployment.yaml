@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-logging
+  labels:
+    app: cloud-logging
+    part-of: neko-platform
+spec:
+  # in-memory store + file snapshots: run exactly one replica
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cloud-logging
+  template:
+    metadata:
+      labels:
+        app: cloud-logging
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 999
+      containers:
+        - name: cloud-logging
+          image: neko-platform/cloud-logging:2.0.0
+          ports:
+            - containerPort: 8094
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: cloud-logging-config
+            - secretRef:
+                name: cloud-logging-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8094
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8094
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: cloud-logging-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cloud-logging-data
+  labels:
+    app: cloud-logging
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi

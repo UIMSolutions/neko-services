@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uim-event-mesh
+  namespace: uim-platform
+  labels:
+    app: uim-event-mesh
+    part-of: uim-platform
+spec:
+  replicas: 1 # file storage: one writer only
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: uim-event-mesh
+  template:
+    metadata:
+      labels:
+        app: uim-event-mesh
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+      - name: uim-event-mesh
+        image: uim-platform/event-mesh:latest
+        ports:
+        - containerPort: 8109
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: uim-event-mesh-config
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8109
+          initialDelaySeconds: 10
+          periodSeconds: 30
+          timeoutSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8109
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ "ALL" ]
+      volumes:
+      - name: data
+        emptyDir: {} # replace with a PersistentVolumeClaim for durable messages

@@ -1,0 +1,38 @@
+//- Header bell: badge + dropdown. Included by the layout and rendered alone for htmx (polling, mark as read).
+div#bell.nav-item.dropdown(hx-get=page.url("/notifications/bell"), hx-trigger="every 60s [document.visibilityState==='visible' && !document.querySelector('#bell .dropdown-menu.show')]", hx-swap="outerHTML")
+  a.nav-link.px-2(href="#", data-bs-toggle="dropdown", data-bs-auto-close="outside", aria-label=page.t("header.notifications"), title=page.t("header.notifications"))
+    i.ti.ti-bell
+    - if (page.unread)
+      span.badge.bg-red.text-red-fg.badge-notification.badge-pill= page.unread
+  div.dropdown-menu.dropdown-menu-arrow.dropdown-menu-end.dropdown-menu-card.app-bell-menu
+    div.card
+      div.card-header.d-flex
+        h3.card-title= page.t("header.notifications")
+        - if (page.unread)
+          span.badge.bg-red-lt.ms-auto= page.tf("header.unread", page.unread)
+      - if (page.notifications.length == 0)
+        div.card-body.text-secondary.small= page.t("header.noNotifications")
+      - else
+        div.list-group.list-group-flush.list-group-hoverable
+          - foreach (n; page.notifications)
+            div.list-group-item
+              div.row.align-items-center
+                div.col-auto
+                  - if (page.isUnread(n))
+                    span.status-dot.status-dot-animated.bg-red.d-block(title=page.t("notifications.new"))
+                  - else
+                    span.status-dot.d-block
+                div.col-auto
+                  span(class="avatar avatar-sm bg-" ~ page.notificationColor(n) ~ "-lt")
+                    i(class="ti " ~ page.notificationIcon(n))
+                div.col.text-truncate
+                  a.text-body.d-block.text-truncate(href=page.url("/notifications"))= page.notificationText(n)
+                  div.d-block.text-secondary.text-truncate.mt-n1.small= page.ago(n.at)
+      div.card-footer.d-flex.gap-2
+        form.m-0(action=page.url("/notifications/read"), method="post", hx-post=page.url("/notifications/read"), hx-target="#bell", hx-swap="outerHTML")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          input(type="hidden", name="back", value=page.returnPath)
+          button.btn.btn-sm(type="submit", disabled=page.unread == 0)
+            i.ti.ti-checks.me-1
+            | #{page.t("header.markRead")}
+        a.btn.btn-sm.btn-primary.ms-auto(href=page.url("/notifications"))= page.t("header.showAll")

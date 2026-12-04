@@ -9,4 +9,5 @@ module neko.services.directory.ports.usecases;
 public {
   import neko.services.directory.ports.usecases.directory;
   import neko.services.directory.ports.usecases.resource;
+  import neko.services.directory.ports.usecases.web_portal;
 }

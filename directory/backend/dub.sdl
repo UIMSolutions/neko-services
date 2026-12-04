@@ -8,10 +8,11 @@ license "Apache-2.0"
 targetPath "build"
 sourcePaths "source"
 importPaths "source"
+// Diet templates (views/) and web assets compiled into the binary (public/ui/)
+stringImportPaths "views" "public"
 
-dependency "vibe-d" version="~>0.10.5"
-dependency "neko-platform:service" path="../../.."
-dependency "uim-framework" version="~>26.11.1"
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-framework" version="~>26.12.1"
 
 buildRequirements "allowWarnings" "silenceDeprecations"
 buildOptions "ignoreDeprecations" "debugInfo"

@@ -16,5 +16,10 @@
   "passwordHashIterations": 120000,
   "auditRetentionDays": 365,
   "eventWebhookUrl": "",
-  "frontendDir": "../frontend"
+  "frontendDir": "../frontend",
+  "webPath": "/ui",
+  "webAskTenant": false,
+  "webSessionIdleMinutes": 30,
+  "webSecureCookies": false,
+  "webTrustForwardedFor": false
 }

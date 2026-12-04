@@ -45,6 +45,16 @@ struct DirectoryConfig {
   string eventWebhookUrl;
   /// Serve the Fiori app from this directory at "/" (local development; "" = off).
   string frontendDir = "../frontend";
+  /// Mount path of the self-service web interface (tabler.io; "" = off).
+  string webPath = "/ui";
+  /// Show a tenant field on the sign-in page (otherwise defaultTenant).
+  bool webAskTenant = false;
+  /// Sign out after N minutes without a request (0 = never).
+  int webSessionIdleMinutes = 30;
+  /// Secure cookies — set when served via HTTPS or a TLS-terminating proxy.
+  bool webSecureCookies = false;
+  /// Client address from X-Forwarded-For (only behind a trusted proxy).
+  bool webTrustForwardedFor = false;
 
   /// Where the values came from (for diagnostics).
   string[] sources = ["defaults"];
@@ -63,6 +73,12 @@ struct DirectoryConfig {
     if (auto v = "odataPath" in values) odataPath = jsonText(*v);
     if (auto v = "scimPath" in values) scimPath = jsonText(*v);
     if (auto v = "frontendDir" in values) frontendDir = jsonText(*v);
+    if (auto v = "webPath" in values) webPath = jsonText(*v);
+    if (auto v = "webAskTenant" in values) webAskTenant = jsonBool(*v, webAskTenant);
+    if (auto v = "webSessionIdleMinutes" in values)
+      webSessionIdleMinutes = cast(int) jsonLong(*v, webSessionIdleMinutes);
+    if (auto v = "webSecureCookies" in values) webSecureCookies = jsonBool(*v, webSecureCookies);
+    if (auto v = "webTrustForwardedFor" in values) webTrustForwardedFor = jsonBool(*v, webTrustForwardedFor);
     if (auto v = "eventWebhookUrl" in values) eventWebhookUrl = jsonText(*v);
     if (auto v = "housekeepingIntervalSeconds" in values)
       housekeepingIntervalSeconds = cast(int) jsonLong(*v, housekeepingIntervalSeconds);
@@ -105,6 +121,11 @@ struct DirectoryConfig {
       .set("auditRetentionDays", auditRetentionDays)
       .set("eventWebhookUrl", eventWebhookUrl)
       .set("frontendDir", frontendDir)
+      .set("webPath", webPath)
+      .set("webAskTenant", webAskTenant)
+      .set("webSessionIdleMinutes", webSessionIdleMinutes)
+      .set("webSecureCookies", webSecureCookies)
+      .set("webTrustForwardedFor", webTrustForwardedFor)
       .set("sources", origins);
   }
 }
@@ -150,6 +171,11 @@ DirectoryConfig loadConfig() {
   fromEnv(p ~ "AUDIT_RETENTION_DAYS", "auditRetentionDays");
   fromEnv(p ~ "EVENT_WEBHOOK_URL", "eventWebhookUrl");
   fromEnv(p ~ "FRONTEND_DIR", "frontendDir");
+  fromEnv(p ~ "WEB_PATH", "webPath");
+  fromEnv(p ~ "WEB_ASK_TENANT", "webAskTenant");
+  fromEnv(p ~ "WEB_SESSION_IDLE_MINUTES", "webSessionIdleMinutes");
+  fromEnv(p ~ "WEB_SECURE_COOKIES", "webSecureCookies");
+  fromEnv(p ~ "WEB_TRUST_FORWARDED_FOR", "webTrustForwardedFor");
   try {
     if (env.length > 0)
       config.apply(env, "environment");

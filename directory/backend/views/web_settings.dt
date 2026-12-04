@@ -1,0 +1,38 @@
+extends web_layout
+
+block content
+  div.row.row-cards
+    div.col-lg-8
+      form.card(action=page.url("/settings"), method="post")
+        input(type="hidden", name="_csrf", value=page.csrf)
+        div.card-header
+          h3.card-title= page.t("settings.title")
+        div.card-body
+          p.text-secondary= page.t("settings.intro")
+          div.mb-4
+            label.form-label(for="language")= page.t("settings.language")
+            select#language.form-select(name="language")
+              - foreach (l; page.languages)
+                option(value=l[0], selected=l[0] == page.lang, lang=l[0])= l[1]
+            div.form-hint= page.t("settings.languageHint")
+          div.mb-4
+            div.form-label= page.t("settings.theme")
+            div.form-selectgroup
+              - foreach (th; ["light", "dark", "auto"])
+                label.form-selectgroup-item
+                  input.form-selectgroup-input(type="radio", name="theme", value=th, checked=page.prefs.theme == th)
+                  span.form-selectgroup-label
+                    i(class="ti me-1 " ~ (th == "light" ? "ti-sun" : th == "dark" ? "ti-moon" : "ti-device-desktop"))
+                    | #{page.t(th == "light" ? "settings.themeLight" : th == "dark" ? "settings.themeDark" : "settings.themeAuto")}
+          div
+            div.form-label= page.t("settings.layout")
+            label.form-check.form-switch
+              input.form-check-input(type="checkbox", name="leftCollapsed", value="1", checked=page.prefs.leftCollapsed)
+              span.form-check-label= page.t("settings.leftCollapsed")
+            label.form-check.form-switch
+              input.form-check-input(type="checkbox", name="rightOpen", value="1", checked=page.prefs.rightOpen)
+              span.form-check-label= page.t("settings.rightOpen")
+        div.card-footer.text-end
+          button.btn.btn-primary(type="submit")
+            i.ti.ti-device-floppy.me-1
+            | #{page.t("settings.save")}

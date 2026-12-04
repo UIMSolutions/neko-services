@@ -1,0 +1,91 @@
+extends web_layout
+
+block actions
+  div.col-auto.ms-auto
+    a.btn.btn-primary(href=page.url("/password"))
+      i.ti.ti-key.me-1
+      | #{page.t("nav.password")}
+
+block content
+  div.row.row-deck.row-cards
+    div.col-12
+      div.card
+        div.card-body.d-flex.align-items-center
+          span.avatar.avatar-lg.bg-primary-lt.me-3= page.user.initials
+          div
+            h3.mb-1= page.tf("dashboard.welcome", page.user.name)
+            div.text-secondary= page.t("dashboard.intro")
+    div.col-sm-6.col-lg-3
+      div.card.card-sm
+        div.card-body.d-flex.align-items-center
+          span(class="avatar me-3 bg-" ~ page.statusColor ~ "-lt")
+            i.ti.ti-shield-check
+          div
+            div.text-secondary.small= page.t("dashboard.status")
+            div.fw-medium= page.statusText
+    div.col-sm-6.col-lg-3
+      div.card.card-sm
+        div.card-body.d-flex.align-items-center
+          span.avatar.me-3.bg-azure-lt
+            i.ti.ti-users
+          div
+            div.text-secondary.small= page.t("dashboard.groups")
+            div.fw-medium= page.user.groups.length + page.user.inheritedGroups.length
+    div.col-sm-6.col-lg-3
+      div.card.card-sm
+        div.card-body.d-flex.align-items-center
+          span.avatar.me-3.bg-green-lt
+            i.ti.ti-login-2
+          div.text-truncate
+            div.text-secondary.small= page.t("dashboard.lastLogin")
+            div.fw-medium.text-truncate= page.ago(page.user.lastLoginAt)
+    div.col-sm-6.col-lg-3
+      div.card.card-sm
+        div.card-body.d-flex.align-items-center
+          span.avatar.me-3.bg-orange-lt
+            i.ti.ti-key
+          div.text-truncate
+            div.text-secondary.small= page.t("dashboard.passwordAge")
+            div.fw-medium.text-truncate= page.ago(page.user.passwordChangedAt)
+    div.col-lg-8
+      div.card
+        div.card-header
+          h3.card-title= page.t("dashboard.recent")
+          div.card-actions
+            a(href=page.url("/notifications"))= page.t("header.showAll")
+        - if (page.notifications.length == 0)
+          div.card-body.text-secondary= page.t("header.noNotifications")
+        - else
+          div.list-group.list-group-flush
+            - foreach (n; page.notifications)
+              div.list-group-item
+                div.row.align-items-center
+                  div.col-auto
+                    span(class="avatar avatar-sm bg-" ~ page.notificationColor(n) ~ "-lt")
+                      i(class="ti " ~ page.notificationIcon(n))
+                  div.col.text-truncate
+                    div.text-truncate= page.notificationText(n)
+                    div.small.text-secondary= page.dateTime(n.at)
+                  - if (page.isUnread(n))
+                    div.col-auto
+                      span.badge.bg-red-lt= page.t("notifications.new")
+    div.col-lg-4
+      div.card
+        div.card-header
+          h3.card-title= page.t("dashboard.quickLinks")
+        div.list-group.list-group-flush
+          a.list-group-item.list-group-item-action(href=page.url("/profile"))
+            i.ti.ti-user.me-2
+            | #{page.t("nav.profile")}
+          a.list-group-item.list-group-item-action(href=page.url("/password"))
+            i.ti.ti-key.me-2
+            | #{page.t("nav.password")}
+          a.list-group-item.list-group-item-action(href=page.url("/settings"))
+            i.ti.ti-settings.me-2
+            | #{page.t("nav.settings")}
+          a.list-group-item.list-group-item-action(href=page.url("/search"))
+            i.ti.ti-search.me-2
+            | #{page.t("nav.search")}
+          a.list-group-item.list-group-item-action(href=page.url("/help"))
+            i.ti.ti-help-circle.me-2
+            | #{page.t("nav.help")}

@@ -11,4 +11,5 @@ public {
   import neko.services.directory.application.services.memberships;
   import neko.services.directory.application.services.seed;
   import neko.services.directory.application.services.statistics;
+  import neko.services.directory.application.services.web_portal;
 }

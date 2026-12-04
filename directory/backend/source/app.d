@@ -3,7 +3,7 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-/// HTTP server entry point (composition root): REST /api/v1, OData v4, SCIM 2.0, Fiori app.
+/// HTTP server entry point (composition root): REST /api/v1, OData v4, SCIM 2.0, web interface, Fiori app.
 module app;
 
 import neko.services.directory;
@@ -30,6 +30,19 @@ version (unittest) {
     // ── OData v4 driving adapter (SAP Fiori) ───────────────────────────────
     new DirectoryODataController(registry, config.odataPath, config.defaultTenant).registerRoutes(router);
 
+    // ── Self-service web interface (tabler.io, English / German) ───────────
+    // Registered before the Fiori catch-all below.
+    if (config.webPath.length) {
+      WebPortalOptions web;
+      web.basePath = config.webPath;
+      web.defaultTenant = config.defaultTenant;
+      web.askTenant = config.webAskTenant;
+      web.sessionIdleMinutes = config.webSessionIdleMinutes;
+      web.secureCookies = config.webSecureCookies;
+      web.trustForwardedFor = config.webTrustForwardedFor;
+      new WebPortalController(new WebPortalService(container.ports), web).registerRoutes(router);
+    }
+
     // ── Fiori app for local development (approuter serves it on CF) ────────
     auto frontend = new FrontendController(config.frontendDir);
     frontend.registerRoutes(router);
@@ -48,6 +61,7 @@ version (unittest) {
     auto settings = new HTTPServerSettings();
     settings.port = config.port;
     settings.bindAddresses = [config.host];
+    settings.sessionStore = new MemorySessionStore; // web interface sign-in
     auto listener = listenHTTP(settings, router);
     scope (exit)
       listener.stopListening();
@@ -58,6 +72,8 @@ version (unittest) {
       registry.adapters.map!(a => a.path).join(","));
     logInfo("  SCIM   %s/{Users,Groups,Schemas,ResourceTypes,ServiceProviderConfig}", config.scimPath);
     logInfo("  OData  %s  ($metadata)", config.odataPath);
+    if (config.webPath.length)
+      logInfo("  Web    %s/  (tabler.io self-service, en/de)", config.webPath);
     if (frontend.available)
       logInfo("  Fiori  /index.html  (%s)", config.frontendDir);
 

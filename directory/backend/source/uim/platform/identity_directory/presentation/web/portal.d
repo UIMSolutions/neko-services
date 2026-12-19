@@ -91,6 +91,8 @@ class WebPortalController {
     router.get(b ~ "/search/suggest", &suggest);
     router.get(b ~ "/help", &help);
     router.get(b ~ "/lang/:code", &switchLanguage);
+    import offline_web_assets : registerOfflineWebAssets;
+    registerOfflineWebAssets(router, b ~ "/assets");
     router.get(b ~ "/assets/web.css", &css);
     router.get(b ~ "/assets/web.js", &js);
     router.any(b ~ "/*", &notFound);

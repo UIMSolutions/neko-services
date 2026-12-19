@@ -5,8 +5,8 @@ html(lang="en", data-bs-theme="dark")
     meta(name="viewport", content="width=device-width, initial-scale=1")
     title Sign in - hdb Admin
     link(rel="icon", href="data:,")
-    link(href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css", rel="stylesheet")
-    link(href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/tabler-icons.min.css", rel="stylesheet")
+    link(href="/vendor/tabler.min.css", rel="stylesheet")
+    link(href="/vendor/tabler-icons.min.css", rel="stylesheet")
     link(href="/admin.css", rel="stylesheet")
 
   //- Ohne hx-boost: nach der Anmeldung lädt die Admin-Oberfläche mit ihrem eigenen Gerüst (htmx, admin.js)

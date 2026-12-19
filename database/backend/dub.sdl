@@ -21,6 +21,7 @@ dependency "uim-framework:oop" version="~>26.11.1"
 configuration "application" {
     targetType "executable"
     targetName "neko-database"
+    stringImportPaths "public"
     mainSourceFile "source/app.d"
     dependency "vibe-d" version="~>0.10.5"
     dependency "uim-framework:oop" version="~>26.11.1"

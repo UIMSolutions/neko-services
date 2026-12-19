@@ -13,9 +13,19 @@ mixin(ShowModule!());
 
 @safe:
 
-struct DirectoryUserId { mixin(IdTemplate); }
-struct GroupId { mixin(IdTemplate); }
-struct SchemaId { mixin(IdTemplate); }
-struct PasswordPolicyId { mixin(IdTemplate); }
-struct ApiClientId { mixin(IdTemplate); }
-struct AuditEventId { mixin(IdTemplate); }
+struct DirectoryUserId { mixin IdTemplate!DirectoryUserId; }
+struct GroupId { mixin IdTemplate!GroupId; }
+struct SchemaId { mixin IdTemplate!SchemaId; }
+struct PasswordPolicyId { mixin IdTemplate!PasswordPolicyId; }
+struct ApiClientId { mixin IdTemplate!ApiClientId; }
+struct AuditEventId { mixin IdTemplate!AuditEventId; }
+
+
+unittest {
+    DirectoryUserId user = DirectoryUserId("external-user");
+    assert(user.toString() == "external-user" && !user.isNull());
+    user = "updated-user";
+    assert(user.toString() == "updated-user");
+    assert(GroupId.init.isNull());
+    static assert(!is(DirectoryUserId == GroupId));
+}

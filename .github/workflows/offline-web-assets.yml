@@ -1,0 +1,53 @@
+name: Offline web assets
+on:
+  pull_request:
+    paths:
+      - 'database/backend/views/**'
+      - 'database/backend/public/vendor/**'
+      - 'database/backend/source/**'
+      - 'directory/backend/views/**'
+      - 'directory/backend/public/vendor/**'
+      - 'directory/backend/source/**'
+      - 'database/backend/dub.sdl'
+      - 'directory/backend/dub.sdl'
+      - 'scripts/smoke-offline-web-assets.py'
+      - 'scripts/check-offline-web-assets.py'
+      - '.github/workflows/offline-web-assets.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'database/backend/views/**'
+      - 'database/backend/public/vendor/**'
+      - 'directory/backend/views/**'
+      - 'directory/backend/public/vendor/**'
+      - 'database/backend/source/**'
+      - 'directory/backend/source/**'
+      - 'database/backend/dub.sdl'
+      - 'directory/backend/dub.sdl'
+      - 'scripts/smoke-offline-web-assets.py'
+      - 'scripts/check-offline-web-assets.py'
+      - '.github/workflows/offline-web-assets.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-offline-web-assets.py
+  runtime:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [database, directory]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev libsqlite3-dev libpq-dev zlib1g-dev libcurl4-openssl-dev
+      - name: Build and verify local HTTP asset delivery
+        run: python3 scripts/smoke-offline-web-assets.py ${{ matrix.project }} --build

@@ -308,7 +308,7 @@ OData V4 model `cloud` (`/odata/v4/cloud`) and run actions through REST (`/api/v
 `http://localhost:8080/admin` (adapter `presentation/web/admin.d`, templates in `backend/views/`, script in `backend/public/admin.js`).
 
 Built with server-side Diet templates, [Tabler](https://tabler.io) Core 1.7.5 and Tabler Icons 3.52.0, plus
-[htmx](https://htmx.org) 2.0.11, pinned and loaded from jsDelivr. `backend/public/admin.css` adapts the shared
+[htmx](https://htmx.org) 2.0.11, pinned and served locally from `backend/public/vendor/` (no CDN required for the admin Diet UI). `backend/public/admin.css` adapts the shared
 server-rendered templates to Tabler's dark theme.
 
 - `hx-boost` on `<body>`: links and forms load only the page content; the server keeps its post/redirect/get flow

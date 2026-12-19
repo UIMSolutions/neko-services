@@ -6,6 +6,8 @@
 module app;
 
 import neko.services.database;
+import vibe.http.router : URLRouter;
+import vibe.http.server : HTTPServerRequest, HTTPServerResponse;
 import neko.services.database.infrastructure.configuration : DatabaseConfig, loadConfig;
 import neko.services.database.infrastructure.gateway : GatewayConfigFile, GatewayProxy;
 import neko.services.database.infrastructure.workers : PeriodicJob, Workers;
@@ -133,6 +135,7 @@ int main() @safe {
 
     auto router = new URLRouter;
     new SecurityGate(access, parseNetworks(config.trustedProxyList)).register(router); // vor allen anderen Routen
+    registerOfflineWebAssets(router, "/vendor");
     registerServerInfo(router, mode);
     new SqlRestApi(secured).register(router);
     registerHdbRestApi(router, secured, auditedAccess, backups, tenants, audited, principalOf, logs);
@@ -179,6 +182,27 @@ int main() @safe {
         unixServer.stop();
     logs.event(serverScope, "server", LogSeverity.info, "Server stopped");
     return status;
+}
+
+/// Embedded vendor files use exact routes after the SecurityGate; no runtime npm or CDN.
+private void registerOfflineWebAssets(URLRouter router, string prefix) @safe {
+    addAsset!("tabler.min.css", "text/css; charset=utf-8")(router, prefix);
+    addAsset!("tabler.min.js", "application/javascript; charset=utf-8")(router, prefix);
+    addAsset!("htmx.min.js", "application/javascript; charset=utf-8")(router, prefix);
+    addAsset!("tabler-icons.min.css", "text/css; charset=utf-8")(router, prefix);
+    addAsset!("tabler-icons.woff2", "font/woff2")(router, prefix);
+    addAsset!("LICENSE.tabler", "text/plain; charset=utf-8")(router, prefix);
+    addAsset!("LICENSE.htmx", "text/plain; charset=utf-8")(router, prefix);
+    addAsset!("LICENSE.tabler-icons", "text/plain; charset=utf-8")(router, prefix);
+}
+
+private void addAsset(string name, string mime)(URLRouter router, string prefix) @safe {
+    static immutable content = import("vendor/" ~ name);
+    router.get(prefix ~ "/" ~ name, (HTTPServerRequest req, HTTPServerResponse res) @safe {
+        res.headers["X-Content-Type-Options"] = "nosniff";
+        res.headers["Cache-Control"] = "no-cache";
+        res.writeBody(content, mime);
+    });
 }
 
 private bool existsDir(string path) @trusted {

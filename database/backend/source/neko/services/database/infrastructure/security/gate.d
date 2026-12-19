@@ -129,6 +129,17 @@ bool isAdminPath(string path) @safe {
 bool isPublicPath(string path) @safe {
     if (["/", "/health", "/api/v1/health", "/api/v1/auth/login", "/api/v1/info", "/admin/login", "/admin.js", "/admin.css", "/ui5"].canFind(path))
         return true;
+    // Nur die versionierten statischen Browser-Bibliotheken dürfen ohne Sitzung geladen werden.
+    // Keine allgemeine /vendor/*-Freigabe: Daten und andere Dateien bleiben geschützt.
+    if (["/vendor/tabler.min.css",
+        "/vendor/tabler.min.js",
+        "/vendor/htmx.min.js",
+        "/vendor/tabler-icons.min.css",
+        "/vendor/tabler-icons.woff2",
+        "/vendor/LICENSE.tabler",
+        "/vendor/LICENSE.htmx",
+        "/vendor/LICENSE.tabler-icons"].canFind(path))
+        return true;
     // Das Fiori-Frontend muss vor der Anmeldung laden. Die Datenablage liegt neben public/: dieser Bereich
     // darf deshalb nie aus sich herausführen, egal wie sich der Dateiserver verhält.
     return path.startsWith("/ui5/") && !path.canFind("..") && !path.canFind('\\') && !path.canFind('\0');
@@ -191,6 +202,17 @@ unittest {
     assert(isAdminPath("/admin") && isAdminPath("/admin/users"));
     assert(!isAdminPath("/administrator") && !isAdminPath("/sql"));
     assert(isPublicPath("/health") && !isPublicPath("/sql") && !isPublicPath("/admin") && !isPublicPath("/health/"));
+    foreach (name; ["tabler.min.css",
+        "tabler.min.js",
+        "htmx.min.js",
+        "tabler-icons.min.css",
+        "tabler-icons.woff2",
+        "LICENSE.tabler",
+        "LICENSE.htmx",
+        "LICENSE.tabler-icons"])
+        assert(isPublicPath("/vendor/" ~ name));
+    assert(!isPublicPath("/vendor/unknown") && !isPublicPath("/vendor/../data/hdb-users.json"));
+    assert(!isPublicPath("/vendor/tabler.min.css/") && !isPublicPath("/vendor/tabler.min.css.bak"));
     assert(isPublicPath("/ui5") && isPublicPath("/ui5/") && isPublicPath("/ui5/view/App.view.xml"));
     assert(!isPublicPath("/ui5/../../data/hdb-users.json") && !isPublicPath("/ui5x") && !isPublicPath("/ui5/a\\b"));
 }

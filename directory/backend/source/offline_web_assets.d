@@ -10,6 +10,9 @@ void registerOfflineWebAssets(URLRouter router, string prefix) @safe {
     addAsset!("htmx.min.js", "application/javascript; charset=utf-8")(router, prefix);
     addAsset!("tabler-icons.min.css", "text/css; charset=utf-8")(router, prefix);
     addAsset!("tabler-icons.woff2", "font/woff2")(router, prefix);
+    addAsset!("LICENSE.tabler", "text/plain; charset=utf-8")(router, prefix);
+    addAsset!("LICENSE.htmx", "text/plain; charset=utf-8")(router, prefix);
+    addAsset!("LICENSE.tabler-icons", "text/plain; charset=utf-8")(router, prefix);
 }
 
 private void addAsset(string name, string mime)(URLRouter router, string prefix) @safe {

@@ -5,11 +5,11 @@ html(lang="en", data-bs-theme="dark")
     meta(name="viewport", content="width=device-width, initial-scale=1")
     title #{page.title} - hdb Admin
     link(rel="icon", href="data:,")
-    //- Tabler Core, Tabler Icons und htmx: feste Versionen vom CDN
-    link(href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css", rel="stylesheet")
-    link(href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/tabler-icons.min.css", rel="stylesheet")
+    //- Tabler Core, Tabler Icons und htmx: feste Versionen lokal mitgeliefert
+    link(href="/vendor/tabler.min.css", rel="stylesheet")
+    link(href="/vendor/tabler-icons.min.css", rel="stylesheet")
     link(href="/admin.css", rel="stylesheet")
-    script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js")
+    script(src="/vendor/htmx.min.js")
     //- Auch Fehlerseiten (4xx/5xx) ersetzen den Inhalt, sonst bliebe ein abgelehntes Formular stumm
     meta(name="htmx-config", content="{\"responseHandling\":[{\"code\":\"204\",\"swap\":false},{\"code\":\".*\",\"swap\":true}],\"scrollIntoViewOnBoost\":false}")
     script(src="/admin.js", defer=true)

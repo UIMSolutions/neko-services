@@ -11,9 +11,10 @@ stringImportPaths "views"
 
 buildRequirements "allowWarnings" "silenceDeprecations"
 
-dependency "vibe-d" version="~>0.10.5"
-// dependency "neko-platform:service" path="../../.."
-dependency "uim-framework:oop" version="~>26.11.1"
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-foundation" repository="git+https://github.com/UIMSolutions/uim-foundation.git" version="~main"
+dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
+dependency "uim-domains" repository="git+https://github.com/UIMSolutions/uim-domains.git" version="~main"
 
 
 // ── Server: REST (/api/v1), OData v4 (/odata/v4, /odata/v4/cloud), Admin-Web (/admin), Fiori (/ui5)
@@ -22,7 +23,7 @@ configuration "application" {
     targetType "executable"
     targetName "neko-database"
     mainSourceFile "source/app.d"
-    dependency "vibe-d" version="~>0.10.5"
+    dependency "vibe-d" version="~>0.10.7"
     dependency "uim-framework:oop" version="~>26.11.1"
     // dependency "neko-platform:service" path="../../.."
 
@@ -35,7 +36,7 @@ configuration "cli" {
     targetType "executable"
     targetName "hdb-cli"
     mainSourceFile "source/cli.d"
-    dependency "vibe-d" version="~>0.10.5"
+    dependency "vibe-d" version="~>0.10.7"
     dependency "uim-framework:oop" version="~>26.11.1"
     // dependency "neko-platform:service" path="../../.."
     excludedSourceFiles "source/app.d" "source/gui.d" "source/neko/database/presentation/gui/*"
@@ -84,7 +85,7 @@ configuration "gui-browser" {
 configuration "library" {
     targetType "library"
     targetName "neko-database"
-    dependency "vibe-d" version="~>0.10.5"
+    dependency "vibe-d" version="~>0.10.7"
     dependency "uim-framework:oop" version="~>26.11.1"
     // dependency "neko-platform:service" path="../../.."
     excludedSourceFiles "source/app.d" "source/gui.d" "source/cli.d" "source/neko/database/presentation/gui/*"

@@ -7,6 +7,7 @@
 module neko.services.authorization.domain.types.ids;
 
 import neko.services.authorization;
+import uim.foundation.core.datatypes.identifiers.typed : StringId;
 
 mixin(ShowModule!());
 

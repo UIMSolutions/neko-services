@@ -11,9 +11,9 @@ targetPath "build"
 sourcePaths "backend/source"
 importPaths "backend/source"
 
-dependency "vibe-d" version="~>0.10.5"
+dependency "vibe-d" version="~>0.10.7"
 dependency "neko-platform:service" version="*"
-dependency "uim-framework" version="~>26.11.1"
+dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
 
 buildRequirements "allowWarnings" "silenceDeprecations"
 buildOptions "ignoreDeprecations" "debugInfo"

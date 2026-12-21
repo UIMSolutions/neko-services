@@ -6,6 +6,7 @@
 module neko.services.directory.domain.types;
 /// Unique identifier type aliases for type safety.
 import neko.services.directory;
+import uim.foundation.core.datatypes.identifiers.typed : StringId;
 
 mixin(ShowModule!());
 

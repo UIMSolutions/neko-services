@@ -8,6 +8,7 @@
 module neko.services.connectivity.domain.types.ids;
 
 import neko.services.connectivity;
+import uim.foundation.core.datatypes.identifiers.typed : StringId;
 
 mixin(ShowModule!());
 

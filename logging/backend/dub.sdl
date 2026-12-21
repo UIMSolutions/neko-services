@@ -11,7 +11,10 @@ importPaths "source"
 
 // Self-contained: only vibe.d. The former shared "neko-platform:service"
 // sub-package no longer exists.
-dependency "vibe-d" version="~>0.10.5"
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-foundation" repository="git+https://github.com/UIMSolutions/uim-foundation.git" version="~main"
+dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
+dependency "uim-domains" repository="git+https://github.com/UIMSolutions/uim-domains.git" version="~main"
 
 buildRequirements "allowWarnings"
 

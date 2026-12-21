@@ -6,6 +6,7 @@
 module neko.services.portal.domain.types;
 
 import neko.services.portal;
+import uim.foundation.core.datatypes.identifiers.typed : StringId;
 
 mixin(ShowModule!());
 

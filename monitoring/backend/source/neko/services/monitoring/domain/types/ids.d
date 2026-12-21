@@ -9,6 +9,8 @@
 /// make them serialize as plain JSON strings.
 module neko.monitoring.domain.types.ids;
 
+import uim.foundation.core.datatypes.identifiers.typed : StringId;
+
 @safe:
 
 mixin template StringId() {

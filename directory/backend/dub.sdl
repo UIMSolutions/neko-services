@@ -12,7 +12,9 @@ importPaths "source"
 stringImportPaths "views" "public"
 
 dependency "vibe-d" version="~>0.10.7"
-dependency "uim-framework" version="~>26.12.1"
+dependency "uim-foundation" repository="git+https://github.com/UIMSolutions/uim-foundation.git" version="~main"
+dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
+dependency "uim-domains" repository="git+https://github.com/UIMSolutions/uim-domains.git" version="~main"
 
 buildRequirements "allowWarnings" "silenceDeprecations"
 buildOptions "ignoreDeprecations" "debugInfo"

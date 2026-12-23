@@ -1,0 +1,44 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.mb-3
+    h2.page-title #{page.t("profile.title")}
+  form(method="POST", action="/profile", autocomplete="off")
+    input(type="hidden", name="_csrf", value=page.csrf)
+    div.row.row-cards
+      div.col-lg-6
+        div.card
+          div.card-header
+            h3.card-title #{page.t("profile.preferences")}
+          div.card-body
+            div.mb-3
+              label.form-label #{page.t("users.username")}
+              input.form-control(type="text", value=page.editUser.username, disabled)
+            div.mb-3
+              label.form-label(for="displayName") #{page.t("users.displayName")}
+              input#displayName.form-control(type="text", name="displayName", value=page.editUser.displayName)
+            div.mb-3
+              label.form-label(for="email") #{page.t("users.email")}
+              input#email.form-control(type="email", name="email", value=page.editUser.email)
+            div.mb-0
+              label.form-label(for="locale") #{page.t("users.locale")}
+              select#locale.form-select(name="locale")
+                option(value="en", selected=(page.editUser.locale == "en")) #{page.t("lang.en")}
+                option(value="de", selected=(page.editUser.locale == "de")) #{page.t("lang.de")}
+      div.col-lg-6
+        div.card
+          div.card-header
+            h3.card-title #{page.t("profile.changePassword")}
+          div.card-body
+            div.mb-3
+              label.form-label(for="currentPassword") #{page.t("profile.currentPassword")}
+              input#currentPassword.form-control(type="password", name="currentPassword", autocomplete="current-password")
+            div.mb-0
+              label.form-label(for="newPassword") #{page.t("profile.newPassword")}
+              input#newPassword.form-control(type="password", name="newPassword", autocomplete="new-password", minlength="10", aria-describedby="np-hint")
+              div#np-hint.form-hint #{page.t("users.passwordHint")}
+    div.mt-3
+      button.btn.btn-primary(type="submit")
+        i.ti.ti-device-floppy.me-2
+        | #{page.t("common.save")}

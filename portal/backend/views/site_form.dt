@@ -1,0 +1,43 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.mb-3
+    a.text-secondary.small(href="/sites")
+      i.ti.ti-arrow-left.me-1
+      | #{page.t("sites.title")}
+    h2.page-title #{page.title}
+  - bool readOnly = !page.can(Right.sitesWrite);
+  form.card(method="POST", action=(page.isNew ? "/sites" : "/sites/" ~ page.site.id.value))
+    input(type="hidden", name="_csrf", value=page.csrf)
+    fieldset.card-body(disabled=readOnly)
+      div.row.g-3
+        div.col-md-6
+          label.form-label.required(for="name") #{page.t("common.name")}
+          input#name.form-control(type="text", name="name", value=page.site.name, required, maxlength="120")
+        div.col-md-6
+          label.form-label.required(for="slug") #{page.t("sites.slug")}
+          div.input-group
+            span.input-group-text /s/
+            input#slug.form-control(type="text", name="slug", value=page.site.slug, required, pattern="[a-z0-9][a-z0-9\\-]{1,63}", aria-describedby="slug-hint")
+          div#slug-hint.form-hint #{page.t("sites.slugHint")}
+        div.col-12
+          label.form-label(for="description") #{page.t("common.description")}
+          textarea#description.form-control(name="description", rows="3") #{page.site.description}
+        div.col-md-6
+          label.form-label(for="defaultLocale") #{page.t("sites.defaultLocale")}
+          select#defaultLocale.form-select(name="defaultLocale")
+            option(value="en", selected=(page.site.defaultLocale == "en")) #{page.t("lang.en")}
+            option(value="de", selected=(page.site.defaultLocale == "de")) #{page.t("lang.de")}
+        - if (!page.isNew)
+          div.col-md-6
+            div.form-label #{page.t("common.status")}
+            div
+              span(class=(page.site.isPublished ? "badge bg-green-lt" : "badge bg-yellow-lt")) #{page.t("status." ~ cast(string) page.site.status)}
+              span.text-secondary.ms-2 #{page.t("sites.version")} #{page.site.publishedVersion} · #{page.t("sites.createdBy")} #{page.site.createdBy}
+    div.card-footer.d-flex.gap-2
+      - if (!readOnly)
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-device-floppy.me-2
+          | #{page.isNew ? page.t("common.create") : page.t("common.save")}
+      a.btn.btn-link(href="/sites") #{page.t("common.cancel")}

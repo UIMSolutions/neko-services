@@ -1,0 +1,58 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.d-flex.align-items-center.mb-3
+    h2.page-title.mb-0 #{page.t("sites.title")}
+    - if (page.can(Right.sitesWrite))
+      a.btn.btn-primary.ms-auto(href="/sites/new")
+        i.ti.ti-plus.me-2
+        | #{page.t("sites.new")}
+  div.card
+    - if (page.sites.length == 0)
+      div.card-body.text-secondary #{page.t("common.none")}
+    - else
+      div.table-responsive
+        table.table.table-vcenter.card-table
+          thead
+            tr
+              th #{page.t("common.name")}
+              th #{page.t("sites.slug")}
+              th #{page.t("common.status")}
+              th #{page.t("sites.version")}
+              th #{page.t("common.updated")}
+              th.w-1 #{page.t("common.actions")}
+          tbody
+            - foreach (s; page.sites)
+              tr
+                td
+                  a(href="/sites/" ~ s.id.value) #{s.name}
+                  - if (s.description.length)
+                    div.small.text-secondary.text-truncate.portal-cell-limit #{s.description}
+                td
+                  code /s/#{s.slug}
+                td
+                  span(class=(s.status == SiteStatus.published ? "badge bg-green-lt" : s.status == SiteStatus.archived ? "badge bg-secondary-lt" : "badge bg-yellow-lt")) #{page.t("status." ~ cast(string) s.status)}
+                td #{s.publishedVersion}
+                td.text-nowrap #{page.time(s.updatedAt)}
+                td
+                  div.btn-list.flex-nowrap
+                    - if (page.can(Right.sitesPublish))
+                      - if (s.isPublished)
+                        form(method="POST", action="/sites/" ~ s.id.value ~ "/unpublish")
+                          input(type="hidden", name="_csrf", value=page.csrf)
+                          button.btn.btn-sm.btn-outline-warning(type="submit", title=page.t("sites.unpublish"))
+                            i.ti.ti-eye-off
+                      - else
+                        form(method="POST", action="/sites/" ~ s.id.value ~ "/publish")
+                          input(type="hidden", name="_csrf", value=page.csrf)
+                          button.btn.btn-sm.btn-outline-success(type="submit", title=page.t("sites.publish"))
+                            i.ti.ti-rocket
+                    - if (page.can(Right.sitesWrite))
+                      a.btn.btn-sm.btn-outline-primary(href="/sites/" ~ s.id.value, title=page.t("common.edit"))
+                        i.ti.ti-pencil
+                    - if (page.can(Right.sitesDelete))
+                      form(method="POST", action="/sites/" ~ s.id.value ~ "/delete", hx-confirm=page.t("common.confirmDelete"))
+                        input(type="hidden", name="_csrf", value=page.csrf)
+                        button.btn.btn-sm.btn-outline-danger(type="submit", title=page.t("common.delete"))
+                          i.ti.ti-trash

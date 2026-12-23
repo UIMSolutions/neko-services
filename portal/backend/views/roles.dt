@@ -1,0 +1,42 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.d-flex.align-items-center.mb-3
+    h2.page-title.mb-0 #{page.t("roles.title")}
+    - if (page.can(Right.rolesWrite))
+      a.btn.btn-primary.ms-auto(href="/roles/new")
+        i.ti.ti-plus.me-2
+        | #{page.t("roles.new")}
+  div.row.row-cards
+    - foreach (r; page.roles)
+      div.col-md-6.col-xl-4
+        div.card.h-100
+          div.card-body
+            div.d-flex.align-items-start.mb-2
+              span(class=(r.system ? "avatar bg-red-lt me-3" : "avatar bg-purple-lt me-3"))
+                i(class=(r.system ? "ti ti-crown" : "ti ti-shield"))
+              div.flex-fill
+                h3.card-title.mb-0
+                  a(href="/roles/" ~ r.id.value) #{r.name}
+                div.small.text-secondary #{r.description}
+              - if (r.system)
+                span.badge.bg-red-lt #{page.t("roles.system")}
+            div.d-flex.flex-wrap.gap-1.mb-2
+              - foreach (right; r.rights)
+                span.badge.bg-secondary-lt(title=page.rightLabel(right)) #{cast(string) right}
+            div.small.text-secondary
+              | #{page.tf("roles.rightsCount", r.rights.length)}
+              - if (page.can(Right.usersRead))
+                | · #{page.roleUserCounts.get(r.id.value, 0)} #{page.t("roles.users")}
+          - if (page.can(Right.rolesWrite))
+            div.card-footer.d-flex.gap-2
+              a.btn.btn-sm.btn-outline-primary(href="/roles/" ~ r.id.value)
+                i.ti.ti-pencil.me-1
+                | #{page.t("common.edit")}
+              - if (!r.system)
+                form.ms-auto(method="POST", action="/roles/" ~ r.id.value ~ "/delete", hx-confirm=page.t("common.confirmDelete"))
+                  input(type="hidden", name="_csrf", value=page.csrf)
+                  button.btn.btn-sm.btn-outline-danger(type="submit")
+                    i.ti.ti-trash.me-1
+                    | #{page.t("common.delete")}

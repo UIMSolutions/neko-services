@@ -24,12 +24,12 @@ enum Right : string {
 }
 
 /// Every right, in declaration order.
-immutable Right[] allRights = [__traits(allMembers, Right)].length ? () {
+immutable Right[] allRights = () {
   Right[] r;
   static foreach (m; __traits(allMembers, Right))
     r ~= __traits(getMember, Right, m);
   return r;
-}() : null;
+}();
 
 /// The resource part ("sites" for "sites.write").
 string resourceOf(Right r) pure {

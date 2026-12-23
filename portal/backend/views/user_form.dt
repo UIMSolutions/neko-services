@@ -1,0 +1,55 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.mb-3
+    a.text-secondary.small(href="/users")
+      i.ti.ti-arrow-left.me-1
+      | #{page.t("users.title")}
+    h2.page-title #{page.title}
+  - bool readOnly = !page.can(Right.usersWrite);
+  form.card(method="POST", action=(page.isNew ? "/users" : "/users/" ~ page.editUser.id.value), autocomplete="off")
+    input(type="hidden", name="_csrf", value=page.csrf)
+    fieldset.card-body(disabled=readOnly)
+      div.row.g-3
+        div.col-md-6
+          label.form-label.required(for="username") #{page.t("users.username")}
+          input#username.form-control(type="text", name="username", value=page.editUser.username, required, pattern="[a-z0-9._\\-]{3,32}", autocapitalize="none")
+        div.col-md-6
+          label.form-label(for="displayName") #{page.t("users.displayName")}
+          input#displayName.form-control(type="text", name="displayName", value=page.editUser.displayName)
+        div.col-md-6
+          label.form-label(for="email") #{page.t("users.email")}
+          input#email.form-control(type="email", name="email", value=page.editUser.email)
+        div.col-md-6
+          label(class=(page.isNew ? "form-label required" : "form-label"), for="password") #{page.t("users.password")}
+          input#password.form-control(type="password", name="password", autocomplete="new-password", minlength="10", required=page.isNew, aria-describedby="password-hint")
+          div#password-hint.form-hint #{page.t("users.passwordHint")} #{page.isNew ? "" : page.t("users.passwordKeep")}
+        div.col-md-6
+          label.form-label(for="locale") #{page.t("users.locale")}
+          select#locale.form-select(name="locale")
+            option(value="en", selected=(page.editUser.locale == "en")) #{page.t("lang.en")}
+            option(value="de", selected=(page.editUser.locale == "de")) #{page.t("lang.de")}
+        div.col-md-6.d-flex.align-items-end
+          label.form-check.form-switch.mb-2
+            input.form-check-input(type="checkbox", name="active", checked=page.editUser.active)
+            span.form-check-label #{page.t("users.active")}
+        div.col-12
+          div.form-label #{page.t("users.roles")}
+          div.row.g-2
+            - foreach (r; page.roles)
+              div.col-md-6.col-xl-4
+                label.form-selectgroup-item.w-100
+                  input.form-selectgroup-input(type="checkbox", name="roles", value=r.id.value, checked=page.hasRole(r.id))
+                  span.form-selectgroup-label.d-flex.align-items-center.p-3.text-start
+                    span.me-3
+                      span.form-selectgroup-check
+                    span
+                      span.fw-medium #{r.name}
+                      span.d-block.small.text-secondary #{r.description} · #{page.tf("roles.rightsCount", r.rights.length)}
+    div.card-footer.d-flex.gap-2
+      - if (!readOnly)
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-device-floppy.me-2
+          | #{page.isNew ? page.t("common.create") : page.t("common.save")}
+      a.btn.btn-link(href="/users") #{page.t("common.cancel")}

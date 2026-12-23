@@ -1,0 +1,29 @@
+- import uim.platform.portal.domain;
+aside#portal-left.portal-sidebar.portal-left(data-bs-theme="dark", aria-label=page.t("nav.main"))
+  div.portal-brand
+    a.portal-brand-link(href="/", title=page.serviceName)
+      span.portal-brand-mark
+        i.ti.ti-layout-grid
+      span.portal-label.fw-bold #{page.serviceName}
+  nav.portal-nav
+    - if (page.mainNav.length)
+      div.portal-nav-heading.portal-label #{page.t("nav.main")}
+      - foreach (item; page.mainNav)
+        a(href=item.href, class=(page.active == item.key ? "portal-nav-link active" : "portal-nav-link"), title=page.t("nav." ~ item.key), aria-current=(page.active == item.key ? "page" : "false"))
+          i(class="ti " ~ item.icon)
+          span.portal-label #{page.t("nav." ~ item.key)}
+    - if (page.adminNav.length)
+      div.portal-nav-heading.portal-label #{page.t("nav.administration")}
+      - foreach (item; page.adminNav)
+        a(href=item.href, class=(page.active == item.key ? "portal-nav-link active" : "portal-nav-link"), title=page.t("nav." ~ item.key), aria-current=(page.active == item.key ? "page" : "false"))
+          i(class="ti " ~ item.icon)
+          span.portal-label #{page.t("nav." ~ item.key)}
+  div.portal-left-footer
+    a(href="/profile", class=(page.active == "profile" ? "portal-nav-link active" : "portal-nav-link"), title=page.t("nav.profile"))
+      span.avatar.avatar-xs.bg-primary-lt #{page.initials}
+      span.portal-label.text-truncate #{page.user.displayName}
+    form(method="POST", action="/logout", hx-boost="false")
+      input(type="hidden", name="_csrf", value=page.csrf)
+      button.portal-nav-link.w-100(type="submit", title=page.t("nav.signOut"))
+        i.ti.ti-logout
+        span.portal-label #{page.t("nav.signOut")}

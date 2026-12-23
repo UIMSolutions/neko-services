@@ -1,0 +1,62 @@
+- import uim.platform.portal.domain;
+aside#portal-right.portal-sidebar.portal-right(aria-label=page.t("shell.context"))
+  div.portal-right-header
+    h2.h4.mb-0 #{page.t("shell.context")}
+    button.btn-close.d-lg-none(type="button", data-portal-close="", aria-label=page.t("common.cancel"))
+  div.portal-right-body
+    section.portal-panel
+      div.d-flex.align-items-center.gap-2.mb-2
+        span.avatar.bg-primary-lt #{page.initials}
+        div.text-truncate
+          div.fw-bold.text-truncate #{page.user.displayName}
+          div.text-secondary.small @#{page.user.username}
+      div.small.text-secondary.mb-1 #{page.t("shell.myRoles")}
+      div.d-flex.flex-wrap.gap-1
+        - foreach (name; page.user.roleNames)
+          span.badge.bg-blue-lt #{name}
+
+    - if (page.can(Right.sitesWrite) || page.can(Right.filesWrite) || page.can(Right.usersWrite) || page.can(Right.rolesWrite))
+      section.portal-panel
+        h3.portal-panel-title #{page.t("shell.quickActions")}
+        div.list-group.list-group-flush
+          - if (page.can(Right.sitesWrite))
+            a.list-group-item.list-group-item-action(href="/sites/new")
+              i.ti.ti-world-plus.me-2
+              | #{page.t("sites.new")}
+          - if (page.can(Right.filesWrite))
+            a.list-group-item.list-group-item-action(href="/files#upload")
+              i.ti.ti-upload.me-2
+              | #{page.t("files.uploadTitle")}
+          - if (page.can(Right.usersWrite))
+            a.list-group-item.list-group-item-action(href="/users/new")
+              i.ti.ti-user-plus.me-2
+              | #{page.t("users.new")}
+          - if (page.can(Right.rolesWrite))
+            a.list-group-item.list-group-item-action(href="/roles/new")
+              i.ti.ti-shield-plus.me-2
+              | #{page.t("roles.new")}
+
+    - if (page.can(Right.filesRead))
+      section.portal-panel
+        h3.portal-panel-title #{page.t("shell.storage")}
+        div.d-flex.align-items-center.gap-2
+          i.ti.ti-database.text-secondary
+          span #{page.tf("files.usage", page.storage.files, page.bytes(page.storage.bytes))}
+      section.portal-panel
+        h3.portal-panel-title #{page.t("shell.recentFiles")}
+        - if (page.recentFiles.length == 0)
+          div.text-secondary.small #{page.t("shell.noRecentFiles")}
+        - else
+          ul.list-unstyled.mb-0
+            - foreach (f; page.recentFiles)
+              li.d-flex.align-items-center.gap-2.py-1
+                i(class="ti " ~ page.icon(f.contentType) ~ " text-secondary")
+                a.text-truncate.flex-fill(href="/files/" ~ f.id.value ~ "/download", hx-boost="false", title=f.name) #{f.name}
+                span.small.text-secondary.text-nowrap #{page.bytes(f.size)}
+
+    section.portal-panel
+      h3.portal-panel-title #{page.t("shell.help")}
+      p.small.text-secondary.mb-2 #{page.t("help." ~ page.active)}
+      p.small.text-secondary.mb-0
+        i.ti.ti-keyboard.me-1
+        | #{page.t("shell.shortcuts")}

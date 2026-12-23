@@ -51,7 +51,7 @@ class UnauthorizedException : PortalException {
 }
 
 /// Throw a ValidationException unless `condition` holds.
-void validate(bool condition, lazy string msg, string key = "error.validation") {
+void validate(bool condition, lazy string msg, string key = "error.validation") pure {
   if (!condition)
     throw new ValidationException(msg, key);
 }

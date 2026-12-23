@@ -1,0 +1,11 @@
+- if (page.ok.length)
+  div.alert.alert-success.alert-dismissible(role="status")
+    div.d-flex.align-items-center
+      i.ti.ti-circle-check.me-2
+      div #{page.ok}
+    button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Close")
+- if (page.err.length)
+  div.alert.alert-danger(role="alert")
+    div.d-flex.align-items-center
+      i.ti.ti-alert-circle.me-2
+      div #{page.err}

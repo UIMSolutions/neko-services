@@ -1,0 +1,18 @@
+doctype html
+html(lang=page.lang)
+  head
+    include head
+  //- hx-boost: links and forms only swap the body; without JavaScript everything still works
+  body(hx-boost="true", hx-indicator="#portal-busy")
+    a.visually-hidden-focusable.portal-skip(href="#main") #{page.t("shell.skip")}
+    div#portal-busy.portal-busy.htmx-indicator
+    div.portal-shell
+      include sidebar_left
+      div.portal-main
+        include topbar
+        main#main.portal-content(tabindex="-1")
+          div.container-xl
+            include flash
+            block content
+      include sidebar_right
+    div.portal-backdrop(data-portal-close="")

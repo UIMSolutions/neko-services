@@ -1,0 +1,15 @@
+doctype html
+html(lang=page.lang)
+  head
+    include head
+  body
+    div.page.page-center
+      div.container.container-tight.py-4
+        div.empty
+          div.empty-header #{page.status}
+          p.empty-title #{page.t("error.title")}
+          p.empty-subtitle.text-secondary #{page.message}
+          div.empty-action
+            a.btn.btn-primary(href="/")
+              i.ti.ti-arrow-left.me-2
+              | #{page.t("common.back")}

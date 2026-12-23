@@ -1,0 +1,13 @@
+meta(charset="utf-8")
+meta(name="viewport", content="width=device-width, initial-scale=1")
+title #{page.title} · #{page.serviceName}
+link(rel="icon", href="/static/favicon.svg", type="image/svg+xml")
+//- tabler.io, Tabler Icons and htmx: pinned versions from jsDelivr
+link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/@tabler/core@1.4.0/dist/css/tabler.min.css")
+link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.1/dist/tabler-icons.min.css")
+link(rel="stylesheet", href="/static/portal.css")
+meta(name="htmx-config", content="{\"scrollIntoViewOnBoost\":false,\"includeIndicatorStyles\":false,\"responseHandling\":[{\"code\":\"204\",\"swap\":false},{\"code\":\".*\",\"swap\":true}]}")
+//- portal.js runs before the body is painted: it restores the sidebar state without flicker
+script(src="/static/portal.js")
+script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js", defer)
+script(src="https://cdn.jsdelivr.net/npm/@tabler/core@1.4.0/dist/js/tabler.min.js", defer)

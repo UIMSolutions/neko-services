@@ -1,0 +1,77 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.d-flex.align-items-center.mb-3
+    h2.page-title.mb-0 #{page.t("files.title")}
+    span.text-secondary.ms-3 #{page.tf("files.usage", page.storage.files, page.bytes(page.storage.bytes))}
+  - if (page.can(Right.filesWrite))
+    form#upload.card.mb-3(method="POST", action="/files", enctype="multipart/form-data")
+      input(type="hidden", name="_csrf", value=page.csrf)
+      div.card-header
+        h3.card-title
+          i.ti.ti-upload.me-2
+          | #{page.t("files.uploadTitle")}
+      div.card-body
+        div.row.g-3.align-items-end
+          div.col-md-6
+            label.form-label.required(for="file") #{page.t("files.choose")}
+            input#file.form-control(type="file", name="file", required, aria-describedby="file-hint")
+            div#file-hint.form-hint #{page.tf("files.maxSize", page.bytes(page.storage.maxUploadBytes))}
+          div.col-md-4
+            label.form-label(for="folder") #{page.t("files.folder")}
+            input#folder.form-control(type="text", name="folder", value=page.folder, list="folder-list", placeholder=page.t("files.folderHint"))
+            datalist#folder-list
+              - foreach (f; page.folders)
+                option(value=f)
+          div.col-md-2
+            button.btn.btn-primary.w-100(type="submit")
+              i.ti.ti-upload.me-2
+              | #{page.t("files.upload")}
+  div.card
+    - if (page.folders.length)
+      div.card-header
+        form.d-flex.gap-2.align-items-center(method="GET", action="/files")
+          label.form-label.mb-0(for="folder-filter") #{page.t("files.folder")}
+          select#folder-filter.form-select.form-select-sm.w-auto(name="folder")
+            option(value="", selected=(page.folder.length == 0)) #{page.t("files.allFolders")}
+            - foreach (f; page.folders)
+              option(value=f, selected=(page.folder == f)) #{f}
+          button.btn.btn-sm.btn-outline-secondary(type="submit") #{page.t("common.filter")}
+    - if (page.files.length == 0)
+      div.card-body.text-secondary #{page.t("common.none")}
+    - else
+      div.table-responsive
+        table.table.table-vcenter.card-table
+          thead
+            tr
+              th #{page.t("common.name")}
+              th #{page.t("files.folder")}
+              th #{page.t("files.size")}
+              th #{page.t("files.owner")}
+              th #{page.t("files.uploaded")}
+              th.w-1 #{page.t("common.actions")}
+          tbody
+            - foreach (f; page.files)
+              tr
+                td
+                  div.d-flex.align-items-center.gap-2
+                    i(class="ti " ~ page.icon(f.contentType) ~ " text-secondary")
+                    div.text-truncate.portal-cell-limit
+                      div.text-truncate(title=f.name) #{f.name}
+                      div.small.text-secondary.text-truncate(title=page.t("files.checksum") ~ " " ~ f.sha256) #{f.contentType}
+                td
+                  - if (f.folder.length)
+                    a.badge.bg-secondary-lt(href="/files?folder=" ~ f.folder) #{f.folder}
+                td.text-nowrap #{page.bytes(f.size)}
+                td #{f.ownerName}
+                td.text-nowrap #{page.time(f.uploadedAt)}
+                td
+                  div.btn-list.flex-nowrap
+                    a.btn.btn-sm.btn-outline-primary(href="/files/" ~ f.id.value ~ "/download", hx-boost="false", title=page.t("files.download"))
+                      i.ti.ti-download
+                    - if (page.can(Right.filesDelete))
+                      form(method="POST", action="/files/" ~ f.id.value ~ "/delete", hx-confirm=page.t("common.confirmDelete"))
+                        input(type="hidden", name="_csrf", value=page.csrf)
+                        button.btn.btn-sm.btn-outline-danger(type="submit", title=page.t("common.delete"))
+                          i.ti.ti-trash

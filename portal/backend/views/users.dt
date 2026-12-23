@@ -1,0 +1,46 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.d-flex.align-items-center.mb-3
+    h2.page-title.mb-0 #{page.t("users.title")}
+    - if (page.can(Right.usersWrite))
+      a.btn.btn-primary.ms-auto(href="/users/new")
+        i.ti.ti-user-plus.me-2
+        | #{page.t("users.new")}
+  div.card
+    div.table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("users.username")}
+            th #{page.t("users.roles")}
+            th #{page.t("users.locale")}
+            th #{page.t("common.status")}
+            th #{page.t("users.lastLogin")}
+            th.w-1 #{page.t("common.actions")}
+        tbody
+          - foreach (u; page.users)
+            tr
+              td
+                div.fw-medium #{u.displayName.length ? u.displayName : u.username}
+                div.small.text-secondary @#{u.username} #{u.email}
+              td
+                div.d-flex.flex-wrap.gap-1
+                  - foreach (rid; u.roleIds)
+                    span.badge.bg-blue-lt #{page.roleName(rid)}
+              td
+                span.badge.bg-secondary-lt #{u.locale.length ? u.locale : "en"}
+              td
+                span(class=(u.active ? "badge bg-green-lt" : "badge bg-secondary-lt")) #{u.active ? page.t("common.active") : page.t("common.inactive")}
+              td.text-nowrap #{u.lastLoginAt ? page.time(u.lastLoginAt) : page.t("users.never")}
+              td
+                div.btn-list.flex-nowrap
+                  - if (page.can(Right.usersWrite))
+                    a.btn.btn-sm.btn-outline-primary(href="/users/" ~ u.id.value, title=page.t("common.edit"))
+                      i.ti.ti-pencil
+                    - if (u.id != page.user.id)
+                      form(method="POST", action="/users/" ~ u.id.value ~ "/delete", hx-confirm=page.t("common.confirmDelete"))
+                        input(type="hidden", name="_csrf", value=page.csrf)
+                        button.btn.btn-sm.btn-outline-danger(type="submit", title=page.t("common.delete"))
+                          i.ti.ti-trash

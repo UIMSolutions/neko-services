@@ -1,0 +1,53 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.mb-3
+    a.text-secondary.small(href="/roles")
+      i.ti.ti-arrow-left.me-1
+      | #{page.t("roles.title")}
+    h2.page-title #{page.title}
+  - bool readOnly = !page.can(Right.rolesWrite);
+  - static immutable actions = ["view", "read", "write", "publish", "delete"];
+  form.card(method="POST", action=(page.isNew ? "/roles" : "/roles/" ~ page.role.id.value))
+    input(type="hidden", name="_csrf", value=page.csrf)
+    fieldset.card-body(disabled=readOnly)
+      div.row.g-3.mb-4
+        div.col-md-5
+          label.form-label.required(for="name") #{page.t("common.name")}
+          input#name.form-control(type="text", name="name", value=page.role.name, required, maxlength="60")
+        div.col-md-7
+          label.form-label(for="description") #{page.t("common.description")}
+          input#description.form-control(type="text", name="description", value=page.role.description)
+      - if (page.role.system)
+        div.alert.alert-info
+          i.ti.ti-info-circle.me-2
+          | #{page.t("roles.systemHint")}
+      h3.h4 #{page.t("roles.matrix")}
+      div.table-responsive
+        table.table.table-bordered.table-vcenter.portal-matrix
+          thead
+            tr
+              th #{page.t("roles.rights")}
+              - foreach (a; actions)
+                th.text-center #{page.t("action." ~ a)}
+              th.text-center.w-1 #{page.t("roles.selectAll")}
+          tbody
+            - foreach (res; page.resources)
+              tr
+                th(scope="row") #{page.t("resource." ~ res)}
+                - foreach (a; actions)
+                  td.text-center
+                    - foreach (r; page.rightsOf(res))
+                      - if (r.actionOf == a)
+                        - bool locked = page.role.system || (!page.can(r) && !page.role.has(r));
+                        label.form-check.form-check-inline.m-0(title=page.rightLabel(r))
+                          input.form-check-input(type="checkbox", name="rights", value=cast(string) r, checked=page.role.has(r), disabled=locked, data-portal-row-item=res, aria-label=page.rightLabel(r))
+                td.text-center
+                  input.form-check-input(type="checkbox", data-portal-row=res, aria-label=page.t("roles.selectAll") ~ " " ~ page.t("resource." ~ res), disabled=page.role.system)
+    div.card-footer.d-flex.gap-2
+      - if (!readOnly)
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-device-floppy.me-2
+          | #{page.isNew ? page.t("common.create") : page.t("common.save")}
+      a.btn.btn-link(href="/roles") #{page.t("common.cancel")}

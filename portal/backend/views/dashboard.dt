@@ -1,0 +1,71 @@
+extends layout
+
+block content
+  - import uim.platform.portal.domain;
+  div.page-header.mb-3
+    h2.page-title #{page.tf("dashboard.welcome", page.user.displayName)}
+  div.row.row-cards.mb-3
+    - if (page.can(Right.sitesRead))
+      div.col-sm-6.col-xl-3
+        a.card.card-link(href="/sites")
+          div.card-body.d-flex.align-items-center
+            span.avatar.bg-primary-lt.me-3
+              i.ti.ti-world
+            div
+              div.h1.mb-0 #{page.siteCount}
+              div.text-secondary #{page.t("dashboard.sites")} · #{page.publishedCount} #{page.t("dashboard.published")}
+    - if (page.can(Right.filesRead))
+      div.col-sm-6.col-xl-3
+        a.card.card-link(href="/files")
+          div.card-body.d-flex.align-items-center
+            span.avatar.bg-green-lt.me-3
+              i.ti.ti-folder
+            div
+              div.h1.mb-0 #{page.storage.files}
+              div.text-secondary #{page.t("dashboard.files")} · #{page.bytes(page.storage.bytes)}
+    - if (page.can(Right.usersRead))
+      div.col-sm-6.col-xl-3
+        a.card.card-link(href="/users")
+          div.card-body.d-flex.align-items-center
+            span.avatar.bg-orange-lt.me-3
+              i.ti.ti-users
+            div
+              div.h1.mb-0 #{page.userCount}
+              div.text-secondary #{page.t("dashboard.users")}
+    - if (page.can(Right.rolesRead))
+      div.col-sm-6.col-xl-3
+        a.card.card-link(href="/roles")
+          div.card-body.d-flex.align-items-center
+            span.avatar.bg-purple-lt.me-3
+              i.ti.ti-shield-lock
+            div
+              div.h1.mb-0 #{page.roleCount}
+              div.text-secondary #{page.t("dashboard.roles")}
+  div.row.row-cards
+    - if (page.can(Right.sitesRead))
+      div.col-lg-7
+        div.card
+          div.card-header
+            h3.card-title #{page.t("dashboard.recentSites")}
+          - if (page.sites.length == 0)
+            div.card-body.text-secondary #{page.t("common.none")}
+          - else
+            div.list-group.list-group-flush
+              - foreach (s; page.sites)
+                a.list-group-item.list-group-item-action.d-flex.align-items-center(href="/sites/" ~ s.id.value)
+                  div.flex-fill
+                    div.fw-medium #{s.name}
+                    div.small.text-secondary /s/#{s.slug} · #{page.time(s.updatedAt)}
+                  span(class=(s.isPublished ? "badge bg-green-lt" : "badge bg-yellow-lt")) #{page.t("status." ~ cast(string) s.status)}
+    div.col-lg-5
+      div.card
+        div.card-header
+          h3.card-title #{page.t("dashboard.myRights")}
+        div.card-body
+          - if (page.user.rights.length == 0)
+            div.text-secondary #{page.t("common.none")}
+          ul.list-unstyled.mb-0
+            - foreach (r; page.user.rights)
+              li.py-1
+                i.ti.ti-check.text-green.me-2
+                | #{page.rightLabel(r)}

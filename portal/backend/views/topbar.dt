@@ -1,0 +1,12 @@
+header.portal-topbar
+  button.btn.btn-icon.btn-ghost-secondary(type="button", data-portal-toggle="left", aria-controls="portal-left", aria-expanded="true", title=page.t("shell.toggleLeft"), aria-label=page.t("shell.toggleLeft"))
+    i.ti.ti-layout-sidebar-left-collapse.portal-icon-open
+    i.ti.ti-layout-sidebar-left-expand.portal-icon-closed
+  h1.portal-title.text-truncate #{page.title}
+  div.ms-auto.d-flex.align-items-center.gap-2
+    div.btn-group(role="group", aria-label=page.t("shell.language"))
+      a(href="/lang/en?next=" ~ page.here, hreflang="en", lang="en", title=page.t("lang.en"), class=(page.lang == "en" ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline-secondary"), aria-pressed=(page.lang == "en" ? "true" : "false")) EN
+      a(href="/lang/de?next=" ~ page.here, hreflang="de", lang="de", title=page.t("lang.de"), class=(page.lang == "de" ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline-secondary"), aria-pressed=(page.lang == "de" ? "true" : "false")) DE
+    button.btn.btn-icon.btn-ghost-secondary(type="button", data-portal-toggle="right", aria-controls="portal-right", aria-expanded="true", title=page.t("shell.toggleRight"), aria-label=page.t("shell.toggleRight"))
+      i.ti.ti-layout-sidebar-right-collapse.portal-icon-open
+      i.ti.ti-layout-sidebar-right-expand.portal-icon-closed

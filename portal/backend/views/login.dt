@@ -1,0 +1,32 @@
+doctype html
+html(lang=page.lang)
+  head
+    include head
+  body
+    div.page.page-center
+      div.container.container-tight.py-4
+        div.text-center.mb-4
+          span.portal-brand-mark.portal-brand-mark-lg
+            i.ti.ti-layout-grid
+          h1.h2.mt-2.mb-0 #{page.serviceName}
+          div.text-secondary #{page.t("app.tagline")}
+        div.card.card-md
+          div.card-body
+            h2.h2.text-center.mb-4 #{page.t("login.title")}
+            include flash
+            form(method="POST", action="/login")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              input(type="hidden", name="next", value=page.next)
+              div.mb-3
+                label.form-label(for="username") #{page.t("login.username")}
+                input#username.form-control(type="text", name="username", value=page.username, required, autofocus, autocomplete="username", autocapitalize="none")
+              div.mb-3
+                label.form-label(for="password") #{page.t("login.password")}
+                input#password.form-control(type="password", name="password", required, autocomplete="current-password")
+              button.btn.btn-primary.w-100(type="submit")
+                i.ti.ti-login.me-2
+                | #{page.t("login.submit")}
+        div.text-center.mt-3
+          div.btn-group(role="group", aria-label=page.t("shell.language"))
+            a(href="/lang/en?next=/login", hreflang="en", lang="en", class=(page.lang == "en" ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline-secondary")) English
+            a(href="/lang/de?next=/login", hreflang="de", lang="de", class=(page.lang == "de" ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline-secondary")) Deutsch

@@ -1,19 +1,22 @@
 name "authorization"
-description "SAP BTP-style Authorization Management Service using D, vibe.d, Clean and Hexagonal architecture"
-homepage "https://github.com/UIMSolutions/neko-services-platform/authorization"
+description "Identity Authorization Service — applications, policies, assignments and runtime authorization decisions."
+homepage "https://github.com/UIMSolutions/neko-services-platform"
 authors "Ozan Nurettin Suel" "UI Manufaktur (R.I.P)"
 copyright "Copyright 2018-2026, Ozan Nurettin Suel"
 license "Apache-2.0"
 
 targetType "executable"
-targetName "neko-service-authorization"
+targetName "neko-authorization-service"
 targetPath "build"
+
 sourcePaths "backend/source"
 importPaths "backend/source"
+stringImportPaths "backend/views"
 
 dependency "vibe-d" version="~>0.10.7"
-dependency "neko-platform:service" version="*"
+dependency "uim-foundation" repository="git+https://github.com/UIMSolutions/uim-foundation.git" version="~main"
 dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
+dependency "uim-domains" repository="git+https://github.com/UIMSolutions/uim-domains.git" version="~main"
 
 buildRequirements "allowWarnings" "silenceDeprecations"
 buildOptions "ignoreDeprecations" "debugInfo"

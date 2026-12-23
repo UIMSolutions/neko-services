@@ -1,0 +1,34 @@
+name "portal"
+description "UIM Portal service: vibe.d backend with REST and a tabler.io/htmx web interface (English/German), role and right management and file storage, built in a clean hexagonal architecture"
+homepage "https://github.com/UIMSolutions/neko-services"
+authors "Ozan Nurettin Süel" "UI Manufaktur (R.I.P)"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+targetPath "build"
+sourcePaths "source"
+importPaths "source"
+// Diet templates (views/) and the embedded translation catalogs (data/i18n/)
+stringImportPaths "views" "data"
+
+dependency "vibe-d" version="~>0.10.7"
+
+buildRequirements "allowWarnings" "silenceDeprecations"
+
+// ── HTTP server: web interface (/), REST (/api/v1), health (/health)
+// dub build          ./build/uim-portal-service
+configuration "application" {
+	targetType "executable"
+	targetName "uim-portal-service"
+	mainSourceFile "source/app.d"
+}
+
+// ── Unit tests
+// dub test
+configuration "unittest" {
+	targetType "executable"
+	targetName "uim-portal-tests"
+	excludedSourceFiles "source/app.d"
+	mainSourceFile "tests/runner.d"
+	sourcePaths "tests"
+}

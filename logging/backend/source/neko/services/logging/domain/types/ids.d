@@ -9,37 +9,25 @@
 /// make them serialize as plain JSON strings.
 module neko.services.logging.domain.types.ids;
 
+import uim.domain.types.ids.tenant;
+import uim.domain.types.ids.tenant;
+import uim.foundation.core.datatypes.identifiers.typed;
+
+mixin(ShowModule!());
+
 @safe:
 
-mixin template StringId() {
-  string value;
-
-  bool isEmpty() const pure nothrow @nogc {
-    return value.length == 0;
-  }
-
-  string toString() const pure nothrow @nogc {
-    return value;
-  }
-
-  static typeof(this) fromString(string s) pure nothrow @nogc {
-    return typeof(this)(s);
-  }
-}
-
-struct TenantId { mixin StringId; }
-struct UserId { mixin StringId; }
-struct LogEntryId { mixin StringId; }
-struct LogStreamId { mixin StringId; }
-struct TraceId { mixin StringId; }
-struct SpanId { mixin StringId; }
-struct DashboardId { mixin StringId; }
-struct RetentionPolicyId { mixin StringId; }
-struct AlertRuleId { mixin StringId; }
-struct AlertId { mixin StringId; }
-struct NotificationChannelId { mixin StringId; }
-struct PipelineId { mixin StringId; }
-struct RefreshTokenId { mixin StringId; }
+alias LogEntryId = StringId!"LogEntry";
+alias LogStreamId = StringId!"LogStream";
+alias TraceId = StringId!"Trace";
+alias SpanId = StringId!"Span";
+alias DashboardId = StringId!"Dashboard";
+alias RetentionPolicyId = StringId!"RetentionPolicy";
+alias AlertRuleId = StringId!"AlertRule";
+alias AlertId = StringId!"Alert";
+alias NotificationChannelId = StringId!"NotificationChannel";
+alias PipelineId = StringId!"Pipeline";
+alias RefreshTokenId = StringId!"RefreshToken";
 
 /// Generate a new random identifier (UUID v4).
 string newId() @trusted {

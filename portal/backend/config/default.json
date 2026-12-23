@@ -1,0 +1,16 @@
+{
+  "serviceName": "UIM Portal",
+  "host": "127.0.0.1",
+  "port": 8090,
+  "logLevel": "info",
+  "storage": "file",
+  "dataDir": "data/runtime",
+  "maxUploadMB": 25,
+  "defaultLocale": "en",
+  "jwtSecret": "",
+  "jwtTtlMinutes": 60,
+  "adminUser": "admin",
+  "adminPassword": "",
+  "tlsCertFile": "",
+  "tlsKeyFile": ""
+}

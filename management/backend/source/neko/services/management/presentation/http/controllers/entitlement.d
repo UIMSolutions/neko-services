@@ -170,7 +170,7 @@ class EntitlementController : ManageHttpController {
 }
 
 unittest {
-  import uim.service.tests;
+  import neko.service.tests;
 
   @safe class EntitlementControllerTest : ControllerTestBase {
     void runTests() {

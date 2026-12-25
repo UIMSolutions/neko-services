@@ -152,7 +152,7 @@ class DirectoryController : ManageHttpController {
 }
 ///
 unittest {
-  import uim.service.tests;
+  import neko.service.tests;
 
   @safe class DirectoryControllerTest : ControllerTestBase {
     void runTests() {

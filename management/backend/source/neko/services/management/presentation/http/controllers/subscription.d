@@ -151,7 +151,7 @@ class SubscriptionController : ManageHttpController {
 }
 
 unittest {
-  import uim.service.tests;
+  import neko.service.tests;
 
   @safe class SubscriptionControllerTest : ControllerTestBase {
     void runTests() {

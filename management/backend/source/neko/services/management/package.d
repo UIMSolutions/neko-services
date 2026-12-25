@@ -7,9 +7,9 @@ module neko.services.management;
 
 public {
   import uim.oop;
-  import uim.service;
+  import neko.service;
+  import uim.domains.management;
 
-  import neko.services.management.domain;
   import neko.services.management.ports;
   import neko.services.management.application;
   import neko.services.management.persistence;

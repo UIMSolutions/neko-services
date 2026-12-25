@@ -12,7 +12,7 @@
 module neko.services.authorization.presentation.gui;
 
 version (Have_gtk_d) {
-  public import uim.service.presentation.gui;
+  public import neko.service.presentation.gui;
   import neko.services.authorization;
 
   /// Run the GUI main loop (blocks). autoRefreshSeconds > 0 reloads the

@@ -8,7 +8,7 @@
 module neko.services.objects;
 
 public {
-  import uim.service;
+  import neko.service;
 
   import neko.services.objects.helpers;
   import neko.services.objects.domain;

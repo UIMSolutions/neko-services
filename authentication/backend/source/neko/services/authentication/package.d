@@ -11,7 +11,7 @@ module neko.services.authentication;
 
 public:
   import uim.oop;
-  import uim.service;
+  import neko.service;
 
   import neko.services.authentication.domain;
   import neko.services.authentication.ports;

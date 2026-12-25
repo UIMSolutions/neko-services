@@ -8,7 +8,7 @@
 /// the CLI and the GUI.
 module neko.services.authorization.presentation.odata.engine;
 
-import uim.service.presentation.odata;
+import neko.service.presentation.odata;
 import neko.services.authorization;
 
 mixin(ShowModule!());

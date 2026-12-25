@@ -15,31 +15,19 @@ mixin(ShowModule!());
 @safe:
 
 /// Identifier of a user group.
-struct GroupId {
-  mixin(IdTemplate);
-}
+alias GroupId = StringId!"";
 
 /// Identifier of an authorization policy.
-struct PolicyId {
-  mixin(IdTemplate);
-}
+alias PolicyId = StringId!"";
 
 /// Identifier of an authenticated session.
-struct SessionId {
-  mixin(IdTemplate);
-}
+alias SessionId = StringId!"";
 
 /// Identifier of an issued token.
-struct TokenId {
-  mixin(IdTemplate);
-}
+alias TokenId = StringId!"";
 
 /// Identifier of a risk-based authentication rule.
-struct RiskRuleId {
-  mixin(IdTemplate);
-}
+alias RiskRuleId = StringId!"";
 
 /// Identifier of a corporate / external identity provider configuration.
-struct IdpConfigId {
-  mixin(IdTemplate);
-}
+alias IdpConfigId = StringId!"";

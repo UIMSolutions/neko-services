@@ -8,7 +8,7 @@
 module neko.services.connectivity;
 
 public:
-  import uim.service;
+  import neko.service;
 
   import neko.services.connectivity.helpers;
   import neko.services.connectivity.domain;

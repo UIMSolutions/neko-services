@@ -1,7 +1,7 @@
 module neko.services.authorization;
 
 public {
-  import uim.service;
+  import neko.service;
 
   import neko.services.authorization.application;
   import neko.services.authorization.domain;

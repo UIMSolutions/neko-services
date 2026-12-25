@@ -8,7 +8,7 @@ module neko.services.authorization.infrastructure.container;
 
 import neko.services.authorization;
 import neko.services.authorization.presentation.odata.engine : authorizationEngine;
-import uim.service.presentation.odata.engine : ODataEngine;
+import neko.service.presentation.odata.engine : ODataEngine;
 
 mixin(ShowModule!());
 

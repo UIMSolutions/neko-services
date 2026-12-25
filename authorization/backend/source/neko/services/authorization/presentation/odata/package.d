@@ -7,7 +7,7 @@
 module neko.services.authorization.presentation.odata;
 
 public {
-  import uim.service.presentation.odata;
+  import neko.service.presentation.odata;
   import neko.services.authorization.presentation.odata.model;
   import neko.services.authorization.presentation.odata.errors;
   import neko.services.authorization.presentation.odata.serializers;

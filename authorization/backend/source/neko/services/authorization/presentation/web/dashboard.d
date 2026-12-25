@@ -10,7 +10,7 @@ module neko.services.authorization.presentation.web.dashboard;
 
 import vibe.http.router : URLRouter;
 import vibe.http.server : HTTPServerRequest, HTTPServerResponse, render;
-import uim.service.presentation.odata;
+import neko.service.presentation.odata;
 import neko.services.authorization;
 
 mixin(ShowModule!());

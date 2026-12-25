@@ -11,9 +11,10 @@ importPaths "source"
 
 // Shared platform library: uim-framework, vibe-d 0.10.x, generic OData v4 engine,
 // CLI and GtkD entity browser.
-dependency "uim-foundation" repository="git+https://github.com/UIMSolutions/uim-foundation.git" version="~main"
-dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
-dependency "uim-domains" repository="git+https://github.com/UIMSolutions/uim-domains.git" version="~main"
+dependency "uim-foundation" version="~>0.2.0"
+dependency "uim-framework" version="~>26.12.3"
+dependency "uim-domains" version="~>0.2.0"
+dependency "neko-services:service" path="../.."
 
 buildRequirements "allowWarnings" "silenceDeprecations"
 

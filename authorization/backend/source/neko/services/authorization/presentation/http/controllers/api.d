@@ -28,7 +28,7 @@ module neko.services.authorization.presentation.http.controllers.api;
 import vibe.http.router : URLRouter;
 import vibe.http.server : HTTPServerRequest, HTTPServerResponse;
 import vibe.stream.operations : readAllUTF8;
-import uim.service.presentation.odata;
+import neko.service.presentation.odata;
 import neko.services.authorization;
 
 mixin(ShowModule!());

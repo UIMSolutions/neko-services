@@ -7,6 +7,6 @@
 module neko.services.authorization.presentation.cli;
 
 public {
-  import uim.service.presentation.cli;
+  import neko.service.presentation.cli;
   import neko.services.authorization.presentation.cli.commands;
 }

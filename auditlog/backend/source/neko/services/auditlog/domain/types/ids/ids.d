@@ -3,7 +3,7 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file. 
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-module neko.services.auditlog.domain.types.ids;
+module neko.services.auditlog.domain.types.ids.ids;
 
 import neko.services.auditlog;
 import uim.foundation.core.datatypes.identifiers.typed : StringId;
@@ -11,68 +11,29 @@ import uim.foundation.core.datatypes.identifiers.typed : StringId;
 mixin(ShowModule!());
 @safe:
 /// Unique identifier type aliases for type safety.
-struct AuditLogId {
-  mixin(IdTemplate);
-}
-
+alias AuditLogId = StringId!"";
 /// Strongly-typed identifier for a Data Access Log aggregate root.
-struct DataAccessLogId {
-  mixin(IdTemplate);
-}
-
+alias DataAccessLogId = StringId!"";
 /// Strongly-typed identifier for a Data Change Log aggregate root.
-struct DataChangeLogId {
-  mixin(IdTemplate);
-}
-
+alias DataChangeLogId = StringId!"";
 /// Strongly-typed identifier for a Data Export Log aggregate root.
-struct DataExportLogId {
-  mixin(IdTemplate);
-}
-
+alias DataExportLogId = StringId!"";
 /// Strongly-typed identifier for a Data Import Log aggregate root.
-struct DataImportLogId {
-  mixin(IdTemplate);
-}
-
+alias DataImportLogId = StringId!"";
 /// Strongly-typed identifier for a Data Retention Log aggregate root.
-struct DataRetentionLogId {
-  mixin(IdTemplate);
-}
-
+alias DataRetentionLogId = StringId!"";
 /// Strongly-typed identifier for a Data Retention Policy aggregate root.
-struct RetentionPolicyId {
-  mixin(IdTemplate);
-}
-
+alias RetentionPolicyId = StringId!"";
 /// Strongly-typed identifier for an Audit Config aggregate root.
-struct AuditConfigId {
-  mixin(IdTemplate);
-}
-
+alias AuditConfigId = StringId!"";
 /// Strongly-typed identifier for a Config Change Log aggregate root. 
-struct ConfigChangeLogId {
-  mixin(IdTemplate);
-}
-
+alias ConfigChangeLogId = StringId!"";
 /// Strongly-typed identifier for a Data Export Job aggregate root.
-struct ExportJobId {
-  mixin(IdTemplate);
-}
-
+alias ExportJobId = StringId!"";
 /// Strongly-typed identifier for a Data Import Job aggregate root.
-struct ImportJobId {
-  mixin(IdTemplate);
-}
-
+alias ImportJobId = StringId!"";
 /// Strongly-typed identifier for a Service aggregate root.
-struct ServiceId {
-  mixin(IdTemplate);
-}
-
+alias ServiceId = StringId!"";
 /// Strongly-typed identifier for a Security Event aggregate root.
-struct SecurityEventId {
-  mixin(IdTemplate);
-}
-
+alias SecurityEventId = StringId!"";
 

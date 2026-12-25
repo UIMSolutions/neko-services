@@ -8,8 +8,8 @@ module neko.services.authorization.infrastructure.logging.events;
 
 import vibe.core.log : LogLevel, setLogLevel;
 import neko.services.authorization;
-import uim.service.infrastructure.logging;
-import uim.service.infrastructure.logging.structured;
+import neko.service.infrastructure.logging;
+import neko.service.infrastructure.logging.structured;
 
 mixin(ShowModule!());
 

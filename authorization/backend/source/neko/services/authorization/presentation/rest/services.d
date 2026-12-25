@@ -6,9 +6,9 @@
 module neko.services.authorization.presentation.rest.services;
 
 import vibe.http.common : HTTPStatusException;
-import uim.service.presentation.odata;
+import neko.service.presentation.odata;
 import neko.services.authorization;
-import uim.service.infrastructure.security.context;
+import neko.service.infrastructure.security.context;
 
 mixin(ShowModule!());
 

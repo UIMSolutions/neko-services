@@ -18,7 +18,7 @@ module neko.services.authorization.infrastructure.configuration.config;
 
 import std.process : environment;
 import neko.services.authorization;
-import uim.service.infrastructure.configuration.loader;
+import neko.service.infrastructure.configuration.loader;
 
 
 mixin(ShowModule!());

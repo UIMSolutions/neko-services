@@ -15,9 +15,9 @@ module neko.services.authorization.infrastructure.security.authentication;
 
 import vibe.http.server : HTTPServerRequest;
 import neko.services.authorization;
-import uim.service.infrastructure.configuration.loader;
-import uim.service.infrastructure.security.context;
-import uim.service.infrastructure.security.rs256;
+import neko.service.infrastructure.configuration.loader;
+import neko.service.infrastructure.security.context;
+import neko.service.infrastructure.security.rs256;
 
 mixin(ShowModule!());
 

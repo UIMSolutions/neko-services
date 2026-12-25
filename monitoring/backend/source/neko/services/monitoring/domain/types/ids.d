@@ -29,17 +29,17 @@ mixin template StringId() {
   }
 }
 
-struct TenantId { mixin StringId; }
-struct UserId { mixin StringId; }
-struct MonitoredResourceId { mixin StringId; }
-struct MetricDefinitionId { mixin StringId; }
-struct MetricId { mixin StringId; }
-struct HealthCheckId { mixin StringId; }
-struct HealthCheckResultId { mixin StringId; }
-struct AlertRuleId { mixin StringId; }
-struct AlertId { mixin StringId; }
-struct NotificationChannelId { mixin StringId; }
-struct RefreshTokenId { mixin StringId; }
+alias TenantId = StringId!"";
+alias UserId = StringId!"";
+alias MonitoredResourceId = StringId!"";
+alias MetricDefinitionId = StringId!"";
+alias MetricId = StringId!"";
+alias HealthCheckId = StringId!"";
+alias HealthCheckResultId = StringId!"";
+alias AlertRuleId = StringId!"";
+alias AlertId = StringId!"";
+alias NotificationChannelId = StringId!"";
+alias RefreshTokenId = StringId!"";
 
 /// Generate a new random identifier (UUID v4).
 string newId() @trusted {

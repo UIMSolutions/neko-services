@@ -8,7 +8,7 @@
 module neko.provisioning;
 
 public {
-  import uim.service;
+  import neko.service;
 
   import neko.provisioning.helpers;
   import neko.provisioning.domain;

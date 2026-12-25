@@ -11,7 +11,7 @@
 ///         Check (EvaluateAuthorization — runtime checks of applications).
 module neko.services.authorization.presentation.odata.model;
 
-import uim.service.presentation.odata;
+import neko.service.presentation.odata;
 import neko.services.authorization;
 
 mixin(ShowModule!());

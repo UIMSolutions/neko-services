@@ -12,16 +12,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Reject stale Portal package dependencies
-        shell: bash
+      - name: Verify local shared service paths
         run: |
-          if grep -En '^[[:space:]]*dependency[[:space:]]+"(neko-services:service|neko-platform:service|uim-platform:service|:service)"' portal/dub.sdl portal/backend/dub.sdl; then
-            echo "Obsolete shared service dependency in Portal"
-            exit 1
-          fi
+          python3 tools/check_service_package_paths.py
+          python3 -m unittest discover -s tools -p 'test_check_service_package_paths.py'
       - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
         with:
           compiler: ldc-latest
+      - name: Describe local shared package and design-time Portal
+        run: |
+          dub describe --root=. --compiler="$DC" > "$RUNNER_TEMP/neko-services-describe.json"
+          dub describe --root=portal --config=defaultRun --compiler="$DC" > "$RUNNER_TEMP/design-time-portal-describe.json"
       - name: Describe standalone backend
         run: dub describe --root=portal/backend --config=application --compiler="$DC"
       - name: Build standalone backend

@@ -11,14 +11,14 @@ targetPath "build"
 sourcePaths "source"
 importPaths "source"
 
-// Legacy design-time package: source still imports the discontinued
-// neko.services.service module. For the standalone Portal build use
-// portal/backend/dub.sdl (see portal/README.md).
+// Design-time package: the shared package is registered at the repository root.
+// DUB resolution does not complete the older source namespace migration.
+// For the independent Portal use portal/backend/dub.sdl.
 // Dependency on the core framework
 dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
 dependency "uim-domains" version="~>0.2.3"
-dependency "neko-services:service" version="*"
+dependency "neko-services:service" path=".."
 
 // Build settings
 buildRequirements "allowWarnings" "silenceDeprecations"

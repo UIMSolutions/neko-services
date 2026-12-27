@@ -4,9 +4,6 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.portal.infrastructure.persistence.repositories.pages;
-// import neko.services.portal.domain.entities.page;
-// import neko.services.portal.domain.types;
-// import neko.services.portal.domain.ports.repositories.pages;
 
 import neko.services.portal;
 
@@ -14,24 +11,29 @@ mixin(ShowModule!());
 
 @safe:
 class PageRepository : TenantRepository!(Page, PageId), IPageRepository {
-
   bool existsByAlias(TenantId tenantId, SiteId siteId, string alias_) {
-    return findByTenant(tenantId).filter!(p => p.siteId == siteId && p.alias_ == alias_).length > 0;
+    return !findByAlias(tenantId, siteId, alias_).isNull;
   }
 
   Page findByAlias(TenantId tenantId, SiteId siteId, string alias_) {
-    return findByTenant(tenantId).filter!(p => p.siteId == siteId && p.alias_ == alias_).array;
+    if (!tenantId.isAssigned || !siteId.isAssigned)
+      return Page.init;
+    foreach (page; findByTenant(tenantId))
+      if (page.tenantId == tenantId && page.siteId == siteId && page.alias_ == alias_)
+        return page;
+    return Page.init;
   }
 
   Page[] findBySite(TenantId tenantId, SiteId siteId, size_t offset = 0, size_t limit = 100) {
+    if (!tenantId.isAssigned || !siteId.isAssigned)
+      return null;
     Page[] result;
-    size_t idx;
-    foreach (p; findByTenant(tenantId)) {
-      if (p.siteId == siteId) {
-        if (idx >= offset && result.length < limit)
-          result ~= p;
-        idx++;
-      }
+    size_t index;
+    foreach (page; findByTenant(tenantId)) {
+      if (page.tenantId != tenantId || page.siteId != siteId)
+        continue;
+      if (index++ >= offset && (limit == 0 || result.length < limit))
+        result ~= page;
     }
     return result;
   }

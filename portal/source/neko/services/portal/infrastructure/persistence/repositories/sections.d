@@ -4,39 +4,26 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.portal.infrastructure.persistence.repositories.sections;
-// import neko.services.portal.domain.entities.section;
-// import neko.services.portal.domain.types;
-// import neko.services.portal.domain.ports.repositories.sections;
 
 import neko.services.portal;
 
 mixin(ShowModule!());
 
 @safe:
-class SectionRepository : SectionRepository {
-  protected PortalSection[SectionId] store;
-
-  bool existsById(SectionId id) {
-    return id in store ? true : false;
+class SectionRepository : TenantRepository!(PortalSection, SectionId), ISectionRepository {
+  size_t countByPage(TenantId tenantId, PageId pageId) {
+    return findByPage(tenantId, pageId).length;
   }
 
-  PortalSection findById(SectionId id) {
-    return existsById(id) ? store[id] : PortalSection.init;
+  PortalSection[] findByPage(TenantId tenantId, PageId pageId) {
+    if (!tenantId.isAssigned || !pageId.isAssigned)
+      return null;
+    return findByTenant(tenantId)
+      .filter!(section => section.tenantId == tenantId && section.pageId == pageId).array;
   }
 
-  PortalSection[] findByPage(PageId pageId) {
-    return findByTenant(tenantId).filter!(s => s.pageId == pageId).array;
-  }
-
-  void save(PortalSection section) {
-    store[section.id] = section;
-  }
-
-  void update(PortalSection section) {
-    store[section.id] = section;
-  }
-
-  void remove(SectionId id) {
-    removeById(id);
+  void removeByPage(TenantId tenantId, PageId pageId) {
+    foreach (section; findByPage(tenantId, pageId))
+      remove(section);
   }
 }

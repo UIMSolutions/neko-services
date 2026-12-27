@@ -546,9 +546,10 @@ struct UpdateMenuItemRequest {
   string[] allowedRoleIds;
   int sortOrder;
   bool visible;
+  bool replaceAllowedRoles = false;
 
     Json toJson() const {
-    return Json.emptyObject
+    auto json = Json.emptyObject
       .set("menuItemId", menuItemId)
       .set("title", title)
       .set("icon", icon)
@@ -556,9 +557,11 @@ struct UpdateMenuItemRequest {
       .set("targetPageId", targetPageId)
       .set("targetUrl", targetUrl)
       .set("navigationTarget", navigationTarget.to!string())
-      .set("allowedRoleIds", allowedRoleIds)
       .set("sortOrder", sortOrder)
       .set("visible", visible);
+    if (replaceAllowedRoles)
+      json = json.set("allowedRoleIds", allowedRoleIds);
+    return json;
     }
 
 }

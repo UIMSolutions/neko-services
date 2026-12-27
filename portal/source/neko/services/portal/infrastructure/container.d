@@ -115,7 +115,7 @@ Container buildContainer(SrvConfig config) {
   c.manageProviders = new ManageProvidersUseCase(c.providerRepo);
   c.manageRoles = new ManageRolesUseCase(c.roleRepo);
   c.manageThemes = new ManageThemesUseCase(c.themeRepo);
-  c.manageMenuItems = new ManageMenuItemsUseCase(c.menuItemRepo, c.siteRepo);
+  c.manageMenuItems = new ManageMenuItemsUseCase(c.menuItemRepo, c.siteRepo, c.pageRepo);
   c.manageTranslations = new ManageTranslationsUseCase(c.translationRepo);
 
   // Presentation controllers

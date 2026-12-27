@@ -4,43 +4,62 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.portal.infrastructure.persistence.repositories.menu_items;
-// import neko.services.portal.domain.entities.menu_item;
-// import neko.services.portal.domain.types;
-// import neko.services.portal.domain.ports.repositories.menu_items;
 
 import neko.services.portal;
 
 mixin(ShowModule!());
 
 @safe:
-class MenuItemRepository : MenuItemRepository {
-  protected MenuItem[MenuItemId] store;
-
-  bool existsById(MenuItemId id) {
-    return (id in store) ? true : false;
+class MenuItemRepository : TenantRepository!(MenuItem, MenuItemId), IMenuItemRepository {
+  bool existsByName(TenantId tenantId, SiteId siteId, string name) {
+    return !findByName(tenantId, siteId, name).isNull;
   }
 
-  MenuItem findById(MenuItemId id) {
-    return existsById(id) ? store[id] : MenuItem.init;
+  MenuItem findByName(TenantId tenantId, SiteId siteId, string name) {
+    foreach (item; findBySite(tenantId, siteId))
+      if (item.title == name)
+        return item;
+    return MenuItem.init;
   }
 
-  MenuItem[] findBySite(SiteId siteId) {
-    return findByTenant(tenantId).filter!(m => m.siteId == siteId).array;
+  void removeByName(TenantId tenantId, SiteId siteId, string name) {
+    auto item = findByName(tenantId, siteId, name);
+    if (!item.isNull)
+      remove(item);
   }
 
-  MenuItem[] findChildren(MenuItemId parentId) {
-    return findByTenant(tenantId).filter!(m => m.parentId == parentId).array;
+  size_t countBySite(TenantId tenantId, SiteId siteId) {
+    return findBySite(tenantId, siteId).length;
   }
 
-  void save(MenuItem item) {
-    store[item.id] = item;
+  MenuItem[] findBySite(TenantId tenantId, SiteId siteId) {
+    if (!tenantId.isAssigned || !siteId.isAssigned)
+      return null;
+    return findByTenant(tenantId)
+      .filter!(item => item.tenantId == tenantId && item.siteId == siteId).array;
   }
 
-  void update(MenuItem item) {
-    store[item.id] = item;
+  void removeBySite(TenantId tenantId, SiteId siteId) {
+    foreach (item; findBySite(tenantId, siteId))
+      remove(item);
   }
 
-  void remove(MenuItemId id) {
-    removeById(id);
+  size_t countChildren(TenantId tenantId, MenuItemId parentId) {
+    return findChildren(tenantId, parentId).length;
+  }
+
+  MenuItem[] findChildren(TenantId tenantId, MenuItemId parentId) {
+    if (!tenantId.isAssigned)
+      return null;
+    return findByTenant(tenantId)
+      .filter!(item => item.tenantId == tenantId && item.parentId == parentId).array;
+  }
+
+  void removeChildren(TenantId tenantId, MenuItemId parentId) {
+    // An unassigned parent selects roots, which must not be bulk-deleted here.
+    if (!parentId.isAssigned)
+      return;
+    foreach (item; findChildren(tenantId, parentId))
+      remove(item);
   }
 }

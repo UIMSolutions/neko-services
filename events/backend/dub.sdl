@@ -13,7 +13,7 @@ importPaths "source"
 // CLI and GtkD entity browser.
 dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
-dependency "uim-domains" version="~>0.2.0"
+dependency "uim-domains" version="~>0.2.3"
 dependency "neko-services:service" path="../.."
 
 buildRequirements "allowWarnings" "silenceDeprecations"
@@ -23,7 +23,7 @@ buildRequirements "allowWarnings" "silenceDeprecations"
 // ./build/uim-event-mesh-platform-service
 configuration "defaultRun" {
 	targetType "executable"
-	targetName "uim-event-mesh-platform-service"
+	targetName "neko-event-mesh-platform-service"
 	mainSourceFile "source/app.d"
 	excludedSourceFiles "source/cli.d" "source/gui.d"
 }
@@ -33,7 +33,7 @@ configuration "defaultRun" {
 // ./build/uim-event-mesh-cli help
 configuration "cli" {
 	targetType "executable"
-	targetName "uim-event-mesh-cli"
+	targetName "neko-event-mesh-cli"
 	mainSourceFile "source/cli.d"
 	excludedSourceFiles "source/app.d" "source/gui.d"
 }
@@ -43,7 +43,7 @@ configuration "cli" {
 // ./build/uim-event-mesh-gui [--tenant=<id>] [--data-file=<path>]
 configuration "gui" {
 	targetType "executable"
-	targetName "uim-event-mesh-gui"
+	targetName "neko-event-mesh-gui"
 	mainSourceFile "source/gui.d"
 	excludedSourceFiles "source/app.d" "source/cli.d"
 	dependency "gtk-d" version="~>3.11.0"

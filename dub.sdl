@@ -19,7 +19,7 @@ dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
 
 // D
-dependency ":service" version="*"
+dependency ":service" path="."
 
 // dependency ":auditlog" version="*"
 // dependency ":authentication" version="*"
@@ -36,7 +36,7 @@ dependency ":service" version="*"
 // dependency ":portal" version="*"
 // dependency ":provisioning" version="*"
 
-subPackage "service"
+subPackage "./service/"
 
 // subPackage "./auditlog/backend/"
 // subPackage "./authentication/backend/"

@@ -13,7 +13,7 @@ dependency "vibe-d" version="~>0.10.7"
 dependency "dyaml" version="~>0.10.0"
 dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
-dependency "uim-domains" version="~>0.2.0"
+dependency "uim-domains" version="~>0.2.3"
 dependency "neko-services:service" version="*"
 
 buildRequirements "allowWarnings" "silenceDeprecations"
@@ -21,7 +21,7 @@ buildRequirements "allowWarnings" "silenceDeprecations"
 // dub run                       → HTTP server (OData v4 + health) on :8080
 configuration "server" {
 	targetType "executable"
-	targetName "uim-catalog-server"
+	targetName "neko-catalog-server"
 	mainSourceFile "source/app.d"
 	excludedSourceFiles "source/cli.d" "source/gui.d"
 }
@@ -29,7 +29,7 @@ configuration "server" {
 // dub run --config=cli -- help
 configuration "cli" {
 	targetType "executable"
-	targetName "uim-catalog-cli"
+	targetName "neko-catalog-cli"
 	mainSourceFile "source/cli.d"
 	excludedSourceFiles "source/app.d" "source/gui.d"
 }
@@ -37,7 +37,7 @@ configuration "cli" {
 // dub run --config=gui          (needs a GTK 3 runtime and a display)
 configuration "gui" {
 	targetType "executable"
-	targetName "uim-catalog-gui"
+	targetName "neko-catalog-gui"
 	mainSourceFile "source/gui.d"
 	excludedSourceFiles "source/app.d" "source/cli.d"
 }

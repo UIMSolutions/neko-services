@@ -5,7 +5,7 @@ authors "Ozan Nurettin Süel" "UI Manufaktur (R.I.P)"
 copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
 license "Apache-2.0"
 dependency "vibe-d" version="~>0.10.7"
-dependency "uim-domains" version="~>0.2.0"
+dependency "uim-domains" version="~>0.2.3"
 dependency "uim-domains:management" version="~>0.2.0"
 dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
@@ -15,26 +15,26 @@ importPaths "source"
 buildRequirements "allowWarnings" "silenceDeprecations"
 configuration "defaultRun" {
 	targetType "executable"
-	targetName "uim-management-platform-service"
+	targetName "neko-management-platform-service"
 	mainSourceFile "source/app.d"
 	excludedSourceFiles "source/cli.d" "source/gui.d"
 }
 configuration "cli" {
 	targetType "executable"
-	targetName "uim-management-cli"
+	targetName "neko-management-cli"
 	mainSourceFile "source/cli.d"
 	excludedSourceFiles "source/app.d" "source/gui.d"
 }
 configuration "gui" {
 	dependency "gtk-d" version="~>3.11.0"
 	targetType "executable"
-	targetName "uim-management-gui"
+	targetName "neko-management-gui"
 	mainSourceFile "source/gui.d"
 	excludedSourceFiles "source/app.d" "source/cli.d"
 }
 configuration "defaultTest" {
 	targetType "library"
-	targetName "uim-management-platform-service"
+	targetName "neko-management-platform-service"
 	excludedSourceFiles "source/app.d" "source/cli.d" "source/gui.d"
 }
 configuration "modules" {

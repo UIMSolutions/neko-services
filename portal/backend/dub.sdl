@@ -15,7 +15,7 @@ dependency "vibe-d" version="~>0.10.7"
 dependency "dyaml" version="~>0.10.0"
 dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
-dependency "uim-domains" version="~>0.2.0"
+dependency "uim-domains" version="~>0.2.3"
 dependency "neko-services:service" path="../.."
 
 buildRequirements "allowWarnings" "silenceDeprecations"
@@ -24,7 +24,7 @@ buildRequirements "allowWarnings" "silenceDeprecations"
 // dub build          ./build/uim-portal-service
 configuration "application" {
 	targetType "executable"
-	targetName "uim-portal-service"
+	targetName "neko-portal-service"
 	mainSourceFile "source/app.d"
 }
 
@@ -32,7 +32,7 @@ configuration "application" {
 // dub test
 configuration "unittest" {
 	targetType "executable"
-	targetName "uim-portal-tests"
+	targetName "neko-portal-tests"
 	excludedSourceFiles "source/app.d"
 	mainSourceFile "tests/runner.d"
 	sourcePaths "tests"

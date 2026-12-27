@@ -11,11 +11,11 @@ dependency "vibe-d" version="~>0.10.7"
 dependency "dyaml" version="~>0.10.0"
 dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
-dependency "uim-domains" version="~>0.2.0"
+dependency "uim-domains" version="~>0.2.3"
 dependency "neko-services:service" path=".."
 
 targetType "library"
-targetName "uim-service"
+targetName "neko-service"
 targetPath "build"
 
 configuration "default" {

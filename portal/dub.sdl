@@ -11,18 +11,16 @@ targetPath "build"
 sourcePaths "source"
 importPaths "source"
 
-// Design-time package: the shared package is registered at the repository root.
-// DUB resolution does not complete the older source namespace migration.
+// Design-time package: use the published shared framework runtime directly.
 // For the independent Portal use portal/backend/dub.sdl.
 // Dependency on the core framework
 dependency "uim-foundation" version="~>0.2.0"
 dependency "uim-framework" version="~>26.12.3"
 dependency "uim-domains" version="~>0.2.3"
-dependency "neko-services:service" path=".."
+dependency "uim-framework:service" version="~>26.12.3"
 
 // Build settings
 buildRequirements "allowWarnings" "silenceDeprecations"
-buildOptions "ignoreDeprecations"
 // Configurations 
 configuration "defaultRun" {
 	targetType "executable"

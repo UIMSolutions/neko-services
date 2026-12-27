@@ -1,4 +1,4 @@
-module neko.services.portal.application;
+module neko.services.portal.domain.ports.repositories;
 
 public {
     import neko.services.portal.domain.ports.repositories.catalogs;

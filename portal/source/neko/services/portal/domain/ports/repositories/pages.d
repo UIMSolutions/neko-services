@@ -5,24 +5,14 @@
 *****************************************************************************************************************/
 module neko.services.portal.domain.ports.repositories.pages;
 
-// import neko.services.portal.domain.entities.page;
-// import neko.services.portal.domain.types;
 import neko.services.portal;
 
 mixin(ShowModule!());
 
 @safe:
-/// Port: outgoing — page persistence.
-interface IPageRepository {
-  bool existsById(PageId id);
-  Page findById(PageId id);
-
-  bool existsByAlias(SiteId siteId, string alias_);
-  Page findByAlias(SiteId siteId, string alias_);
-
-  Page[] findBySite(SiteId siteId, size_t offset = 0, size_t limit = 100);
-  
-  void save(Page page);
-  void update(Page page);
-  void remove(PageId id);
+/// Outgoing port for tenant-scoped page persistence.
+interface IPageRepository : ITenantRepository!(Page, PageId) {
+  bool existsByAlias(TenantId tenantId, SiteId siteId, string alias_);
+  Page findByAlias(TenantId tenantId, SiteId siteId, string alias_);
+  Page[] findBySite(TenantId tenantId, SiteId siteId, size_t offset = 0, size_t limit = 100);
 }

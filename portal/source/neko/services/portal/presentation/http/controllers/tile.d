@@ -5,13 +5,9 @@
 *****************************************************************************************************************/
 module neko.services.portal.presentation.http.controllers.tile;
 
-// import neko.services.portal.application.usecases.manage.tiles;
-// import neko.services.portal.application.dto;
-// import neko.services.portal.domain.entities.tile;
-// import neko.services.portal.domain.types;
-// .platform.identity.authentication.presentation.http
-// import neko.services.portal.application.usecases.manage;
 import neko.services.portal;
+import std.algorithm : startsWith;
+import std.string : indexOf;
 
 mixin(ShowModule!());
 
@@ -25,7 +21,6 @@ class TileController : ManageHttpController {
 
   override void registerRoutes(URLRouter router) {
     super.registerRoutes(router);
-
     router.post("/api/v1/tiles", &handleCreate);
     router.get("/api/v1/tiles", &handleList);
     router.get("/api/v1/tiles/search", &handleSearch);
@@ -34,76 +29,62 @@ class TileController : ManageHttpController {
     router.delete_("/api/v1/tiles/*", &handleDelete);
   }
 
+  // Never use the Framework's default-tenant fallback for tile operations.
+  // This is a tenant selector, not authentication: production deployment
+  // still requires a verified identity and authorization at the boundary.
+  override Json precheckHandler(HTTPServerRequest req) {
+    if (req is null || req.headers.get("X-Tenant-Id", "").length == 0)
+      return errorResponse("Tenant ID is required", 400);
+    return super.precheckHandler(req);
+  }
+
   override protected Json createHandler(HTTPServerRequest req) {
     auto precheck = super.createHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
     auto data = precheck.data;
-    auto createReq = CreateTileRequest();
-    createReq.tenantId = tenantId;
-    createReq.id = precheck.id;
-    createReq.title = data.getString("title");
-    createReq.subtitle = data.getString("subtitle");
-    createReq.description = data.getString("description");
-    createReq.icon = data.getString("icon");
-    createReq.info = data.getString("info");
-    createReq.tileType = jsonEnum!TileType(j, "tileType", TileType.static_);
-    createReq.appType = jsonEnum!AppType(j, "appType", AppType.url);
-    createReq.url = data.getString("url");
-    createReq.appId = data.getString("appId");
-    createReq.navigationTarget = jsonEnum!NavigationTarget(j, "navigationTarget", NavigationTarget
-        .inPlace);
-    createReq.keywords = getStrings(j, "keywords");
-    createReq.allowedRoleIds = data.getStrings("allowedRoleIds");
-    createReq.configuration = parseTileConfig(j);
+    if (!validStringArray(data, "allowedRoleIds") || !validStringArray(data, "keywords"))
+      return errorResponse("Invalid tile array field", 400);
 
-    auto result = useCase.createTile(createReq);
-    if (result.hasError())
-      return errorResponse(result.message, 400);
+    CreateTileRequest request;
+    request.tenantId = tenantId;
+    request.catalogId = serviceIdFromText!CatalogId(data.getString("catalogId"));
+    request.title = data.getString("title");
+    request.subtitle = data.getString("subtitle");
+    request.description = data.getString("description");
+    request.icon = data.getString("icon");
+    request.info = data.getString("info");
+    request.tileType = toTileType(data.getString("tileType", "static"));
+    request.appType = toAppType(data.getString("appType", "url"));
+    request.url = data.getString("url");
+    request.appId = data.getString("appId");
+    request.navigationTarget = toNavigationTarget(data.getString("navigationTarget", "inPlace"));
+    request.keywords = readStringArray(data, "keywords");
+    request.allowedRoleIds = readStringArray(data, "allowedRoleIds");
+    request.configuration = parseTileConfig(data);
 
-    return successResponse("Tile created successfully", "Created", 201, Json.emptyObject.set("id", result
-        .tileId));
-    //    {
-    //     auto response = Json.emptyObject;
-    //     response["id"] = Json(result.tileId);
-    //     res.writeJsonBody(response, 201);
-    //   } else {
-    //     writeApiError(res, 400, result.message);
-    //   }
-    // } catch (Exception e) {
-    //   writeApiError(res, 500, "Internal server error");
+    auto result = useCase.createTile(request);
+    if (!result.isSuccess())
+      return errorResponse(result.error, 400);
+    return successResponse("Tile created successfully", "Created", 201,
+      Json.emptyObject.set("id", result.tileId));
   }
 
   override protected Json listHandler(HTTPServerRequest req) {
     auto precheck = super.listHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto tiles = useCase.listTiles(tenantId);
-    auto response = Json.emptyObject
-      .set("totalResults", tiles.length)
-      .set("resources", tiles);
-
-    return successResponse("Tiles retrieved successfully", "OK", 200, response);
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    return tileListResponse(useCase.listTiles(tenantId));
   }
 
   protected Json searchHandler(HTTPServerRequest req) {
     auto precheck = super.getHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto query = req.headers.get("X-Search-Query", "");
-    auto tiles = useCase.searchTiles(tenantId, query);
-    auto response = Json.emptyObject
-      .set("totalResults", tiles.length)
-      .set("resources", tiles);
-
-    return successResponse("Tiles retrieved successfully", "OK", 200, response);
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    return tileListResponse(useCase.searchTiles(tenantId, req.headers.get("X-Search-Query", "")));
   }
 
   mixin(HandleTemplate!("handleSearch", "searchHandler"));
@@ -112,78 +93,118 @@ class TileController : ManageHttpController {
     auto precheck = super.getHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto tileId = precheck.id;
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    auto tileId = tileIdFromPath(precheck.getString("path"));
+    if (!tileId.isAssigned)
+      return errorResponse("Tile ID is required", 400);
     auto tile = useCase.getTile(tenantId, tileId);
-    if (tile.hasError)
-      return errorResponse(tile.message, 404);
-
-    return successResponse("Tile retrieved successfully", "Retrieved", 200, toJsonValue(tile));
-    //       writeApiError(res, 404, "Tile not found");
-    //       return;
-    //     }
-    //     res.writeJsonBody(toJsonValue(tile), 200);
-    //   }
-    //  catch (Exception e) {
-    //     writeApiError(res, 500, "Internal server error");
-
+    if (tile.isNull)
+      return errorResponse("Tile not found", 404);
+    return successResponse("Tile retrieved successfully", "Retrieved", 200, tile.toJson());
   }
 
   override protected Json updateHandler(HTTPServerRequest req) {
     auto precheck = super.updateHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto tileId = precheck.id;
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    auto tileId = tileIdFromPath(precheck.getString("path"));
+    if (!tileId.isAssigned)
+      return errorResponse("Tile ID is required", 400);
     auto data = precheck.data;
-    auto updateReq = UpdateTileRequest(tileId, data.getString("title"),
-      data.getString("subtitle"), data.getString("description"),
-      data.getString("icon"), data.getString("info"), jsonEnum!TileType(j,
-        "tileType", TileType.static_), jsonEnum!AppType(j, "appType", AppType.url),
-      data.getString("url"), data.getString("appId"), jsonEnum!NavigationTarget(j,
-        "navigationTarget", NavigationTarget.inPlace), getStrings(j,
-        "keywords"), data.getStrings("allowedRoleIds"), parseTileConfig(j),);
+    if (!validStringArray(data, "allowedRoleIds") || !validStringArray(data, "keywords"))
+      return errorResponse("Invalid tile array field", 400);
 
-    auto error = useCase.updateTile(updateReq);
-    if (error.length > 0)
-      writeApiError(res, 404, error);
-    else
-      res.writeJsonBody(Json.emptyObject, 200);
+    UpdateTileRequest request;
+    request.tileId = tileId;
+    request.title = data.getString("title");
+    request.subtitle = data.getString("subtitle");
+    request.description = data.getString("description");
+    request.icon = data.getString("icon");
+    request.info = data.getString("info");
+    request.tileType = toTileType(data.getString("tileType", "static"));
+    request.appType = toAppType(data.getString("appType", "url"));
+    request.url = data.getString("url");
+    request.appId = data.getString("appId");
+    request.navigationTarget = toNavigationTarget(data.getString("navigationTarget", "inPlace"));
+    request.keywords = readStringArray(data, "keywords");
+    request.allowedRoleIds = readStringArray(data, "allowedRoleIds");
+    request.replaceAllowedRoles = ("allowedRoleIds" in data) !is null;
+    request.configuration = parseTileConfig(data);
+
+    auto result = useCase.updateTile(tenantId, request);
+    if (!result.success)
+      return errorResponse(result.message, 404);
+    return successResponse(result.message, 200, Json.emptyObject.set("id", result.id));
   }
- catch (Exception e) {
-    writeApiError(res, 500, "Internal server error");
+
+  override protected Json deleteHandler(HTTPServerRequest req) {
+    // The base delete handler expects an ID not supplied by its precheck;
+    // perform the same precheck and require a validated route ID ourselves.
+    auto precheck = precheckHandler(req);
+    if (precheck.hasError)
+      return precheck;
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    auto tileId = tileIdFromPath(precheck.getString("path"));
+    if (!tileId.isAssigned)
+      return errorResponse("Tile ID is required", 400);
+    auto result = useCase.deleteTile(tenantId, tileId);
+    if (!result.success)
+      return errorResponse(result.message, 404);
+    return successResponse(result.message, 204);
   }
 }
 
-override protected Json deleteHandler(HTTPServerRequest req) {
-  auto precheck = super.deleteHandler(req);
-  if (precheck.hasError)
-    return precheck;
-
-  auto tenantId = precheck.tenantId;
-  auto tileId = precheck.id;
-  auto error = useCase.deleteTile(tileId);
-  if (error.length > 0)
-    writeApiError(res, 404, error);
-  else
-    res.writeJsonBody(Json.emptyObject, 204);
-}
- catch (Exception e) {
-  writeApiError(res, 500, "Internal server error");
-}
+private TileId tileIdFromPath(string path) {
+  enum prefix = "/api/v1/tiles/";
+  if (!path.startsWith(prefix))
+    return TileId.init;
+  auto id = path[prefix.length .. $];
+  if (id.length == 0 || id.indexOf('/') >= 0 || id == "search")
+    return TileId.init;
+  return TileId.fromValue(id);
 }
 
-private TileConfiguration parseTileConfig(Json j) {
-  import neko.services.portal.domain.entities.tile : TileConfiguration;
+private Json tileListResponse(Tile[] tiles) {
+  return successResponse("Tiles retrieved successfully", "OK", 200,
+    Json.emptyObject.set("totalResults", tiles.length)
+      .set("resources", tiles.map!(tile => tile.toJson()).array.toJson));
+}
 
-  auto cfgJson = "configuration" in j;
-  if (cfgJson.isNull || (cfgJson).type != Json.Type.object)
+private bool validStringArray(Json data, string key) {
+  auto field = key in data;
+  if (field is null)
+    return true;
+  if (!(*field).isArray)
+    return false;
+  return (*field).toArray.all!(item => item.isString && item.getString().length > 0);
+}
+
+private string[] readStringArray(Json data, string key) {
+  auto field = key in data;
+  return field is null ? null : (*field).toArray.map!(item => item.getString()).array;
+}
+
+private TileConfiguration parseTileConfig(Json data) {
+  auto field = "configuration" in data;
+  if (field is null || !(*field).isObject)
     return TileConfiguration.init;
-  auto c = *cfgJson;
+  auto c = *field;
   return TileConfiguration(c.getString("serviceUrl"), c.getString("serviceRefreshInterval"),
     c.getString("numberUnit"), c.getString("targetNumber"),
-    c.getString("indicatorColor"), c.getString("sizeBehavior"),);
+    c.getString("indicatorColor"), c.getString("sizeBehavior"));
 }
+
+@safe unittest {
+  assert(tileIdFromPath("/api/v1/tiles/00042").value == "00042");
+  assert(!tileIdFromPath("/api/v1/tiles/").isAssigned);
+  assert(!tileIdFromPath("/api/v1/tiles/search").isAssigned);
+  assert(!tileIdFromPath("/api/v1/tiles/a/b").isAssigned);
+  assert(!tileIdFromPath("/api/v1/pages/00042").isAssigned);
+  auto controller = new TileController(new ManageTilesUseCase(new TileRepository()));
+  assert(controller.precheckHandler(null).hasError);
+  assert(validStringArray(parseJsonString(`{"allowedRoleIds":["0001"]}`), "allowedRoleIds"));
+  assert(!validStringArray(parseJsonString(`{"allowedRoleIds":[""]}`), "allowedRoleIds"));
+  assert(!validStringArray(parseJsonString(`{"allowedRoleIds":[42]}`), "allowedRoleIds"));
+  assert(!validStringArray(parseJsonString(`{"allowedRoleIds":"0001"}`), "allowedRoleIds"));
 }

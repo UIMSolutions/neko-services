@@ -29,3 +29,26 @@ jobs:
         run: dub build --root=portal/backend --config=application --compiler="$DC"
       - name: Test standalone backend
         run: dub test --root=portal/backend --config=unittest --compiler="$DC"
+  design-time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
+        with:
+          compiler: ldc-latest
+      - name: Describe direct Framework service dependency
+        run: |
+          dub describe --root=portal --config=defaultRun --compiler="$DC" > "$RUNNER_TEMP/portal-framework-describe.json"
+          python3 - "$RUNNER_TEMP/portal-framework-describe.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as stream:
+              packages = {package["name"] for package in json.load(stream)["packages"]}
+          assert "uim-framework:service" in packages, packages
+          assert "neko-services:service" not in packages, packages
+          PY
+      - name: Build design-time Portal
+        run: dub build --root=portal --config=defaultRun --compiler="$DC"
+      - name: Test design-time Portal
+        if: success() || failure()
+        run: dub test --root=portal --config=defaultTest --compiler="$DC"

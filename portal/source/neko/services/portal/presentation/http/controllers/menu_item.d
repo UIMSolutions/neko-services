@@ -5,18 +5,13 @@
 *****************************************************************************************************************/
 module neko.services.portal.presentation.http.controllers.menu_item;
 
-// import neko.services.portal.application.usecases.manage.menu_items;
-// import neko.services.portal.application.dto;
-// import neko.services.portal.domain.entities.menu_item;
-// import neko.services.portal.domain.types;
-// import neko.services.portal.application.usecases.manage;
-
 import neko.services.portal;
+import neko.services.portal.presentation.http.controllers.tenant_context;
 
 mixin(ShowModule!());
 
 @safe:
-class MenuItemController : ManageHttpController {
+class MenuItemController : PortalTenantController {
   protected ManageMenuItemsUseCase useCase;
 
   this(ManageMenuItemsUseCase useCase) {
@@ -25,7 +20,6 @@ class MenuItemController : ManageHttpController {
 
   override void registerRoutes(URLRouter router) {
     super.registerRoutes(router);
-
     router.post("/api/v1/menu-items", &handleCreate);
     router.get("/api/v1/menu-items", &handleList);
     router.get("/api/v1/menu-items/*", &handleGet);
@@ -37,98 +31,96 @@ class MenuItemController : ManageHttpController {
     auto precheck = super.createHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-
     auto data = precheck.data;
-    auto createReq = CreateMenuItemRequest(data.getString("siteId"),
-      req.headers.get("X-Tenant-Id", ""), data.getString("title"),
-      data.getString("icon"), data.getString("parentId"), data.getString("targetPageId"),
-      data.getString("targetUrl"), jsonEnum!NavigationTarget(j, "navigationTarget",
-        NavigationTarget.inPlace), data.getStrings("allowedRoleIds"),
-      data.getInteger("sortOrder"), data.getBoolean("visible", true),);
-
-    auto result = useCase.createMenuItem(createReq);
-    if (result.hasError)
-      return errorResponse(result.message, 400);
-
-    auto response = Json.emptyObject
-      .set("id", result.menuItemId);
-
-    return successResponse("Menu item created successfully", "Created", 201, response);
+    if (!portalValidStringArray(data, "allowedRoleIds"))
+      return errorResponse("Invalid role IDs", 400);
+    CreateMenuItemRequest request;
+    request.tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    request.siteId = serviceIdFromText!SiteId(data.getString("siteId"));
+    request.title = data.getString("title");
+    request.icon = data.getString("icon");
+    request.parentId = serviceIdFromText!MenuItemId(data.getString("parentId"));
+    request.targetPageId = serviceIdFromText!PageId(data.getString("targetPageId"));
+    request.targetUrl = data.getString("targetUrl");
+    request.navigationTarget = toNavigationTarget(data.getString("navigationTarget", "inPlace"));
+    request.allowedRoleIds = portalReadStringArray(data, "allowedRoleIds");
+    request.sortOrder = data.getInteger("sortOrder");
+    request.visible = data.getBoolean("visible", true);
+    auto result = useCase.createMenuItem(request);
+    if (!result.isSuccess())
+      return errorResponse(result.error, 400);
+    return successResponse("Menu item created successfully", "Created", 201,
+      Json.emptyObject.set("id", result.menuItemId));
   }
 
   override protected Json listHandler(HTTPServerRequest req) {
     auto precheck = super.listHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto siteId = req.headers.get("X-Site-Id", "");
-    auto items = useCase.listMenuItems(siteId);
-    auto response = Json.emptyObject
-      .set("totalResults", items.length)
-      .set("resources", items);
-
-    return successResponse("Menu item list retrieved successfully", "OK", 200, response);
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    auto siteId = serviceIdFromText!SiteId(req.headers.get("X-Site-Id", ""));
+    if (!siteId.isAssigned)
+      return errorResponse("Site ID is required", 400);
+    auto items = useCase.listMenuItems(tenantId, siteId);
+    return successResponse("Menu item list retrieved successfully", "OK", 200,
+      Json.emptyObject.set("totalResults", items.length)
+        .set("resources", items.map!(item => item.toJson()).array.toJson));
   }
 
   override protected Json getHandler(HTTPServerRequest req) {
     auto precheck = super.getHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto menuItemId = precheck.id;
-    if (!useCase.existsMenuItem(menuItemId))
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    auto id = portalRouteId!MenuItemId(precheck.getString("path"), "/api/v1/menu-items/");
+    if (!id.isAssigned)
+      return errorResponse("Menu item ID is required", 400);
+    auto item = useCase.getMenuItem(tenantId, id);
+    if (item.isNull)
       return errorResponse("Menu item not found", 404);
-
-    auto item = useCase.getMenuItem(menuItemId);
-    return successResponse("Menu item retrieved successfully", "OK", 200, toJsonValue(item));
+    return successResponse("Menu item retrieved successfully", "OK", 200, item.toJson());
   }
 
   override protected Json updateHandler(HTTPServerRequest req) {
-    auto precheck = super.updateHandler(req);
+    auto precheck = precheckHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto menuItemId = precheck.id;
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
     auto data = precheck.data;
-    auto request = UpdateMenuItemRequest();
-    request.tenantId = tenantId;
-    request.menuItemId = menuItemId;
+    if (!portalValidStringArray(data, "allowedRoleIds"))
+      return errorResponse("Invalid role IDs", 400);
+    UpdateMenuItemRequest request;
+    request.menuItemId = portalRouteId!MenuItemId(precheck.getString("path"), "/api/v1/menu-items/");
+    if (!request.menuItemId.isAssigned)
+      return errorResponse("Menu item ID is required", 400);
     request.title = data.getString("title");
     request.icon = data.getString("icon");
-    request.parentId = data.getString("parentId");
-    request.targetPageId = data.getString("targetPageId");
+    request.parentId = serviceIdFromText!MenuItemId(data.getString("parentId"));
+    request.targetPageId = serviceIdFromText!PageId(data.getString("targetPageId"));
     request.targetUrl = data.getString("targetUrl");
-    request.navigationTarget = jsonEnum!NavigationTarget(j, "navigationTarget", NavigationTarget
-        .inPlace);
-    request.allowedRoleIds = data.getStrings("allowedRoleIds");
+    request.navigationTarget = toNavigationTarget(data.getString("navigationTarget", "inPlace"));
+    request.allowedRoleIds = portalReadStringArray(data, "allowedRoleIds");
+    request.replaceAllowedRoles = ("allowedRoleIds" in data) !is null;
     request.sortOrder = data.getInteger("sortOrder");
     request.visible = data.getBoolean("visible", true);
-
-    auto result = useCase.updateMenuItem(request);
-    if (result.hasError)
+    auto result = useCase.updateMenuItem(tenantId, request);
+    if (!result.success)
       return errorResponse(result.message, 404);
-
     return successResponse("Menu item updated successfully", "OK", 200, Json.emptyObject);
   }
 
   override protected Json deleteHandler(HTTPServerRequest req) {
-    auto precheck = super.deleteHandler(req);
+    auto precheck = precheckHandler(req);
     if (precheck.hasError)
       return precheck;
-
-    auto tenantId = precheck.tenantId;
-    auto menuItemId = precheck.id;
-    auto data = precheck.data;
-    auto siteId = data.getString("siteId");
-    auto result = useCase.deleteMenuItem(tenantId, menuItemId, siteId);
-    if (result.hasError)
+    auto tenantId = serviceIdFromText!TenantId(precheck.getString("tenantId"));
+    auto id = portalRouteId!MenuItemId(precheck.getString("path"), "/api/v1/menu-items/");
+    if (!id.isAssigned)
+      return errorResponse("Menu item ID is required", 400);
+    auto expectedSite = serviceIdFromText!SiteId(precheck.data.getString("siteId"));
+    auto result = useCase.deleteMenuItem(tenantId, id, expectedSite);
+    if (!result.success)
       return errorResponse(result.message, 404);
-
     return successResponse("Menu item deleted successfully", "OK", 200, Json.emptyObject);
   }
 }

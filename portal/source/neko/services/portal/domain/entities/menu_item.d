@@ -14,6 +14,7 @@ mixin(ShowModule!());
 struct MenuItem {
   mixin TenantEntity!(MenuItemId);
 
+  SiteId siteId;
   MenuItemId parentId; // empty = top-level
   string title;
   string icon;
@@ -26,15 +27,17 @@ struct MenuItem {
   
   Json toJson() const {
     auto j = entityToJson
-      .set("parentId", parentId.value)
+      .set("siteId", serviceEntityIdToJson(siteId))
+      .set("parentId", serviceEntityIdToJson(parentId))
       .set("title", title)
       .set("icon", icon)
-      .set("targetPageId", targetPageId.value)
+      .set("targetPageId", serviceEntityIdToJson(targetPageId))
       .set("targetUrl", targetUrl)
       .set("navigationTarget", navigationTarget.toString())
-      .set("allowedRoleIds", allowedRoleIds.map!(r => r.value).array.toJson)
+      .set("allowedRoleIds", allowedRoleIds.map!(r => serviceEntityIdToJson(r)).array.toJson)
       .set("sortOrder", sortOrder)
       .set("visible", visible);
+    return j;
 
     return j;
   }

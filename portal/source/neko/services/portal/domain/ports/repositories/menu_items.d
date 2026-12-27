@@ -14,10 +14,6 @@ mixin(ShowModule!());
 /// Port: outgoing — menu item persistence.
 interface IMenuItemRepository : ITenantRepository!(MenuItem, MenuItemId) {
 
-  bool existsById(TenantId tenantId, MenuItemId id);
-  MenuItem findById(TenantId tenantId, MenuItemId id);
-  void removeById(TenantId tenantId, MenuItemId id);
-
   bool existsByName(TenantId tenantId, SiteId siteId, string name);
   MenuItem findByName(TenantId tenantId, SiteId siteId, string name);
   void removeByName(TenantId tenantId, SiteId siteId, string name);

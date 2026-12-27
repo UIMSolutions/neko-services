@@ -21,7 +21,6 @@ dependency "uim-framework:service" version="~>26.12.3"
 
 // Build settings
 buildRequirements "allowWarnings" "silenceDeprecations"
-buildOptions "ignoreDeprecations"
 // Configurations 
 configuration "defaultRun" {
 	targetType "executable"

@@ -242,9 +242,10 @@ struct UpdateTileRequest {
   string[] keywords;
   string[] allowedRoleIds;
   TileConfiguration configuration;
+  bool replaceAllowedRoles = false;
 
     Json toJson() const {
-    return Json.emptyObject
+    auto json = Json.emptyObject
       .set("tileId", tileId)
       .set("title", title)
       .set("subtitle", subtitle)
@@ -257,9 +258,11 @@ struct UpdateTileRequest {
       .set("appId", appId)
       .set("navigationTarget", navigationTarget.to!string())
       .set("keywords", keywords)
-      .set("allowedRoleIds", allowedRoleIds)
       // Assuming TileConfiguration has a toJson method
       .set("configuration", configuration.toJson());
+    if (replaceAllowedRoles)
+      json.set("allowedRoleIds", allowedRoleIds);
+    return json;
     }
 }
 

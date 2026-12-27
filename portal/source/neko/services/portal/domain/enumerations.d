@@ -6,6 +6,7 @@
 module neko.services.portal.domain.enumerations;
 
 import neko.services.portal;
+import uim.core.enumerations.foundationcompat : parseLegacyEnumName;
 
 mixin(ShowModule!());
 
@@ -20,16 +21,16 @@ enum SiteStatus {
   archived,
 }
 SiteStatus toSiteStatus(string value) {
-  mixin(EnumSwitch("SiteStatus", "draft"));
+  return parseLegacyEnumName(value, SiteStatus.draft);
 }
 SiteStatus[] toSiteStatuses(string[] values) {
-  return values.map!(v => toSiteStatus(v));
+  return values.map!(v => toSiteStatus(v)).array;
 }
 string toString(SiteStatus status) {
   return status.to!string;
 }
 string[] toString(SiteStatus[] statuses) {
-  return statuses.map!(s => toString(s));
+  return statuses.map!(s => toString(s)).array;
 }
 ///
 unittest {
@@ -44,7 +45,7 @@ unittest {
   assert(toString(SiteStatus.unpublished) == "unpublished");
   assert(toString(SiteStatus.archived) == "archived");
 
-  assert(toSiteStatus(["draft", "published", "unpublished", "archived", "unknown"]) ==
+  assert(toSiteStatuses(["draft", "published", "unpublished", "archived", "unknown"]) ==
          [SiteStatus.draft, SiteStatus.published, SiteStatus.unpublished, SiteStatus.archived, SiteStatus.draft]);
   assert(toString([SiteStatus.draft, SiteStatus.published, SiteStatus.unpublished, SiteStatus.archived]) ==
          ["draft", "published", "unpublished", "archived"]);
@@ -59,16 +60,16 @@ enum PageLayout {
   dashboard,
 }
 PageLayout toPageLayout(string value) {
-  mixin(EnumSwitch("PageLayout", "freeform"));
+  return parseLegacyEnumName(value, PageLayout.freeform);
 }
 PageLayout[] toPageLayout(string[] values) {
-  return values.map!(v => toPageLayout(v));
+  return values.map!(v => toPageLayout(v)).array;
 }
 string toString(PageLayout layout) {
   return layout.to!string;
 }
 string[] toString(PageLayout[] layouts) {
-  return layouts.map!(l => toString(l));
+  return layouts.map!(l => toString(l)).array;
 }
 ///
 unittest {
@@ -101,6 +102,7 @@ enum TileType : string {
 }
 TileType toTileType(string value) {
   switch(value.toLower) {
+    case "static":
     case "static_": return TileType.static_;
     case "dynamic": return TileType.dynamic;
     case "custom": return TileType.custom;
@@ -110,17 +112,18 @@ TileType toTileType(string value) {
   }
 }
 TileType[] toTileType(string[] values) {
-  return values.map!(v => toTileType(v));
+  return values.map!(v => toTileType(v)).array;
 }
 string toString(TileType type) {
-  return cast(string)type;
+  return type == TileType.static_ ? "static_" : cast(string)type;
 }
 string[] toString(TileType[] types) {
-  return types.map!(t => toString(t));
+  return types.map!(t => toString(t)).array;
 }
 ///
 unittest {
   assert(toTileType("static_") == TileType.static_);
+  assert(toTileType("static") == TileType.static_);
   assert(toTileType("dynamic") == TileType.dynamic);
   assert(toTileType("custom") == TileType.custom);
   assert(toTileType("news") == TileType.news);
@@ -149,16 +152,16 @@ enum AppType {
   native,
 }
 AppType toAppType(string value) {
-  mixin(EnumSwitch("AppType", "sapui5"));
+  return parseLegacyEnumName(value, AppType.sapui5);
 }
 AppType[] toAppType(string[] values) {
-  return values.map!(v => toAppType(v));
+  return values.map!(v => toAppType(v)).array;
 }
 string toString(AppType type) {
   return type.to!string;
 }
 string[] toString(AppType[] types) {
-  return types.map!(t => toString(t));
+  return types.map!(t => toString(t)).array;
 }
 ///
 unittest {  
@@ -190,16 +193,16 @@ enum ProviderType {
   federated,
 }
 ProviderType toProviderType(string value) {
-  mixin(EnumSwitch("ProviderType", "local"));
+  return parseLegacyEnumName(value, ProviderType.local);
 }
 ProviderType[] toProviderType(string[] values) {
-  return values.map!(v => toProviderType(v));
+  return values.map!(v => toProviderType(v)).array;
 }
 string toString(ProviderType type) {
   return type.to!string;
 }
 string[] toString(ProviderType[] types) {
-  return types.map!(t => toString(t));
+  return types.map!(t => toString(t)).array;
 }
 ///
 unittest {
@@ -226,16 +229,16 @@ enum ThemeMode {
   highContrastDark,
 }
 ThemeMode toThemeMode(string value) {
-  mixin(EnumSwitch("ThemeMode", "light"));
+  return parseLegacyEnumName(value, ThemeMode.light);
 }
 ThemeMode[] toThemeMode(string[] values) {
-  return values.map!(v => toThemeMode(v));
+  return values.map!(v => toThemeMode(v)).array;
 }
 string toString(ThemeMode mode) {
   return mode.to!string;
 }
 string[] toString(ThemeMode[] modes) {
-  return modes.map!(m => toString(m));
+  return modes.map!(m => toString(m)).array;
 }
 ///
 unittest {
@@ -263,16 +266,16 @@ enum NavigationTarget {
   embedded,
 }
 NavigationTarget toNavigationTarget(string value) {
-  mixin(EnumSwitch("NavigationTarget", "inPlace"));
+  return parseLegacyEnumName(value, NavigationTarget.inPlace);
 }
 NavigationTarget[] toNavigationTarget(string[] values) {
-  return values.map!(v => toNavigationTarget(v));
+  return values.map!(v => toNavigationTarget(v)).array;
 }
 string toString(NavigationTarget target) {
   return target.to!string;
 }
 string[] toString(NavigationTarget[] targets) {
-  return targets.map!(t => toString(t));
+  return targets.map!(t => toString(t)).array;
 }
 ///
 unittest {
@@ -299,16 +302,16 @@ enum TransportStatus {
   failed,
 }
 TransportStatus toTransportStatus(string value) {
-  mixin(EnumSwitch("TransportStatus", "pending"));
+  return parseLegacyEnumName(value, TransportStatus.pending);
 }
 TransportStatus[] toTransportStatuses(string[] values) {
-  return values.map!(v => toTransportStatus(v));
+  return values.map!(v => toTransportStatus(v)).array;
 }
 string toString(TransportStatus status) {
   return status.to!string;
 }
 string[] toString(TransportStatus[] statuses) {
-  return statuses.map!(s => toString(s));
+  return statuses.map!(s => toString(s)).array;
 }
 ///
 unittest {
@@ -323,7 +326,7 @@ unittest {
   assert(toString(TransportStatus.completed) == "completed");
   assert(toString(TransportStatus.failed) == "failed");
 
-  assert(toTransportStatus(["pending", "inProgress", "completed", "failed", "unknown"]) ==
+  assert(toTransportStatuses(["pending", "inProgress", "completed", "failed", "unknown"]) ==
          [TransportStatus.pending, TransportStatus.inProgress, TransportStatus.completed, TransportStatus.failed, TransportStatus.pending]);
   assert(toString([TransportStatus.pending, TransportStatus.inProgress, TransportStatus.completed, TransportStatus.failed]) ==
          ["pending", "inProgress", "completed", "failed"]);
@@ -337,16 +340,16 @@ enum RoleScope {
   page,
 }
 RoleScope toRoleScope(string value) {
-  mixin(EnumSwitch("RoleScope", "site"));
+  return parseLegacyEnumName(value, RoleScope.site);
 }
 RoleScope[] toRoleScope(string[] values) {
-  return values.map!(v => toRoleScope(v));
+  return values.map!(v => toRoleScope(v)).array;
 }
 string toString(RoleScope value) {
   return value.to!string;
 }
 string[] toString(RoleScope[] values) {
-  return values.map!(v => toString(v));
+  return values.map!(v => toString(v)).array;
 }
 ///
 unittest {

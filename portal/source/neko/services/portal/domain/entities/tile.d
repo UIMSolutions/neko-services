@@ -33,19 +33,19 @@ struct Tile {
   
   Json toJson() const {
     auto j = entityToJson
-      .set("catalogId", catalogId.value)
+      .set("catalogId", serviceEntityIdToJson(catalogId))
       .set("title", title)
       .set("subtitle", subtitle)
       .set("description", description)
       .set("icon", icon)
       .set("info", info)
-      .set("tileType", tileType.toString())
+      .set("tileType", cast(string)tileType)
       .set("appType", appType.toString())
       .set("url", url)
       .set("appId", appId)
       .set("navigationTarget", navigationTarget.toString())
       .set("keywords", keywords)
-      .set("allowedRoleIds", allowedRoleIds.map!(r => r.value))
+      .set("allowedRoleIds", allowedRoleIds.map!(role => serviceEntityIdToJson(role)).array.toJson)
       .set("config", config.toJson())
       .set("sortOrder", sortOrder)
       .set("visible", visible);
@@ -61,4 +61,14 @@ struct TileConfiguration {
   string targetNumber; // KPI target
   string indicatorColor; // "Positive", "Critical", "Negative", "Neutral"
   string sizeBehavior; // "Responsive", "Small"
+
+  Json toJson() const {
+    return Json.emptyObject
+      .set("serviceUrl", serviceUrl)
+      .set("serviceRefreshInterval", serviceRefreshInterval)
+      .set("numberUnit", numberUnit)
+      .set("targetNumber", targetNumber)
+      .set("indicatorColor", indicatorColor)
+      .set("sizeBehavior", sizeBehavior);
+  }
 }

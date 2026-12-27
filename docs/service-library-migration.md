@@ -30,3 +30,10 @@ The local service/source/neko/service tree has 285 D modules, each with a matchi
 - Portal design-time remains a separate unresolved namespace migration (its source imports neko.services.service, while the restored library declares neko.service). Do not advertise a successful design-time build based on describe.
 - Next: migrate a consumer directly to uim-framework:service (module uim.service), using small import changes and actual build/test verification; audit the remaining 270 file contents and Framework's 10 additional modules before retiring the duplicate.
 - No changes to unrelated offline PR #1. No blanket removal of local shared service dependencies, no security boundary changes or removal of tests.
+
+## Phase 2 — design-time Portal (in progress)
+
+- Direct dependency on released `uim-framework:service` and umbrella import `uim.service`. Keep the broader dependencies for now; standalone Portal and the other local service consumers remain unchanged.
+- Replace obsolete `IdTemplate` mixin with Foundation `StringId` aliases using distinct Portal tags. Preserve text representations and explicit unassigned state; optional references must be checked before accessing their value.
+- Add a separate, mandatory design-time LDC describe/build/test job. The existing independent backend job remains unchanged. This branch is not ready to merge until both jobs succeed.
+- Source review of all 77 design-time D modules found further pre-existing incompatibilities: update DTOs omit tenant IDs referenced by use cases; controllers mix raw strings and typed IDs, and site lifecycle handlers lack a verified precheck in their scope. Treat these as separate fixes with tenant isolation tests, not as reasons to bypass checks. Do not deploy the design-time application until these issues have been resolved and verified.

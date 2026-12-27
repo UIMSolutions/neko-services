@@ -5,53 +5,40 @@
 *****************************************************************************************************************/
 module neko.services.portal.domain.types;
 
-import neko.services.portal;
 import uim.foundation.core.datatypes.identifiers.typed : StringId;
-
-mixin(ShowModule!());
 
 @safe:
 /// Unique identifier type aliases for type safety.
-struct SiteId {
-  mixin(IdTemplate);
-}
+alias SiteId = StringId!"PortalSite";
 
-struct PageId {
-  mixin(IdTemplate);
-}
+alias PageId = StringId!"PortalPage";
 
-struct SectionId {
-  mixin(IdTemplate);
-}
+alias SectionId = StringId!"PortalSection";
 
-struct TileId {
-  mixin(IdTemplate);
-}
+alias TileId = StringId!"PortalTile";
 
-struct CatalogId {
-  mixin(IdTemplate);
-}
+alias CatalogId = StringId!"PortalCatalog";
 
-struct GroupId {
-  mixin(IdTemplate);
-}
+alias GroupId = StringId!"PortalGroup";
 
-struct RoleId {
-  mixin(IdTemplate);
-}
+alias RoleId = StringId!"PortalRole";
 
-struct ProviderId {
-  mixin(IdTemplate);
-}
+alias ProviderId = StringId!"PortalProvider";
 
-struct ThemeId {
-  mixin(IdTemplate);
-}
+alias ThemeId = StringId!"PortalTheme";
 
-struct MenuItemId {
-  mixin(IdTemplate);
-}
+alias MenuItemId = StringId!"PortalMenuItem";
 
-struct TranslationId {
-  mixin(IdTemplate);
+alias TranslationId = StringId!"PortalTranslation";
+
+@safe unittest {
+  import std.exception : assertThrown;
+  static assert(!is(SiteId == PageId));
+  import uim.service.domain.types.ids.tenant : TenantId;
+  static assert(!is(RoleId == TenantId));
+  static assert(!__traits(compiles, { SiteId site; PageId page; site = page; }));
+  assert(SiteId.parse("000123").value == "000123");
+  assert(!SiteId.init.isAssigned);
+  assertThrown(SiteId.init.value());
+  assertThrown(SiteId.parse(""));
 }

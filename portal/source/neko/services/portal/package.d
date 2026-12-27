@@ -6,7 +6,7 @@
 module neko.services.portal;
 
 public {
-  import neko.services.service;
+  import uim.service;
   
   import neko.services.portal.application;
   import neko.services.portal.domain;

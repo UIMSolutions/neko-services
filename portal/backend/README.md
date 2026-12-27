@@ -6,6 +6,8 @@ Clean hexagonal architecture under `source/uim/platform/portal/`.
 
 ## Quick start
 
+Run these commands from `portal/backend/`, not `portal/`. The parent directory contains the older design-time implementation, which still imports a discontinued shared service module. This standalone package depends only on vibe.d and does not require `neko-services:service`.
+
 ```bash
 dub build                                   # → build/uim-portal-service
 PORTAL_ADMIN_PASSWORD='change-me-123' ./build/uim-portal-service

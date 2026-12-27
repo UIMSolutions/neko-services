@@ -11,6 +11,9 @@ targetPath "build"
 sourcePaths "source"
 importPaths "source"
 
+// Legacy design-time package: source still imports the discontinued
+// neko.services.service module. For the standalone Portal build use
+// portal/backend/dub.sdl (see portal/README.md).
 // Dependency on the core framework
 dependency "uim-foundation" repository="git+https://github.com/UIMSolutions/uim-foundation.git" version="~main"
 dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
@@ -18,7 +21,7 @@ dependency "uim-domains" repository="git+https://github.com/UIMSolutions/uim-dom
 
 // Build settings
 buildRequirements "allowWarnings" "silenceDeprecations"
-buildOptions "ignoreDeprecations" "debugInfo"
+buildOptions "ignoreDeprecations"
 // Configurations 
 configuration "defaultRun" {
 	targetType "executable"

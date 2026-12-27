@@ -1,0 +1,32 @@
+# Service library migration — phase 1
+
+Baseline: neko-services 5a5501d06e7c6c1929900cb64b15fa6e689a7745; uim-framework main 60c5a20cb7958c4cbf3449cc161250a271699ef1 (released v26.12.3 contains the service subpackage). Foundation v0.2.0 and Domains v0.2.3 are published releases.
+
+## Findings
+
+The base package now registers a local service subpackage. Backend consumers must refer to the **base repository directory**, and not a registry version or the service subdirectory. Do not remove the restored library until its remaining consumers and behavioral tests are migrated.
+
+The local service/source/neko/service tree has 285 D modules, each with a matching relative file path in Framework main's service/source/uim/service (295 files); these paths alone do not prove semantic equivalence. A sample of 15 files matches Framework v26.12.3 byte-for-byte after replacing the namespace neko.service with uim.service: package.d, domain/types/ids/tenant.d, domain/mixins/id.d, domain/ports/repositories/repository.d, helpers/json.d, infrastructure/security/context.d, infrastructure/security/rs256.d, application/services/documents.d, presentation/odata/model.d, presentation/odata/engine.d, presentation/gui/package.d, presentation/cli/package.d, infrastructure/configuration/loader.d, ports/services/context.d and ports/storages/documents.d.
+
+## Migration matrix
+
+| Concern | Existing candidate | Action / acceptance |
+|---|---|---|
+| Generic identifiers and value semantics | uim-foundation:types; framework service ID templates | Map nominal IDs without changing representations; test leading zeros, invalid IDs, cross-domain type separation. |
+| Generic repository, store, use case, logging/configuration | uim-framework:service (uim.service.*) | Replace duplicate generic imports in one consumer at a time; require compile, storage roundtrip, configuration precedence tests. |
+| Service domain entities and IDs | uim-domains:<domain> | Adopt published domain types only after checking semantic equality; no second domain copy. |
+| HTTP/REST, CLI, GUI | uim-framework:service, vibe.d; vibe-desktop for desktop integration | Preserve public routes, response codes, CLI commands and GUI configurations. |
+| OData v4 | existing uim.service.presentation.odata; separately evaluate vibe-odata | Reuse current engine before migrating protocol ownership; verify metadata, query, CRUD and batch compatibility. |
+| Document ports/storage | uim.service.ports.storages.documents and application.services.documents | Test document IDs, tenant isolation, read/write and persistence. Business document entities remain in the domain. |
+| Token validation and request context | existing uim.service.infrastructure.security; eventual neko-security-foundation | Keep verifier and enforcement semantics; reject tampered, expired, wrong-tenant or unverified tokens; no trust shortcuts. The security foundation is not yet a replacement implementation. |
+| Events/integration | existing Framework events; neko-integration-foundation dispatch interfaces | No duplicated event transport; verify idempotence, per-tenant isolation and offline behavior before adoption. |
+| Platform provisioning and deployment policy | neko-platform | Keep deployment/orchestration separate from generic runtime and domain modules. |
+
+## Phase 1
+
+- Correct local base paths in Portal, Management, Authorization, examples and backlog. Management backend imports neko.service and needs the local dependency until migrated.
+- The independent Portal backend's 72 source and 2 test D files were audited: they reference no UIM or neko.service namespaces or dyaml. Restore its direct vibe.d-only dependency set, preserving code, security rules and tests.
+- Verify all tracked SDL manifests with a static guard and regression tests. Validate root/legacy Portal package resolution independently of legacy source compilation; describe, build and test standalone Portal with LDC.
+- Portal design-time remains a separate unresolved namespace migration (its source imports neko.services.service, while the restored library declares neko.service). Do not advertise a successful design-time build based on describe.
+- Next: migrate a consumer directly to uim-framework:service (module uim.service), using small import changes and actual build/test verification; audit the remaining 270 file contents and Framework's 10 additional modules before retiring the duplicate.
+- No changes to unrelated offline PR #1. No blanket removal of local shared service dependencies, no security boundary changes or removal of tests.

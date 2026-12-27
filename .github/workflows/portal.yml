@@ -1,0 +1,30 @@
+name: portal
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject stale Portal package dependencies
+        shell: bash
+        run: |
+          if grep -En '^[[:space:]]*dependency[[:space:]]+"(neko-services:service|neko-platform:service|uim-platform:service|:service)"' portal/dub.sdl portal/backend/dub.sdl; then
+            echo "Obsolete shared service dependency in Portal"
+            exit 1
+          fi
+      - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
+        with:
+          compiler: ldc-latest
+      - name: Describe standalone backend
+        run: dub describe --root=portal/backend --config=application --compiler="$DC"
+      - name: Build standalone backend
+        run: dub build --root=portal/backend --config=application --compiler="$DC"
+      - name: Test standalone backend
+        run: dub test --root=portal/backend --config=unittest --compiler="$DC"

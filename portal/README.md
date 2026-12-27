@@ -1,5 +1,17 @@
 # UIM Cloud Portal Service
 
+> **Build status:** This document describes the older design-time implementation under `portal/source/`. Its shared `neko.services.service` module is no longer available in this repository; it is not the standalone Portal backend. The old DUB dependency on `neko-services:service` (or `uim-platform:service`) cannot be resolved by changing a path or selecting a different branch version.
+>
+> To build the independent web/REST Portal, use [backend/README.md](backend/README.md). From the repository root:
+>
+> ```bash
+> dub describe --root=portal/backend --config=application
+> dub build --root=portal/backend --config=application --compiler=ldc2
+> dub test --root=portal/backend --config=unittest --compiler=ldc2
+> ```
+>
+> The design-time sources are retained for a separate migration; the independent backend is not a feature-equivalent replacement for every design-time API.
+
 
 ## Documentation update
 

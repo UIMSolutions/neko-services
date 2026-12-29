@@ -43,6 +43,9 @@ class WebController {
     r.get("/lang/:code", &getLang);
 
     r.get("/", secured("dashboard", &dashboard));
+    // Keep authentication, access checks and navigation on the canonical home page.
+    foreach (path; ["/apps/portals", "/apps/portals/"])
+        r.get(path, (HTTPServerRequest req, HTTPServerResponse res) @safe { res.redirect("/"); });
 
     r.get("/sites", secured("sites", &listSites));
     r.get("/sites/new", secured("sites", &newSite));

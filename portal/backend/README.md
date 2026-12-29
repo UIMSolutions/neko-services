@@ -4,6 +4,12 @@ D / vibe.d 0.10.7 service with a server-rendered **tabler.io + htmx** web interf
 **role and right management**, a **file storage**, and an interface in **English and German**.
 Clean hexagonal architecture under `source/uim/platform/portal/`.
 
+## Portal bookmark
+
+GET `/apps/portals` and `/apps/portals/` redirect to the dashboard at `/`. The dashboard keeps its existing login and permission checks. Query parameters are discarded. The bookmark does not enable forum, blog or poll features.
+
+After building the application, run `python3 tests/entry_links.py` from `portal/backend` to check the redirects and login boundary with an isolated in-memory server.
+
 ## Quick start
 
 Run these commands from `portal/backend/`, not `portal/`. The parent directory contains the older design-time implementation, whose service namespace migration is incomplete. This standalone package depends only on vibe.d and does not require the restored local `neko-services:service` library or the UIM aggregates.

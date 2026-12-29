@@ -7,10 +7,10 @@ license "Apache-2.0"
 // Dependencies
 dependency "vibe-d" version="~>0.10.7"
 dependency "dyaml" version="~>0.10.0"
-dependency "uim-foundation" version="~>0.2.0"
+
 dependency "uim-foundation" version="~>0.3.0"  
 dependency "uim-framework" version="~>26.12.4"
-dependency "uim-domains" version="~>0.2.3"
+dependency "uim-domains" version="~>0.2.4"
 targetType "library"
 targetPath "build"
 targetName "neko-services-service"

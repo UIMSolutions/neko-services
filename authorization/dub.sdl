@@ -14,10 +14,10 @@ importPaths "backend/source"
 stringImportPaths "backend/views"
 
 dependency "vibe-d" version="~>0.10.7"
-dependency "uim-foundation" version="~>0.2.0"
+
 dependency "uim-foundation" version="~>0.3.0"  
 dependency "uim-framework" version="~>26.12.4"
-dependency "uim-domains" version="~>0.2.3"
+dependency "uim-domains" version="~>0.2.4"
 dependency "neko-services:service" path=".."
 
 buildRequirements "allowWarnings" "silenceDeprecations"

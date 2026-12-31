@@ -30,3 +30,7 @@ The local service/source/neko/service tree has 285 D modules, each with a matchi
 - Portal design-time remains a separate unresolved namespace migration (its source imports neko.services.service, while the restored library declares neko.service). Do not advertise a successful design-time build based on describe.
 - Next: migrate a consumer directly to uim-framework:service (module uim.service), using small import changes and actual build/test verification; audit the remaining 270 file contents and Framework's 10 additional modules before retiring the duplicate.
 - No changes to unrelated offline PR #1. No blanket removal of local shared service dependencies, no security boundary changes or removal of tests.
+
+## Historical REST interfaces
+
+See the [uim-rest-api contract inventory](legacy-rest-api/README.md) for v1 resources, shared operations and unresolved ownership.

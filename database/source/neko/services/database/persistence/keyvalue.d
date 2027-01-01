@@ -52,8 +52,6 @@ class KeyNotFoundException : Exception {
 class KVStore : IKVStore {
   this(string name = "default") {
     _name = name;
-    _data = new string[string];
-    _metadata = new KVMetadata[string];
   }
 
   private {

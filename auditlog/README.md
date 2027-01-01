@@ -28,7 +28,7 @@ Open <http://127.0.0.1:8085> and sign in to the tenant `default` as `admin`. The
 start, which creates the administrator. Without `AL_STORAGE` the data is in memory and gone after a restart.
 
 The pages have a collapsible navigation on the left, a collapsible details panel on the right, a help menu with version,
-mode and architecture, and a user menu with tenant, language (English, French, Japanese) and sign-out.
+mode and architecture, and a user menu with tenant, language (English, German, French, Japanese) and sign-out.
 
 Run one `dub` at a time: parallel builds overwrite each other's package libraries.
 
@@ -116,7 +116,7 @@ Foundry services. A wrong value stops the start with a message that names the va
 | `AL_SESSION_HOURS` | `12` | |
 | `AL_SECURE_COOKIES` | `false` | `true` behind an HTTPS proxy |
 | `AL_TLS_CERT`, `AL_TLS_KEY` | | HTTPS in the program itself |
-| `AL_DEFAULT_TENANT`, `AL_DEFAULT_LANGUAGE` | `default`, `en` | Language: `en`, `fr` or `ja` |
+| `AL_DEFAULT_TENANT`, `AL_DEFAULT_LANGUAGE` | `default`, `en` | Language: `en`, `de`, `fr` or `ja` |
 | `AL_RETENTION_INTERVAL`, `AL_RETENTION_TENANTS` | `0` (off), all | Minutes between automatic retention runs |
 | `AL_SHUTDOWN_DELAY` | `0` | Seconds to report "not ready" after SIGTERM before closing the port |
 | `AL_MAX_UPLOAD_MB`, `AL_PUBLIC_DIR`, `AL_ODATA_PATH`, `AL_LOG_LEVEL`, `AL_SERVICE_NAME` | | |

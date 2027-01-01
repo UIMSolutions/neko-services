@@ -20,7 +20,7 @@ struct Language {
 }
 
 immutable Language[] supportedLanguages = [
-  Language("en", "English"), Language("fr", "Français"), Language("ja", "日本語"),
+  Language("en", "English"), Language("de", "Deutsch"), Language("fr", "Français"), Language("ja", "日本語"),
 ];
 
 /// Translates texts. The English text is the key, so a missing translation shows English.
@@ -94,6 +94,9 @@ const(string[string]) catalog(string language) {
     return *c;
   string source;
   switch (language) {
+  case "de":
+    source = import("i18n/de.json");
+    break;
   case "fr":
     source = import("i18n/fr.json");
     break;
@@ -111,9 +114,11 @@ const(string[string]) catalog(string language) {
 }
 ///
 unittest {
-  assert(Translator.choose("", "de, fr;q=0.5, ja;q=0.9", "en").language == "ja");
+  assert(Translator.choose("", "es, fr;q=0.5, ja;q=0.9", "en").language == "ja");
+  assert(Translator.choose("", "de-DE, en;q=0.5", "en").language == "de");
   assert(Translator.choose("fr", "ja", "en").language == "fr");
   assert(Translator.choose("xx", "", "ja").language == "ja");
   assert(Translator("fr")("No such text") == "No such text");
   assert(Translator("fr").message("Unknown role: x") == "Rôle inconnu: x");
+  assert(Translator("de").message("Unknown role: x") == "Unbekannte Rolle: x");
 }

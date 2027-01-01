@@ -76,10 +76,10 @@ unittest { // templates and navigation have all translations
   import neko.services.auditlog : allPermissions;
   import std.algorithm : count;
 
-  auto fr = catalog("fr"), ja = catalog("ja");
+  auto de = catalog("de"), fr = catalog("fr"), ja = catalog("ja");
   string[] missing;
   void need(string key) {
-    if (key !in fr || key !in ja)
+    if (key !in de || key !in fr || key !in ja)
       missing ~= key;
   }
 
@@ -92,12 +92,14 @@ unittest { // templates and navigation have all translations
   v.caller.permissions = allPermissions;
   foreach (n; v.navigation)
     need(n.label);
+  foreach (key; de.byKey)
+    need(key);
   foreach (key; fr.byKey)
     need(key);
   foreach (key; ja.byKey) {
     need(key);
-    if (key in fr)
-      assert(key.count("%s") == fr[key].count("%s") && key.count("%s") == ja[key].count("%s"), key);
+    if (key in de && key in fr)
+      assert(key.count("%s") == de[key].count("%s") && key.count("%s") == fr[key].count("%s") && key.count("%s") == ja[key].count("%s"), key);
   }
   assert(missing.length == 0, missing.join(", "));
 }

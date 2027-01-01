@@ -92,7 +92,7 @@ struct AuditLogConfig {
       "AL_DATABASE_URL is required for AL_STORAGE=" ~ storage);
     demand([EnumMembers!AuthMode].any!(m => m == authMode), "AL_AUTH_MODE must be session, headers or local");
     demand(isValidTenantKey(defaultTenant), "AL_DEFAULT_TENANT may use letters, digits, - and _");
-    demand(["en", "fr", "ja"].canFind(defaultLanguage), "AL_DEFAULT_LANGUAGE must be en, fr or ja");
+    demand(["en", "de", "fr", "ja"].canFind(defaultLanguage), "AL_DEFAULT_LANGUAGE must be en, de, fr or ja");
     demand((tlsCert.length > 0) == (tlsKey.length > 0), "AL_TLS_CERT and AL_TLS_KEY belong together");
     demand(sessionHours > 0, "AL_SESSION_HOURS must be positive");
     demand(maxUploadMb > 0, "AL_MAX_UPLOAD_MB must be positive");

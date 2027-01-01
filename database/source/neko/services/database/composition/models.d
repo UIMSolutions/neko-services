@@ -43,45 +43,45 @@ final class LocalModels {
     void save() {
         enforce(checkpoint !is null, "Transient local models have no storage");
         auto data = J.emptyObject;
-        auto places = J.emptyArray;
+        J[] places;
         foreach (item; locations.list()) {
-            places.array ~= J([J(item.id), J(item.name), J(item.latitude), J(item.longitude), item.metadata]);
+            places ~= J([J(item.id), J(item.name), J(item.latitude), J(item.longitude), item.metadata]);
         }
-        data["locations"] = places;
+        data["locations"] = J(places);
 
-        auto entries = J.emptyArray;
+        J[] entries;
         foreach (key, value; keys.entries()) {
             auto meta = keys.getMetadata(key);
-            entries.array ~= J([J(key), J(value), J(meta.created.stdTime), J(meta.lastAccess.stdTime)]);
+            entries ~= J([J(key), J(value), J(meta.created.stdTime), J(meta.lastAccess.stdTime)]);
         }
-        data["keys"] = entries;
+        data["keys"] = J(entries);
 
-        auto streams = J.emptyArray;
+        J[] streams;
         foreach (stream; series.allSeries()) {
             auto tags = J.emptyObject;
             foreach (key, value; stream.tags()) tags[key] = value;
-            auto points = J.emptyArray;
+            J[] points;
             foreach (point; stream.samples())
-                points.array ~= J([J(point.timestamp.stdTime), J(point.value)]);
-            streams.array ~= J([J(stream.name), tags, points]);
+                points ~= J([J(point.timestamp.stdTime), J(point.value)]);
+            streams ~= J([J(stream.name), tags, J(points)]);
         }
-        data["series"] = streams;
+        data["series"] = J(streams);
 
         auto arcs = J.emptyObject;
         foreach (id, edges; graph.adjacency()) {
-            auto targets = J.emptyArray;
-            foreach (target; edges) targets.array ~= J(target);
-            arcs[id] = targets;
+            J[] targets;
+            foreach (target; edges) targets ~= J(target);
+            arcs[id] = J(targets);
         }
         data["graph"] = arcs;
 
-        auto docs = J.emptyArray;
+        J[] docs;
         foreach (doc; documents.all())
-            docs.array ~= J([J(doc.id), doc.data, J(doc.createdAt.stdTime), J(doc.updatedAt.stdTime)]);
-        data["documents"] = docs;
-        auto fields = J.emptyArray;
-        foreach (field; documents.indexedFields()) fields.array ~= J(field);
-        data["indexes"] = fields;
+            docs ~= J([J(doc.id), doc.data, J(doc.createdAt.stdTime), J(doc.updatedAt.stdTime)]);
+        data["documents"] = J(docs);
+        J[] fields;
+        foreach (field; documents.indexedFields()) fields ~= J(field);
+        data["indexes"] = J(fields);
         checkpoint.write(data);
     }
 
@@ -90,26 +90,26 @@ final class LocalModels {
     }
 
     private static J[] row(J item, size_t width) {
-        enforce(item.array.length == width, "Malformed model entry");
-        return item.array;
+        enforce(item.arrayNoRef.length == width, "Malformed model entry");
+        return item.arrayNoRef;
     }
 
     private void restore(J data) {
-        foreach (item; data["locations"].array) {
+        foreach (item; data["locations"].arrayNoRef) {
             auto a = row(item, 5);
             locations.add(AddLocationCommand(a[0].str, a[1].str, number(a[2]), number(a[3]), a[4]));
         }
-        foreach (item; data["keys"].array) {
+        foreach (item; data["keys"].arrayNoRef) {
             auto a = row(item, 4);
             keys.restoreEntry(a[0].str, a[1].str, KVMetadata(SysTime(a[2].integer), SysTime(a[3].integer)));
         }
-        foreach (item; data["series"].array) {
+        foreach (item; data["series"].arrayNoRef) {
             auto a = row(item, 3);
             string[string] tags;
-            foreach (key, value; a[1].object) tags[key] = value.str;
+            foreach (key, value; a[1].objectNoRef) tags[key] = value.str;
             auto stream = series.createSeries(a[0].str, tags);
             long last = long.min;
-            foreach (pair; a[2].array) {
+            foreach (pair; a[2].arrayNoRef) {
                 auto sample = row(pair, 2);
                 auto tick = sample[0].integer;
                 enforce(tick >= last, "Unsorted model samples");
@@ -117,19 +117,19 @@ final class LocalModels {
                 last = tick;
             }
         }
-        auto arcs = data["graph"].object;
+        auto arcs = data["graph"].objectNoRef;
         foreach (id; arcs.byKey) graph.addNode(id);
         foreach (id, edges; arcs)
-            foreach (edge; edges.array) graph.addEdge(id, edge.str);
+            foreach (edge; edges.arrayNoRef) graph.addEdge(id, edge.str);
 
-        foreach (item; data["documents"].array) {
+        foreach (item; data["documents"].arrayNoRef) {
             auto a = row(item, 4);
             auto id = a[0].str;
             documents.insert(Document(id, a[1], SysTime(a[2].integer)));
             if (a[2].integer != a[3].integer)
                 documents.replace(id, a[1], SysTime(a[3].integer));
         }
-        foreach (field; data["indexes"].array) documents.createIndex(FieldPath(field.str));
+        foreach (field; data["indexes"].arrayNoRef) documents.createIndex(FieldPath(field.str));
     }
 
     this() {

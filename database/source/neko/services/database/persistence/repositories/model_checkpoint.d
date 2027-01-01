@@ -66,3 +66,18 @@ final class ModelCheckpoint {
         enforce(!quoted && depth == 0, "Incomplete model checkpoint");
     }
 }
+
+unittest {
+    import neko.services.database.persistence.storages.blobs.memory : MemoryBlobStore;
+    import std.exception : assertThrown;
+    import std.array : replicate;
+    auto scoped = new ScopedBlobStore(new MemoryBlobStore(), "tenants/acme");
+    auto checkpoint = new ModelCheckpoint(scoped);
+    checkpoint.write(JSONValue("previous"));
+    auto deep = JSONValue("end");
+    foreach (i; 0 .. 64) deep = JSONValue([deep]);
+    assertThrown(checkpoint.write(deep));
+    assert(checkpoint.read().str == "previous");
+    scoped.putText(ModelCheckpoint.path, " ".replicate(ModelCheckpoint.maxBytes + 1));
+    assertThrown(checkpoint.read());
+}

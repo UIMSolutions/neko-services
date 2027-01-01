@@ -1,0 +1,28 @@
+name: Database modules
+on:
+  pull_request:
+    paths:
+      - 'database/**'
+      - '.github/workflows/database-modules.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adapters:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: database
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ldc dub libsqlite3-dev postgresql libpq5
+      - name: Test independent modules without registry access
+        working-directory: database/modules
+        run: |
+          for module in routes storage offline-keys; do
+            dub test ":$module" --compiler=ldc2 --skip-registry=all
+          done
+      - name: Check SQLite and temporary PostgreSQL across restarts
+        run: |
+          bash tests/databases.sh bash -ec 'test -n "$HDB_TEST_POSTGRES_URL" && cd modules/check && dub run --compiler=ldc2 --skip-registry=all'

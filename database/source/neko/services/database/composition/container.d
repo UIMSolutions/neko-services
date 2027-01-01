@@ -126,7 +126,13 @@ final class DatabaseContainer {
         deps.region = config.region;
         services = new CloudServices(deps);
         sql = services.sql;
-        cloud.models = new ModelService(new TenantModelRepository(tenantStorage, &databases.requireModelWriter),
+        import neko.services.database.composition.model_routes : ModelBinding, ModelRouter, ModelKind;
+        import std.traits : EnumMembers;
+        auto localModels = new TenantModelRepository(tenantStorage, &databases.requireModelWriter);
+        ModelBinding[] bindings;
+        foreach (kind; EnumMembers!ModelKind)
+            bindings ~= ModelBinding(kind, localModels);
+        cloud.models = new ModelService(new ModelRouter(bindings),
             &registry.isActive, deps.audit);
         cloud.instances = services.instances;
         cloud.workloads = services.workloads;

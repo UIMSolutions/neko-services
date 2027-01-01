@@ -1,0 +1,13 @@
+- auto t = view.t;
+.row.row-cards
+	.col-lg-6
+		form.card(hx-post="/profile/password", hx-target="#content")
+			.card-header
+				h2.card-title= t("Change password")
+			.card-body
+				label.form-label(for="oldPassword")= t("Current password")
+				input#oldPassword.form-control.mb-3(type="password", name="oldPassword", required, autocomplete="current-password")
+				label.form-label(for="newPassword")= t("New password, at least 10 characters")
+				input#newPassword.form-control(type="password", name="newPassword", required, minlength="10", autocomplete="new-password")
+			.card-footer
+				button.btn.btn-primary(type="submit")= t("Save")

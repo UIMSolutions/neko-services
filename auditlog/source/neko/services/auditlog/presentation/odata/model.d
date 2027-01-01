@@ -10,6 +10,7 @@ import neko.services.auditlog.domain;
 import neko.services.auditlog.ports;
 import neko.services.auditlog.application.dtos;
 import neko.services.auditlog.infrastructure.configuration;
+import neko.services.auditlog.presentation.http;
 
 mixin(ShowModule!());
 

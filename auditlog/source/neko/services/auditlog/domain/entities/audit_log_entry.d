@@ -55,31 +55,6 @@ struct AuditLogEntry {
       .set("timestamp", timestamp)
       .set("formatVersion", formatVersion);
   }
-
-  static AuditLogEntry fromJson(Json json) {
-    AuditLogEntry entry;
-    entry.id = toId!AuditLogId(json.getString("id"));
-    entry.tenantId = toId!TenantId(json.getString("tenantId"));
-    entry.userId = toId!UserId(json.getString("userId"));
-    entry.userName = json.getString("userName");
-    entry.serviceId = toId!ServiceId(json.getString("serviceId"));
-    entry.serviceName = json.getString("serviceName");
-    entry.category = json.getString("category").to!AuditCategory;
-    entry.severity = json.getString("severity").to!AuditSeverity;
-    entry.action =  json.getString("action").to!AuditAction;
-    entry.outcome = json.getString("outcome").to!AuditOutcome;
-    entry.objectType = json.getString("objectType");
-    entry.objectId = json.getString("objectId");
-    entry.message = json.getString("message");
-    // attributes parsing omitted for brevity
-    entry.ipAddress = json.getString("ipAddress");
-    entry.userAgent = json.getString("userAgent");
-    entry.correlationId = json.getString("correlationId");
-    entry.originApp = json.getString("originApp");
-    entry.timestamp = json.getInteger("timestamp");
-    return entry;
-  }
-
 }
 /// Key/value pair describing a changed or accessed attribute.
 @safe:

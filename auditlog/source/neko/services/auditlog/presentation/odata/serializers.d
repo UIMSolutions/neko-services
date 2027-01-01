@@ -14,6 +14,7 @@ import neko.services.auditlog.domain;
 import neko.services.auditlog.ports;
 import neko.services.auditlog.application.dtos;
 import neko.services.auditlog.infrastructure.configuration;
+import neko.services.auditlog.presentation.http;
 
 mixin(ShowModule!());
 
@@ -39,9 +40,9 @@ private void base(T)(ref Json j, const ref T e) {
   j["id"] = e.id.idText;
   j["tenantId"] = e.tenantId.idText;
   j["createdBy"] = e.createdBy.idText;
-  j["createdAt"] = odataTime(e.createdAt);
+  j["createdAt"] = odataTime(e.createdAt.stdTime);
   j["updatedBy"] = e.updatedBy.idText;
-  j["updatedAt"] = odataTime(e.updatedAt);
+  j["updatedAt"] = odataTime(e.updatedAt.stdTime);
 }
 
 private Json attrs(const AuditAttribute[] attributes) {

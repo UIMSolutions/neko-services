@@ -1,0 +1,70 @@
+- import std.array : join;
+- auto t = view.t;
+.row.row-cards
+	.col-lg-8
+		.card
+			.card-header
+				h2.card-title= t("Users")
+			.list-group.list-group-flush
+				- foreach (u; users)
+					.list-group-item
+						.row.align-items-center
+							.col.text-break
+								strong= u.userName
+								- if (!u.active)
+									span.badge.bg-red-lt.ms-2= t("Inactive")
+								.text-secondary #{u.displayName} #{u.email}
+								.text-secondary= u.roles.join(", ")
+							.col-auto
+								button.btn.btn-sm(type="button", hx-post="/users/#{u.id}/active", hx-vals='{"active":"#{u.active ? "false" : "true"}"}', hx-target="#content")= u.active ? t("Deactivate") : t("Activate")
+								|  
+								button.btn.btn-sm(type="button", hx-delete="/users/#{u.id}", hx-target="#content", hx-confirm=t("Delete this user?"))= t("Delete")
+		.card.mt-3
+			.card-header
+				h2.card-title= t("Roles")
+			.list-group.list-group-flush
+				- foreach (r; roles)
+					.list-group-item
+						.row.align-items-center
+							.col.text-break
+								strong= r.name
+								- if (r.builtin)
+									span.badge.bg-blue-lt.ms-2= t("Built-in")
+								.text-secondary= r.builtin ? t(r.description) : r.description
+								small.text-secondary= r.permissions.join(", ")
+							- if (!r.builtin)
+								.col-auto
+									button.btn.btn-sm(type="button", hx-delete="/roles/#{r.name}", hx-target="#content", hx-confirm=t("Delete this role?"))= t("Delete")
+	.col-lg-4
+		form.card(hx-post="/users", hx-target="#content", autocomplete="off")
+			.card-header
+				h2.card-title= t("New user")
+			.card-body
+				label.form-label(for="userName")= t("User name")
+				input#userName.form-control.mb-3(name="userName", required, maxlength="100", autocomplete="off")
+				label.form-label(for="displayName")= t("Display name")
+				input#displayName.form-control.mb-3(name="displayName", maxlength="100")
+				label.form-label(for="email")= t("Email")
+				input#email.form-control.mb-3(type="email", name="email")
+				label.form-label(for="password")= t("Password")
+				input#password.form-control.mb-3(type="password", name="password", required, minlength="10", autocomplete="new-password")
+				- foreach (r; roles)
+					label.form-check
+						input.form-check-input(type="checkbox", name="roles", value=r.name)
+						span.form-check-label= r.name
+			.card-footer
+				button.btn.btn-primary(type="submit")= t("Save")
+		form.card.mt-3(hx-post="/roles", hx-target="#content")
+			.card-header
+				h2.card-title= t("New role")
+			.card-body
+				label.form-label(for="roleName")= t("Name")
+				input#roleName.form-control.mb-3(name="name", required, maxlength="64")
+				label.form-label(for="roleDescription")= t("Description")
+				input#roleDescription.form-control.mb-3(name="description", maxlength="200")
+				- foreach (p; permissions)
+					label.form-check
+						input.form-check-input(type="checkbox", name="permissions", value=p)
+						span.form-check-label= p
+			.card-footer
+				button.btn.btn-primary(type="submit")= t("Save")

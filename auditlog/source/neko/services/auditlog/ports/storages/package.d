@@ -6,5 +6,5 @@
 module neko.services.auditlog.ports.storages;
 
 public {
-  import neko.services.auditlog.ports.storages.snapshot;
+  import neko.services.auditlog.ports.storages.document_storage;
 }

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Audit Log
+Name[fr]=Journal d'audit
+Name[ja]=監査ログ
+Comment=Record, search and export audit logs
+Comment[fr]=Enregistrer, rechercher et exporter des journaux d'audit
+Comment[ja]=監査ログの記録、検索、エクスポート
+Exec=neko-auditlog-desktop
+Icon=io.github.UIMSolutions.AuditLog
+Categories=Office;
+Terminal=false

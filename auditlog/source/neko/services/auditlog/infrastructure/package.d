@@ -6,9 +6,8 @@
 module neko.services.auditlog.infrastructure;
 
 public {
-  import neko.services.auditlog.infrastructure.clients;
   import neko.services.auditlog.infrastructure.configuration;
-  import neko.services.auditlog.infrastructure.container;
+  import neko.services.auditlog.infrastructure.formats;
   import neko.services.auditlog.infrastructure.logging;
   import neko.services.auditlog.infrastructure.security;
   import neko.services.auditlog.infrastructure.workers;

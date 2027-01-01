@@ -15,9 +15,9 @@ mixin(ShowModule!());
 @safe:
 interface IDataAccessLogRepository : ITenantRepository!(DataAccessLog, DataAccessLogId) {
 
-  bool toId!existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  DataAccessLog toId!findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  void toId!removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  bool existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  DataAccessLog findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  void removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
 
   size_t countByAccessor(TenantId tenantId, UserId accessedBy);
   DataAccessLog[] findByAccessor(TenantId tenantId, UserId accessedBy);

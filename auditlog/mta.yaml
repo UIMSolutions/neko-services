@@ -1,39 +1,30 @@
 _schema-version: "3.3"
 ID: uim-auditlog
-version: 1.0.0
-description: UIM Audit Log — D/vibe.d backend (REST + OData v4), SAP Fiori 3 UI and approuter
+version: 2.0.0
+description: UIM Audit Log - D/vibe.d server (web pages, REST, OData v4) behind the approuter
 
+# Alternative to manifest.yml that also creates the services:
+#   1. push the image (README.md, "SAP BTP, Cloud Foundry") and enter it below
+#   2. mbt build && cf deploy mta_archives/uim-auditlog_2.0.0.mtar
 parameters:
   enable-parallel-deployments: true
 
 modules:
-  # ── D / vibe.d backend ────────────────────────────────────────────────────
   - name: auditlog-srv
-    type: custom
-    path: backend
+    type: application
     build-parameters:
-      builder: custom
-      commands:
-        - dub build --build=release --config=defaultRun
-        - rm -rf dist && mkdir -p dist/config
-        - cp build/uim-auditlog-platform-service dist/
-        - cp config/default.json dist/config/
-      build-result: dist
+      no-source: true
     parameters:
-      buildpack: binary_buildpack
-      command: ./uim-auditlog-platform-service
+      docker:
+        image: registry.example.com/uim-platform/auditlog:2.0.0
       memory: 256M
       disk-quota: 512M
       health-check-type: http
-      health-check-http-endpoint: /api/v1/health
+      health-check-http-endpoint: /health/live
+      readiness-health-check-type: http
+      readiness-health-check-http-endpoint: /health/ready
     properties:
-      AL_HOST: 0.0.0.0
-      AL_LOG_LEVEL: info
-      # Snapshots live on the (ephemeral) container disk — bind a persistent
-      # store before using this for real audit data.
-      AL_STORAGE: file
-      AL_DATA_DIR: data
-      AL_FRONTEND_DIR: ""
+      AL_STORAGE: postgres
       AL_RETENTION_INTERVAL: "1440"
     provides:
       - name: auditlog-srv-api
@@ -41,19 +32,15 @@ modules:
           srv-url: ${default-url}
     requires:
       - name: auditlog-xsuaa
+      - name: auditlog-db
       - name: auditlog-config
 
-  # ── Approuter (serves the Fiori app from resources/) ──────────────────────
   - name: auditlog-approuter
     type: approuter.nodejs
     path: approuter
     build-parameters:
-      builder: custom
-      commands:
-        - rm -rf resources
-        - cp -r ../frontend resources
-        - rm -rf resources/test resources/localService resources/node_modules resources/dist
-        - npm install --omit=dev
+      builder: npm
+      ignore: ["default-env.json", "node_modules/"]
     parameters:
       memory: 256M
       disk-quota: 512M
@@ -78,11 +65,17 @@ resources:
       config:
         xsappname: uim-auditlog-${space}
 
-  # Optional runtime overrides read from VCAP_SERVICES (credentials of the
-  # service named / tagged "auditlog-config"), e.g. {"retentionTenants": "t1,t2"}
+  # Names of offering and plan differ per landscape: cf marketplace
+  - name: auditlog-db
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: postgresql-db
+      service-plan: trial
+
+  # Settings that override the environment; the keys are those of config/default.json
   - name: auditlog-config
     type: org.cloudfoundry.user-provided-service
     parameters:
       service-name: auditlog-config
       config:
-        retentionTenants: default
+        retentionIntervalMinutes: 1440

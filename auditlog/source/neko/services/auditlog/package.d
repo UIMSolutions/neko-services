@@ -14,4 +14,5 @@ public {
   import neko.services.auditlog.persistence;
   import neko.services.auditlog.infrastructure;
   import neko.services.auditlog.presentation;
+  import neko.services.auditlog.bootstrap;
 }

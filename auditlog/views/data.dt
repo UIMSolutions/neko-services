@@ -1,0 +1,71 @@
+- import neko.services.auditlog.domain.enumerations : Permission;
+- auto t = view.t;
+.row.row-cards
+	- if (view.may(Permission.dataExport))
+		.col-lg-6
+			form.card(action="/data/export", method="get", hx-boost="false")
+				.card-header
+					h2.card-title= t("Export")
+				.card-body
+					label.form-label(for="ecollection")= t("Data set")
+					select#ecollection.form-select.mb-3(name="collection")
+						- foreach (c; collections)
+							option(value=c)= t(c)
+					label.form-label(for="eformat")= t("Format")
+					select#eformat.form-select.mb-3(name="format")
+						option(value="json") JSON
+						option(value="yaml") YAML
+						option(value="csv") CSV
+					.row
+						.col
+							label.form-label(for="efrom")= t("From")
+							input#efrom.form-control(type="date", name="from")
+						.col
+							label.form-label(for="eto")= t("To")
+							input#eto.form-control(type="date", name="to")
+				.card-footer
+					button.btn.btn-primary(type="submit")= t("Export")
+	- if (view.may(Permission.dataImport))
+		.col-lg-6
+			form.card(hx-post="/data/import", hx-target="#content", hx-encoding="multipart/form-data")
+				.card-header
+					h2.card-title= t("Import")
+				.card-body
+					label.form-label(for="icollection")= t("Data set")
+					select#icollection.form-select.mb-3(name="collection")
+						- foreach (c; collections)
+							option(value=c)= t(c)
+					label.form-label(for="iformat")= t("Format")
+					select#iformat.form-select.mb-3(name="format")
+						option(value="json") JSON
+						option(value="yaml") YAML
+						option(value="csv") CSV
+					label.form-label(for="ifile")= t("File")
+					input#ifile.form-control.mb-3(type="file", name="file", required)
+					label.form-check
+						input.form-check-input(type="checkbox", name="dryRun", checked)
+						span.form-check-label= t("Check only, change nothing")
+				.card-footer
+					button.btn.btn-primary(type="submit")= t("Import")
+	- if (view.may(Permission.backupCreate))
+		.col-lg-6
+			.card
+				.card-header
+					h2.card-title= t("Backup")
+				.card-body
+					p= t("The backup holds all data of this tenant, including users with their password hashes. Keep it safe.")
+				.card-footer
+					a.btn.btn-primary(href="/data/backup", hx-boost="false")= t("Download backup")
+	- if (view.may(Permission.backupRestore))
+		.col-lg-6
+			form.card(hx-post="/data/restore", hx-target="#content", hx-encoding="multipart/form-data", hx-confirm=t("Replace all data of this tenant with the backup?"))
+				.card-header
+					h2.card-title= t("Restore")
+				.card-body
+					label.form-label(for="rfile")= t("Backup file")
+					input#rfile.form-control.mb-3(type="file", name="file", accept=".json,application/json", required)
+					label.form-check
+						input.form-check-input(type="checkbox", name="acceptOtherTenant")
+						span.form-check-label= t("Accept a backup of another tenant")
+				.card-footer
+					button.btn.btn-danger(type="submit")= t("Restore")

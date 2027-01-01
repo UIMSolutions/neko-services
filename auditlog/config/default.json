@@ -1,15 +1,15 @@
 {
   "serviceName": "AuditLog Service",
-  "host": "0.0.0.0",
+  "host": "127.0.0.1",
   "port": 8085,
   "logLevel": "info",
-  "storage": "file",
+  "storage": "memory",
   "dataDir": "data",
   "defaultTenant": "default",
+  "defaultLanguage": "en",
   "odataPath": "/odata/v4/auditlog",
-  "retentionIntervalMinutes": 0,
-  "retentionTenants": [
-    "default"
-  ],
-  "frontendDir": "../frontend"
+  "authMode": "session",
+  "sessionHours": 12,
+  "maxUploadMb": 64,
+  "retentionIntervalMinutes": 0
 }

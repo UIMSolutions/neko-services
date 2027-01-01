@@ -19,6 +19,7 @@ import neko.services.auditlog.domain;
 import neko.services.auditlog.ports;
 import neko.services.auditlog.application.dtos;
 import neko.services.auditlog.infrastructure.configuration;
+import neko.services.auditlog.presentation.http;
 
 mixin(ShowModule!());
 
@@ -42,7 +43,7 @@ abstract class FilterNode {
 class LiteralNode : FilterNode {
   Json value;
   this(Json value) {
-    this.idText = value;
+    this.value = value;
   }
 
   override Json evaluate(Json row) const {

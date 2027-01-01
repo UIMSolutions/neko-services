@@ -1,0 +1,36 @@
+- import neko.services.auditlog.domain.enumerations : Permission;
+- import std.array : join;
+- auto t = view.t;
+- immutable locked = !view.may(Permission.settingsManage);
+form.card(hx-post="/settings", hx-target="#content")
+	.card-body
+		fieldset(disabled=locked)
+			label.form-label(for="name")= t("Name")
+			input#name.form-control.mb-3(name="name", value=settings.name, maxlength="100")
+			label.form-label(for="minimumSeverity")= t("Minimum severity")
+			select#minimumSeverity.form-select.mb-3(name="minimumSeverity")
+				- foreach (s; severities)
+					option(value=s, selected=s == settings.minimumSeverity)= t(s)
+			label.form-check.form-switch
+				input.form-check-input(type="checkbox", name="enabled", checked=settings.status == "enabled")
+				span.form-check-label= t("Audit logging is on")
+			label.form-check.form-switch
+				input.form-check-input(type="checkbox", name="logDataAccess", checked=settings.logDataAccess)
+				span.form-check-label= t("Record data access")
+			label.form-check.form-switch
+				input.form-check-input(type="checkbox", name="logDataModification", checked=settings.logDataModification)
+				span.form-check-label= t("Record data changes")
+			label.form-check.form-switch
+				input.form-check-input(type="checkbox", name="logSecurityEvents", checked=settings.logSecurityEvents)
+				span.form-check-label= t("Record security events")
+			label.form-check.form-switch
+				input.form-check-input(type="checkbox", name="logConfigurationChanges", checked=settings.logConfigurationChanges)
+				span.form-check-label= t("Record configuration changes")
+			label.form-check.form-switch
+				input.form-check-input(type="checkbox", name="enableDataMasking", checked=settings.enableDataMasking)
+				span.form-check-label= t("Mask sensitive fields")
+			label.form-label(for="maskedFields")= t("Masked fields, separated by commas")
+			input#maskedFields.form-control(name="maskedFields", value=settings.maskedFields.join(", "))
+	- if (!locked)
+		.card-footer
+			button.btn.btn-primary(type="submit")= t("Save")

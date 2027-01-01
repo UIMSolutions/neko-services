@@ -26,25 +26,6 @@ struct AuditConfig {
   AuditSeverity minimumSeverity = AuditSeverity.info;
   int rateLimitPerSecond = 8; // per-tenant rate limit
 
-  void updateFromRequest(UpdateAuditConfigRequest req) {
-    id = req.id;
-    tenantId = req.tenantId;
-    name = req.name.length > 0 ? req.name : name;
-    status = req.status;
-    logDataAccess = req.logDataAccess;
-    logDataModification = req.logDataModification;
-    logSecurityEvents = req.logSecurityEvents;
-    logConfigurationChanges = req.logConfigurationChanges;
-    enableDataMasking = req.enableDataMasking;
-    maskedFields = req.maskedFields;
-    excludedServices = req.excludedServices;
-    minimumSeverity = req.minimumSeverity;
-    rateLimitPerSecond = req.rateLimitPerSecond > 0 ? req.rateLimitPerSecond
-      : rateLimitPerSecond;
-    updatedAt = currentTime();
-
-  }
-
   Json toJson() const {
     return entityToJson()
       .set("name", name)
@@ -75,25 +56,6 @@ struct AuditConfig {
     cfg.rateLimitPerSecond = 8;
     return cfg;
   }
-
-  static createFromJson(Json json) {
-    AuditConfig cfg;
-    cfg.id = toId!AuditConfigId(json.getString("id"));
-    cfg.tenantId = toId!TenantId(json.getString("tenantId"));
-    cfg.name = json.getString("name");
-    cfg.status = json.getString("status").to!ConfigStatus;
-    cfg.logDataAccess = json.toBoolean("logDataAccess");
-    cfg.logDataModification = json.toBoolean("logDataModification");
-    cfg.logSecurityEvents = json.toBoolean("logSecurityEvents");
-    cfg.logConfigurationChanges = json.toBoolean("logConfigurationChanges");
-    cfg.enableDataMasking = json.toBoolean("enableDataMasking");
-    cfg.maskedFields = json.getArray("maskedFields").map!(e => e.to!string).array;
-    cfg.excludedServices = json.getArray("excludedServices").map!(e => e.to!string).array;
-    cfg.minimumSeverity = json.getString("minimumSeverity").to!AuditSeverity;
-    cfg.rateLimitPerSecond = json.getInteger("rateLimitPerSecond");
-    return cfg;
-  }
-
 }
 ///
 unittest {

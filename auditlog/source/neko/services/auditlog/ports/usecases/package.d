@@ -6,11 +6,13 @@
 module neko.services.auditlog.ports.usecases;
 
 public {
+  import neko.services.auditlog.ports.usecases.access;
   import neko.services.auditlog.ports.usecases.browse_audit_records;
   import neko.services.auditlog.ports.usecases.enforce_retention;
   import neko.services.auditlog.ports.usecases.manage_audit_config;
   import neko.services.auditlog.ports.usecases.manage_exports;
   import neko.services.auditlog.ports.usecases.manage_retention;
+  import neko.services.auditlog.ports.usecases.operations;
   import neko.services.auditlog.ports.usecases.retrieve_audit_logs;
   import neko.services.auditlog.ports.usecases.write_audit_log;
   import neko.services.auditlog.ports.usecases.write_config_change;

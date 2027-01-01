@@ -1,0 +1,31 @@
+- auto t = view.t;
+.row.row-cards
+	.col-lg-8
+		.card
+			.list-group.list-group-flush
+				- foreach (x; tenants)
+					.list-group-item
+						.row.align-items-center
+							.col.text-break
+								strong= x.name
+								- if (!x.active)
+									span.badge.bg-red-lt.ms-2= t("Inactive")
+								.text-secondary= x.id
+							- if (x.id != view.caller.tenantId.value)
+								.col-auto
+									button.btn.btn-sm(type="button", hx-post="/tenants/#{x.id}/active", hx-vals='{"active":"#{x.active ? "false" : "true"}"}', hx-target="#content")= x.active ? t("Deactivate") : t("Activate")
+	.col-lg-4
+		form.card(hx-post="/tenants", hx-target="#content", autocomplete="off")
+			.card-header
+				h2.card-title= t("New tenant")
+			.card-body
+				label.form-label(for="id")= t("Key (letters, digits, - and _)")
+				input#id.form-control.mb-3(name="id", required, maxlength="64")
+				label.form-label(for="name")= t("Name")
+				input#name.form-control.mb-3(name="name", maxlength="100")
+				label.form-label(for="adminUser")= t("First administrator")
+				input#adminUser.form-control.mb-3(name="adminUser", value="admin", required)
+				label.form-label(for="adminPassword")= t("Password")
+				input#adminPassword.form-control(type="password", name="adminPassword", required, minlength="10", autocomplete="new-password")
+			.card-footer
+				button.btn.btn-primary(type="submit")= t("Save")

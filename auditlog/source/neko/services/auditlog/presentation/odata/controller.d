@@ -28,6 +28,7 @@ import neko.services.auditlog.domain;
 import neko.services.auditlog.ports;
 import neko.services.auditlog.application.dtos;
 import neko.services.auditlog.infrastructure.configuration;
+import neko.services.auditlog.presentation.http;
 import neko.services.auditlog.presentation.odata.model;
 import neko.services.auditlog.presentation.odata.metadata;
 import neko.services.auditlog.presentation.odata.query;
@@ -94,7 +95,7 @@ ODataResource parseResourcePath(string path) {
 class AuditLogODataController {
   protected ODataServiceModel model;
   protected string basePath;
-  protected string defaultTenant;
+  protected AuditLogPorts ports;
   protected string metadataXml;
 
   protected IWriteAuditLogUseCase writeAuditLog;
@@ -109,11 +110,18 @@ class AuditLogODataController {
   protected IManageExportsUseCase manageExports;
   protected IAuditStatisticsService statistics;
 
-  this(AuditLogPorts c, string basePath, string defaultTenant) {
+  this(AuditLogPorts ports, string basePath) {
+    this.ports = ports;
     this.model = auditLogODataModel();
     this.basePath = basePath.stripRight("/");
-    this.defaultTenant = defaultTenant;
     this.metadataXml = buildMetadataXml(model);
+  }
+
+  /// Serves one request with the caller's own ports.
+  private this(AuditLogODataController shared_, AuditLogPorts c) {
+    model = shared_.model;
+    basePath = shared_.basePath;
+    metadataXml = shared_.metadataXml;
 
     writeAuditLog = c.writeAuditLog;
     retrieveAuditLogs = c.retrieveAuditLogs;
@@ -132,7 +140,9 @@ class AuditLogODataController {
     router.get(basePath, &handleServiceDocument);
     router.get(basePath ~ "/", &handleServiceDocument);
     router.get(basePath ~ "/$metadata", &handleMetadata);
-    router.any(basePath ~ "/*", &handle);
+    router.any(basePath ~ "/*", (HTTPServerRequest req, HTTPServerResponse res) @safe {
+      new AuditLogODataController(this, ports.forCaller(currentCaller)).handle(req, res);
+    });
   }
 
   // ── Endpoints ───────────────────────────────────────────────────────────
@@ -155,8 +165,9 @@ class AuditLogODataController {
       if (resource.name.length == 0)
         return handleServiceDocument(req, res);
 
-      auto identity = resolveIdentity(req.headers.get("Authorization", ""),
-        req.headers.get("X-Tenant-Id", ""), req.headers.get("X-User-Id", ""), defaultTenant);
+      auto identity = currentCaller;
+      if (!identity.isAuthenticated)
+        throw new AuthenticationRequiredException();
 
       // unbound action
       if (resource.name == "EnforceRetention") {
@@ -208,15 +219,16 @@ class AuditLogODataController {
     } catch (ODataQueryException e) {
       writeError(res, 400, "InvalidQuery", e.msg);
     } catch (Exception e) {
-      logError("auditlog odata: %s", e.msg);
-      writeError(res, 500, "InternalError", e.msg);
+      auto status = statusOf(e);
+      writeError(res, status, status == 401 ? "Unauthorized" : status == 403 ? "Forbidden"
+          : status < 500 ? "BadRequest" : "InternalError", messageOf(e));
     }
   }
 
   // ── Reading ─────────────────────────────────────────────────────────────
 
   protected void readCollection(HTTPServerRequest req, HTTPServerResponse res,
-      const ODataEntitySetDef set, RequestIdentity identity, bool countOnly) {
+      const ODataEntitySetDef set, Caller identity, bool countOnly) {
     auto names = set.properties.map!(p => p.name).array;
     auto query = parseQuery((name) => req.query.get(name, ""), names, set.key);
 
@@ -304,7 +316,7 @@ class AuditLogODataController {
     return e;
   }
 
-  protected Json singletonOf(const ODataEntitySetDef set, RequestIdentity identity) {
+  protected Json singletonOf(const ODataEntitySetDef set, Caller identity) {
     if (set.name == "Statistics")
       return toOData(statistics.statistics(identity.tenantId));
     throw new ODataError(404, "NotFound", "Unknown singleton " ~ set.name);
@@ -312,7 +324,7 @@ class AuditLogODataController {
 
   // ── Writing ─────────────────────────────────────────────────────────────
 
-  protected Json createEntity(const ODataEntitySetDef set, RequestIdentity identity, Json body) {
+  protected Json createEntity(const ODataEntitySetDef set, Caller identity, Json body) {
     auto tenant = identity.tenantId;
     UsecaseResult result;
 
@@ -362,7 +374,7 @@ class AuditLogODataController {
     }
   }
 
-  protected Json updateEntity(const ODataEntitySetDef set, RequestIdentity identity, string key, Json body) {
+  protected Json updateEntity(const ODataEntitySetDef set, Caller identity, string key, Json body) {
     auto tenant = identity.tenantId;
     switch (set.name) {
     case "RetentionPolicies":
@@ -387,7 +399,7 @@ class AuditLogODataController {
     }
   }
 
-  protected void deleteEntity(const ODataEntitySetDef set, RequestIdentity identity, string key) {
+  protected void deleteEntity(const ODataEntitySetDef set, Caller identity, string key) {
     auto tenant = identity.tenantId;
     switch (set.name) {
     case "RetentionPolicies":
@@ -404,7 +416,7 @@ class AuditLogODataController {
     }
   }
 
-  protected void invokeEnforceRetention(HTTPServerResponse res, RequestIdentity identity) {
+  protected void invokeEnforceRetention(HTTPServerResponse res, Caller identity) {
     auto result = check(enforceRetention.enforce(identity.tenantId));
     auto payload = Json.emptyObject;
     payload["@odata.context"] = "$metadata#" ~ model.qualified("RetentionResult");

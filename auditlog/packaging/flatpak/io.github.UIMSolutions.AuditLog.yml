@@ -1,0 +1,71 @@
+# Built by scripts/install-flatpak.sh, see README.md
+id: io.github.UIMSolutions.AuditLog
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.ldc
+  - org.freedesktop.Sdk.Extension.llvm22
+command: neko-auditlog-desktop
+finish-args:
+  # No network: server and window talk inside the sandbox
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Without network the portal refuses to look for a proxy, and the window stays empty
+  - --env=GIO_USE_PROXY_RESOLVER=dummy
+  # Exports and backups are saved here
+  - --filesystem=xdg-download
+modules:
+  - name: auditlog
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/ldc/bin
+      # The LLVM of the SDK does not have all targets that LDC refers to
+      prepend-ld-library-path: /usr/lib/sdk/llvm22/lib
+      env:
+        HOME: /run/build/auditlog
+    build-commands:
+      - for package in dub/*/*; do dub add-local "$package" "$(basename "$package")"; done
+      - mkdir -p source && cd auditlog && dub build --config=desktop --compiler=ldc2 --build=release --skip-registry=all
+      - install -D auditlog/build/neko-auditlog-desktop /app/bin/neko-auditlog-desktop
+      - mkdir -p /app/share/neko-auditlog && cp -r auditlog/public /app/share/neko-auditlog/
+      - install -Dm644 -t /app/share/applications io.github.UIMSolutions.AuditLog.desktop
+      - install -Dm644 -t /app/share/metainfo io.github.UIMSolutions.AuditLog.metainfo.xml
+      - install -Dm644 -t /app/share/icons/hicolor/scalable/apps io.github.UIMSolutions.AuditLog.svg
+    sources:
+      # Same layout as the repository: auditlog/ next to service/
+      - type: file
+        path: ../../../dub.sdl
+      - type: file
+        path: ../../../service/dub.sdl
+        dest: service
+      - type: dir
+        path: ../../../service/source
+        dest: service/source
+      - type: dir
+        path: ../../source
+        dest: auditlog/source
+      - type: dir
+        path: ../../views
+        dest: auditlog/views
+      - type: dir
+        path: ../../public
+        dest: auditlog/public
+      - type: dir
+        path: ../../resources
+        dest: auditlog/resources
+      - type: file
+        path: ../../dub.sdl
+        dest: auditlog
+      - type: file
+        path: ../../dub.selections.json
+        dest: auditlog
+      - type: file
+        path: io.github.UIMSolutions.AuditLog.desktop
+      - type: file
+        path: io.github.UIMSolutions.AuditLog.metainfo.xml
+      - type: file
+        path: io.github.UIMSolutions.AuditLog.svg
+      - dub-sources.json

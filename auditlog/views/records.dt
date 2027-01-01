@@ -1,0 +1,30 @@
+- auto t = view.t;
+.card
+	- if (table.filterable)
+		.card-header
+			form.row.g-2.align-items-end(action=table.path, method="get")
+				.col-auto
+					label.form-label(for="category")= t("Category")
+					select#category.form-select(name="category")
+						option(value="")= t("All")
+						- foreach (c; categories)
+							option(value=c, selected=c == table.category)= t(c)
+				.col-auto
+					label.form-label(for="from")= t("From")
+					input#from.form-control(type="date", name="from", value=table.from)
+				.col-auto
+					label.form-label(for="to")= t("To")
+					input#to.form-control(type="date", name="to", value=table.to)
+				.col-auto
+					button.btn.btn-primary(type="submit")= t("Filter")
+	- if (!table.rows.length)
+		.card-body.text-secondary= t("No records.")
+	- else
+		include table
+	.card-footer.d-flex.align-items-center.gap-2
+		span.text-secondary= t("%s records in total", table.total)
+		span.ms-auto
+			- if (table.page > 0)
+				a.btn.btn-sm(href=table.pageLink(table.page - 1))= t("Newer")
+			- if (table.hasNext)
+				a.btn.btn-sm(href=table.pageLink(table.page + 1))= t("Older")

@@ -15,12 +15,20 @@ mixin(ShowModule!());
 
 string fieldString(Json record, string key, string defaultValue = "") {
   auto v = key in record;
-  if (v is null || v.type != Json.Type.string)
+  if (v is null)
     return defaultValue;
-  return v.get!string;
+  if (v.type == Json.Type.string)
+    return v.get!string;
+  // YAML turns an unquoted 4711 into a number
+  if (v.type == Json.Type.int_ || v.type == Json.Type.bool_ || v.type == Json.Type.float_)
+    return v.toString;
+  return defaultValue;
 }
 
+/// Number, number as text (CSV), or an ISO 8601 time as stdTime.
 long fieldLong(Json record, string key, long defaultValue = 0) {
+  import std.conv : ConvException;
+
   auto v = key in record;
   if (v is null)
     return defaultValue;
@@ -28,24 +36,79 @@ long fieldLong(Json record, string key, long defaultValue = 0) {
     return v.get!long;
   if (v.type == Json.Type.float_)
     return cast(long) v.get!double;
+  if (v.type == Json.Type.string && v.get!string.length) {
+    auto text = v.get!string;
+    try
+      return text.to!long;
+    catch (ConvException)
+      return textToTime(text, defaultValue);
+  }
   return defaultValue;
 }
 
+/// stdTime of an ISO 8601 time or date, read as UTC if it names no zone.
+long textToTime(string text, long defaultValue = 0) {
+  import std.datetime.date : Date, DateTime;
+  import std.datetime.timezone : UTC;
+
+  text = text.strip;
+  try {
+    if (text.length == 10)
+      return SysTime(DateTime(Date.fromISOExtString(text)), UTC()).stdTime;
+    return SysTime.fromISOExtString(text, UTC()).stdTime;
+  } catch (Exception)
+    return defaultValue;
+}
+
+/// ISO 8601 in UTC; "" for an unset time.
+string timeToText(long stdTime) {
+  import std.datetime.timezone : UTC;
+
+  return stdTime <= 0 ? "" : SysTime(stdTime, UTC()).toISOExtString;
+}
+
+string timeToText(const SysTime time) {
+  return timeToText(time.stdTime);
+}
+
+/// Reads ISO 8601 text, and the stdTime numbers of earlier versions.
+SysTime fieldTime(Json record, string key) {
+  import std.datetime.timezone : UTC;
+
+  return SysTime(fieldLong(record, key), UTC());
+}
+
 int fieldInt(Json record, string key, int defaultValue = 0) {
-  return cast(int) fieldLong(record, key, defaultValue);
+  auto v = fieldLong(record, key, defaultValue);
+  return v > int.max || v < int.min ? defaultValue : cast(int) v;
 }
 
 bool fieldBool(Json record, string key, bool defaultValue = false) {
   auto v = key in record;
-  if (v is null || v.type != Json.Type.bool_)
+  if (v is null)
     return defaultValue;
-  return v.get!bool;
+  if (v.type == Json.Type.string) // CSV
+    return v.get!string == "true" || (v.get!string.length == 0 && defaultValue);
+  return v.type == Json.Type.bool_ ? v.get!bool : defaultValue;
+}
+
+/// Lists are JSON text inside a CSV cell.
+private Json listOf(Json record, string key) {
+  auto v = key in record;
+  if (v is null)
+    return Json.emptyArray;
+  if (v.type == Json.Type.array)
+    return *v;
+  if (v.type == Json.Type.string && v.get!string.startsWith("["))
+    try
+      return parseJsonString(v.get!string);
+    catch (Exception)
+      throw new AuditValidationException("'" ~ key ~ "' is not a valid list");
+  return Json.emptyArray;
 }
 
 string[] fieldStrings(Json record, string key) {
-  auto v = key in record;
-  if (v is null || v.type != Json.Type.array)
-    return null;
+  auto v = listOf(record, key);
   string[] result;
   foreach (item; v.get!(Json[]))
     if (item.type == Json.Type.string)
@@ -75,9 +138,9 @@ Json baseRecord(T)(const ref T entity) {
   r["id"] = entity.id.idText;
   r["tenantId"] = entity.tenantId.idText;
   r["createdBy"] = entity.createdBy.idText;
-  r["createdAt"] = entity.createdAt;
+  r["createdAt"] = timeToText(entity.createdAt);
   r["updatedBy"] = entity.updatedBy.idText;
-  r["updatedAt"] = entity.updatedAt;
+  r["updatedAt"] = timeToText(entity.updatedAt);
   return r;
 }
 
@@ -87,9 +150,9 @@ void readBase(T)(ref T entity, Json r) {
   entity.id = toId!TId(fieldString(r, "id"));
   entity.tenantId = toId!TenantId(fieldString(r, "tenantId"));
   entity.createdBy = toId!UserId(fieldString(r, "createdBy"));
-  entity.createdAt = fieldLong(r, "createdAt");
+  entity.createdAt = fieldTime(r, "createdAt");
   entity.updatedBy = toId!UserId(fieldString(r, "updatedBy"));
-  entity.updatedAt = fieldLong(r, "updatedAt");
+  entity.updatedAt = fieldTime(r, "updatedAt");
 }
 
 Json attributesToJson(const AuditAttribute[] attributes) {
@@ -105,9 +168,7 @@ Json attributesToJson(const AuditAttribute[] attributes) {
 }
 
 AuditAttribute[] attributesFromJson(Json record, string key) {
-  auto v = key in record;
-  if (v is null || v.type != Json.Type.array)
-    return null;
+  auto v = listOf(record, key);
   AuditAttribute[] result;
   foreach (item; v.get!(Json[]))
     if (item.type == Json.Type.object)

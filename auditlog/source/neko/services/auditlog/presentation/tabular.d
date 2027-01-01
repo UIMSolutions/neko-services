@@ -158,7 +158,7 @@ Table exportTable(const ExportJob[] jobs) {
   t.headers = ["Created", "Format", "Status", "Records", "Categories", "Requested By", "ID"];
   foreach (j; jobs)
     t.rows ~= [
-      formatCliTime(j.createdAt), j.format_.to!string, j.status.to!string,
+      formatCliTime(j.createdAt.stdTime), j.format_.to!string, j.status.to!string,
       j.totalRecords.to!string, categoryNames(j.categories), j.requestedBy.idText, j.id.idText
     ];
   return t;

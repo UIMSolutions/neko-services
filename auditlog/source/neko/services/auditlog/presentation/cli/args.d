@@ -12,13 +12,15 @@ import neko.services.auditlog.domain;
 import neko.services.auditlog.ports;
 import neko.services.auditlog.application.dtos;
 import neko.services.auditlog.infrastructure.configuration;
+import neko.services.auditlog.presentation.cli;
+import neko.services.auditlog.presentation.rest;
 
 mixin(ShowModule!());
 
 @safe:
 
 /// Options that never take a value (so "--json list" keeps "list" positional).
-enum string[] cliFlags = ["json", "help", "default", "yes", "csv"];
+enum string[] cliFlags = ["json", "help", "default", "yes", "dry-run", "accept-other-tenant", "password-stdin"];
 
 struct CliArgs {
   string[] positional;

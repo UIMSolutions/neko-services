@@ -1,39 +1,33 @@
 {
-  "welcomeFile": "/index.html",
+  "welcomeFile": "/",
   "authenticationMethod": "route",
-  "logout": {
-    "logoutEndpoint": "/do/logout",
-    "logoutPage": "/index.html"
-  },
+  "logout": { "logoutEndpoint": "/do/logout" },
   "routes": [
     {
-      "source": "^/odata/v4/auditlog/(.*)$",
-      "target": "/odata/v4/auditlog/$1",
+      "source": "^/odata/v4/auditlog(.*)$",
+      "target": "/odata/v4/auditlog$1",
       "destination": "auditlog-srv",
       "authenticationType": "xsuaa",
-      "csrfProtection": true,
-      "scope": {
-        "GET": ["$XSAPPNAME.AuditViewer", "$XSAPPNAME.AuditAdmin"],
-        "default": "$XSAPPNAME.AuditAdmin"
-      }
+      "csrfProtection": true
     },
     {
       "source": "^/api/v1/(.*)$",
       "target": "/api/v1/$1",
       "destination": "auditlog-srv",
       "authenticationType": "xsuaa",
-      "csrfProtection": true,
-      "scope": {
-        "GET": ["$XSAPPNAME.AuditViewer", "$XSAPPNAME.AuditAdmin"],
-        "default": "$XSAPPNAME.AuditAdmin"
-      }
+      "csrfProtection": true
+    },
+    {
+      "source": "^/health$",
+      "destination": "auditlog-srv",
+      "authenticationType": "none"
     },
     {
       "source": "^/(.*)$",
-      "target": "$1",
-      "localDir": "resources",
+      "target": "/$1",
+      "destination": "auditlog-srv",
       "authenticationType": "xsuaa",
-      "scope": ["$XSAPPNAME.AuditViewer", "$XSAPPNAME.AuditAdmin"]
+      "csrfProtection": false
     }
   ]
 }

@@ -1,0 +1,104 @@
+- import neko.services.auditlog.presentation.i18n : supportedLanguages;
+- import neko.services.auditlog.infrastructure.configuration : auditLogVersion;
+- auto t = view.t;
+doctype html
+html(lang=t.language)
+	head
+		meta(charset="utf-8")
+		meta(name="viewport", content="width=device-width, initial-scale=1")
+		meta(name="htmx-config", content='{"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":".*","swap":true}]}')
+		title #{t(view.title)} - #{t("Audit log")}
+		link(rel="icon", type="image/svg+xml", href="/favicon.svg")
+		link(rel="stylesheet", href="/vendor/tabler/tabler.min.css")
+		link(rel="stylesheet", href="/app.css")
+		script(src="/app.js")
+		script(src="/vendor/tabler/tabler.min.js", defer)
+		script(src="/vendor/htmx/htmx.min.js", defer)
+	body(hx-boost="true")
+		.app
+			nav#navigation.app-nav(aria-label=t("Main navigation"), data-bs-theme="dark")
+				a.app-brand(href="/")
+					svg.icon(aria-hidden="true")
+						use(href="/icons.svg#shield-lock")
+					span.nav-text= t("Audit log")
+				ul.nav.nav-pills.flex-column
+					- foreach (item; view.navigation)
+						li.nav-item
+							a.nav-link(href=item.path, class=item.path == view.active ? "active" : "", aria-current=item.path == view.active ? "page" : null, title=t(item.label))
+								svg.icon(aria-hidden="true")
+									use(href="/icons.svg##{item.icon}")
+								span.nav-text= t(item.label)
+			.app-main
+				header.app-header
+					button.btn.btn-icon.btn-ghost-secondary(type="button", data-toggle="nav", aria-controls="navigation", aria-label=t("Show or hide the navigation"))
+						svg.icon(aria-hidden="true")
+							use(href="/icons.svg#menu-2")
+					h1.page-title= t(view.title)
+					.app-actions
+						.dropdown
+							button.btn.btn-icon.btn-ghost-secondary(type="button", data-bs-toggle="dropdown", aria-expanded="false", aria-label=t("Help"))
+								svg.icon(aria-hidden="true")
+									use(href="/icons.svg#help")
+							.dropdown-menu.dropdown-menu-end
+								button.dropdown-item(type="button", data-bs-toggle="modal", data-bs-target="#about")= t("About this application")
+								a.dropdown-item(href="/health", hx-boost="false", target="_blank", rel="noopener")= t("Service health")
+						.dropdown
+							button.btn.btn-ghost-secondary(type="button", data-bs-toggle="dropdown", aria-expanded="false", aria-label=t("User menu"))
+								span.avatar.avatar-sm= view.initials
+								span.app-user
+									span= view.caller.displayName
+									small.text-secondary= view.caller.tenantId.value
+							.dropdown-menu.dropdown-menu-end
+								.dropdown-header #{t("User")}: #{view.caller.userName}
+								.dropdown-header #{t("Tenant")}: #{view.caller.tenantId.value}
+								- if (view.canLogout)
+									a.dropdown-item(href="/profile")= t("Profile and password")
+								.dropdown-divider
+								.dropdown-header= t("Language")
+								- foreach (l; supportedLanguages)
+									button.dropdown-item(type="button", lang=l.code, class=l.code == t.language ? "active" : "", hx-post="/language", hx-vals='{"language":"#{l.code}"}', hx-swap="none")= l.name
+								- if (view.canLogout)
+									.dropdown-divider
+									button.dropdown-item(type="button", hx-post="/logout", hx-swap="none")= t("Sign out")
+						button.btn.btn-icon.btn-ghost-secondary(type="button", data-toggle="panel", aria-controls="panel", aria-label=t("Show or hide the details"))
+							svg.icon(aria-hidden="true")
+								use(href="/icons.svg#layout-sidebar-right")
+				main.app-content
+					#messages(aria-live="polite")
+						- immutable oob = false;
+						include messages
+					#content!= content
+			aside#panel.app-panel(aria-label=t("Details"))
+				.app-panel-header
+					h2.h3.m-0= t("Details")
+					button.btn-close(type="button", data-toggle="panel", aria-label=t("Close"))
+				#inspector
+					p.text-secondary= t("Choose a record to see its details here.")
+				hr
+				h2.h3= t("Quick settings")
+				label.form-check.form-switch
+					input.form-check-input(type="checkbox", data-setting="dark")
+					span.form-check-label= t("Dark mode")
+				label.form-check.form-switch
+					input.form-check-input(type="checkbox", data-setting="compact")
+					span.form-check-label= t("Compact tables")
+		#about.modal(tabindex="-1", aria-labelledby="about-title", aria-hidden="true")
+			.modal-dialog
+				.modal-content
+					.modal-header
+						h2#about-title.modal-title= t("About this application")
+						button.btn-close(type="button", data-bs-dismiss="modal", aria-label=t("Close"))
+					.modal-body
+						dl.row.mb-0
+							dt.col-5= t("Version")
+							dd.col-7= auditLogVersion
+							dt.col-5= t("Mode")
+							dd.col-7= view.mode
+							dt.col-5= t("Architecture")
+							dd.col-7= t("Hexagonal (ports and adapters)")
+							dt.col-5= t("Storage")
+							dd.col-7= view.storage
+							dt.col-5 REST
+							dd.col-7 /api/v1
+							dt.col-5 OData v4
+							dd.col-7= view.odataPath

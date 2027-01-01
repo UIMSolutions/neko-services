@@ -62,7 +62,20 @@ class ManageAuditConfigUseCase : IManageAuditConfigUseCase {
     if (cfg.isNull)
       return UsecaseResult(false, "", "Audit config not found");
 
-    cfg.updateFromRequest(req);
+    if (req.name.length > 0)
+      cfg.name = req.name;
+    cfg.status = req.status;
+    cfg.logDataAccess = req.logDataAccess;
+    cfg.logDataModification = req.logDataModification;
+    cfg.logSecurityEvents = req.logSecurityEvents;
+    cfg.logConfigurationChanges = req.logConfigurationChanges;
+    cfg.enableDataMasking = req.enableDataMasking;
+    cfg.maskedFields = req.maskedFields;
+    cfg.excludedServices = req.excludedServices;
+    cfg.minimumSeverity = req.minimumSeverity;
+    if (req.rateLimitPerSecond > 0)
+      cfg.rateLimitPerSecond = req.rateLimitPerSecond;
+    cfg.updatedAt = currentTime();
     configs.update(cfg);
     return UsecaseResult(true, cfg.id.idText, "");
   }

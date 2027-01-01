@@ -121,6 +121,11 @@ class AuditLogRepository : TenantRepository!(AuditLogEntry, AuditLogId), IAuditL
 
   AuditLogEntry[] search(TenantId tenantId, AuditCategory[] categories,
     long timeFrom, long timeTo, int limit, int offset) {
+    if (limit <= 0 || offset < 0)
+      return null;
+    if (auto indexed = cast(ITimeQueryStore!AuditLogEntry) _store)
+      return indexed.query(tenantId, DocumentQuery(timeFrom, timeTo,
+          categories.map!(c => c.to!string).array, offset, limit));
     auto filtered = findByTenant(tenantId)
       .filter!((e) {
         if (timeFrom > 0 && e.timestamp < timeFrom)
@@ -147,13 +152,17 @@ class AuditLogRepository : TenantRepository!(AuditLogEntry, AuditLogId), IAuditL
     // Apply pagination
     if (offset >= filtered.length)
       return null;
-    auto end = offset + limit;
+    auto end = cast(long) offset + limit;
     if (end > filtered.length)
-      end = cast(int)filtered.length;
-    return filtered[offset .. end];
+      end = filtered.length;
+    return filtered[offset .. cast(size_t) end];
   }
 
   void removeOlderThan(TenantId tenantId, long beforeTimestamp) {
+    if (auto indexed = cast(ITimeQueryStore!AuditLogEntry) _store) {
+      indexed.removeOlderThan(tenantId, beforeTimestamp);
+      return;
+    }
     findByTenant(tenantId).filter!(e => e.timestamp < beforeTimestamp)
       .each!(e => remove(e));
   }

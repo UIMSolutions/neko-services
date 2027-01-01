@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-auditlog-config
+  labels:
+    app: cloud-auditlog
+    part-of: uim-platform
+data:
+  AL_HOST: "0.0.0.0"
+  AL_PORT: "8085"
+  AL_STORAGE: "sqlite" # sqlite | file | postgres | mongodb | memory
+  AL_DATA_DIR: "/data"
+  # Cookies only over HTTPS: end TLS at the ingress. Set "false" to try it with kubectl port-forward.
+  AL_SECURE_COOKIES: "true"
+  AL_RETENTION_INTERVAL: "1440" # minutes, 0 = off
+  # After SIGTERM: report "not ready" for 5 s while the endpoints are updated, then finish
+  # running requests (at most 20 s). Together less than terminationGracePeriodSeconds.
+  AL_SHUTDOWN_DELAY: "5"

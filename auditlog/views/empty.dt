@@ -1,0 +1,2 @@
+.card
+	.card-body.text-secondary= view.t("Your roles do not allow you to read audit data.")

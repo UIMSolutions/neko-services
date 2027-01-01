@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.UIMSolutions.AuditLog</id>
+  <name>Audit Log</name>
+  <summary>Record, search and export audit logs</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="io.github.uimsolutions"><name>UIMSolutions</name></developer>
+  <url type="homepage">https://github.com/UIMSolutions/uim-platform</url>
+  <description>
+    <p>Keeps audit logs, security events, data accesses and configuration changes on your computer. Retention rules remove old records, and data can be exported, imported and backed up.</p>
+  </description>
+  <launchable type="desktop-id">io.github.UIMSolutions.AuditLog.desktop</launchable>
+  <releases><release version="2.0.0" date="2027-01-01"/></releases>
+  <content_rating type="oars-1.1"/>
+</component>

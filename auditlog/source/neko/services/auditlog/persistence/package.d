@@ -7,7 +7,6 @@ module neko.services.auditlog.persistence;
 
 public {
   import neko.services.auditlog.persistence.mappers;
-  import neko.services.auditlog.persistence.records;
   import neko.services.auditlog.persistence.repositories;
   import neko.services.auditlog.persistence.storages;
 }

@@ -1,319 +1,133 @@
-# UML — Audit Log Service
+# UML diagrams
 
+The views of the whole system are in [naf.md](naf.md).
 
-## Documentation update
+## Components
 
-This document is maintained alongside the implementation, deployment manifests, and tests for the same package so the service documentation stays aligned with the codebase.
-
-## Class Diagram — Domain Entities
-
-```mermaid
-classDiagram
-    class AuditLogEntry {
-        +AuditLogEntryId id
-        +TenantId tenantId
-        +string category
-        +string severity
-        +string actionType
-        +string objectType
-        +string objectId
-        +string userId
-        +string correlationId
-        +string message
-        +long timestamp
-        +Json toJson()
-    }
-    class SecurityEvent {
-        +SecurityEventId id
-        +TenantId tenantId
-        +AuditLogEntryId auditEntryId
-        +string eventType
-        +string userId
-        +string ipAddress
-        +string userAgent
-        +string authMethod
-        +string idpName
-        +string riskLevel
-        +long timestamp
-        +Json toJson()
-    }
-    class DataAccessLog {
-        +DataAccessLogId id
-        +TenantId tenantId
-        +AuditLogEntryId auditEntryId
-        +string dataSubjectId
-        +string dataSubjectType
-        +string accessedFields
-        +string accessPurpose
-        +string accessChannel
-        +string userId
-        +long timestamp
-        +Json toJson()
-    }
-    class ConfigChangeLog {
-        +ConfigChangeLogId id
-        +TenantId tenantId
-        +AuditLogEntryId auditEntryId
-        +string configKey
-        +string oldValue
-        +string newValue
-        +string changeJustification
-        +string userId
-        +long timestamp
-        +Json toJson()
-    }
-    class RetentionPolicy {
-        +RetentionPolicyId id
-        +TenantId tenantId
-        +string name
-        +int retentionDays
-        +string category
-        +string status
-        +bool isDefault
-        +Json toJson()
-    }
-    class AuditConfig {
-        +AuditConfigId id
-        +TenantId tenantId
-        +bool dataAccessEnabled
-        +bool dataModificationEnabled
-        +bool securityEventsEnabled
-        +bool configChangesEnabled
-        +string minimumSeverity
-        +int rateLimit
-        +Json toJson()
-    }
-    class ExportJob {
-        +ExportJobId id
-        +TenantId tenantId
-        +string exportFormat
-        +string category
-        +long fromTimestamp
-        +long toTimestamp
-        +string status
-        +string downloadUrl
-        +Json toJson()
-    }
-
-    AuditLogEntry "1" --> "0..1" SecurityEvent : generates
-    AuditLogEntry "1" --> "0..1" DataAccessLog : generates
-    AuditLogEntry "1" --> "0..1" ConfigChangeLog : generates
-    RetentionPolicy "1" ..> "0..*" AuditLogEntry : governs
-    AuditConfig "1" ..> "0..*" AuditLogEntry : configures
-    ExportJob ..> AuditLogEntry : exports
-```
-
----
-
-## Deployment / Component Diagram
-
-```mermaid
-flowchart LR
-    subgraph BTP["SAP BTP · Cloud Foundry (mta.yaml)"]
-        AR["approuter<br/>@sap/approuter + Fiori app (resources/)"]
-        XS[(XSUAA<br/>auditlog-xsuaa)]
-        UPS[(auditlog-config<br/>user-provided)]
-        SRV["auditlog-srv<br/>D / vibe.d binary"]
-    end
-    Browser["Browser<br/>SAP Fiori 3 / UI5"] -->|HTTPS| AR
-    AR -->|login / token| XS
-    AR -->|"destination auditlog-srv<br/>/odata/v4/auditlog, /api/v1"| SRV
-    SRV -.->|VCAP_SERVICES| UPS
-    Admin["Administrator"] --> CLI["uim-auditlog-cli"]
-    Admin --> GUI["uim-auditlog-gui (GtkD)"]
-    CLI & GUI & SRV --- DATA[("JSON snapshots<br/>dataDir")]
-```
-
-## Component Diagram — Hexagonal Architecture
+An arrow means "uses". Only `bootstrap` knows concrete classes.
 
 ```mermaid
 flowchart TB
-    subgraph Presentation["presentation (driving adapters)"]
-        REST["http/controllers<br/>REST /api/v1"]
-        OD["odata<br/>AuditLogODataController · EDM model ·<br/>\$metadata · query engine · serializers"]
-        CLIA["cli<br/>CliArgs · AuditLogCli"]
-        GUIA["gui<br/>AuditLogWindow · TablePage"]
-        WEB["web<br/>FrontendController"]
-        TAB["tabular<br/>Table projections"]
+    subgraph presentation["presentation (driving adapters)"]
+        web["web: Diet pages, htmx"]
+        rest["rest: AuditLogApi"]
+        odata["odata: AuditLogODataController"]
+        health["http: server, sessions, health"]
+        webview["webview: desktop window"]
+        cli["cli: AuditLogCli"]
+        client["rest: AuditLogClient"]
     end
-    subgraph Ports["ports"]
-        DP["driving.d — AuditLogPorts<br/>I*UseCase · IAuditStatisticsService"]
-        RP["repositories — I*Repository"]
-        SP["storages — ISnapshotStorage"]
-        MP["messaging — IAuditEventPublisher"]
+    subgraph application
+        guard["services: access guard"]
+        usecases["use cases: write, retrieve, manage, access, operations"]
     end
-    subgraph Application["application"]
-        UCW["usecases/write<br/>AuditLog · SecurityEvent · DataAccess · ConfigChange"]
-        UCR["usecases/retrieve<br/>AuditLogs · Records"]
-        UCM["usecases/manage<br/>Retention · AuditConfig · Exports · EnforceRetention"]
-        AS["services<br/>AuditStatisticsService"]
+    subgraph ports
+        driving["AuditLogPorts, I…UseCase"]
+        driven["I…Repository, IDocumentStorage, IPasswordHasher, IRecordFormat, IAuditEventPublisher"]
     end
-    subgraph Domain["domain"]
-        ENT["entities · types · enumerations"]
-        DS["services<br/>AuditPolicy · AuditFilterService · RetentionEnforcer"]
-    end
-    subgraph Persistence["persistence (driven adapters)"]
-        REPO["repositories ×7"]
-        STO["storages<br/>memory · JsonFileSnapshotStorage · SnapshotTenantStore"]
-        MAP["mappers · records"]
-    end
-    subgraph Infrastructure["infrastructure"]
-        CFG["configuration<br/>defaults → file → env → VCAP_SERVICES"]
-        SEC["security<br/>XSUAA JWT → RequestIdentity"]
-        WRK["workers<br/>RetentionWorker"]
-        LOG["logging<br/>LogEventPublisher"]
-        CTR["container<br/>Container.ports()"]
-    end
+    domain["domain: entities, AuditPolicy, AccessPolicy"]
+    persistence["persistence: repositories and storages"]
+    infrastructure["infrastructure: configuration, scrypt, JWT, formats, retention worker"]
 
-    REST & OD & CLIA & GUIA --> DP
-    CLIA & GUIA --> TAB
-    OD --> SEC
-    WRK --> DP
-    DP -.implemented by.-> UCW & UCR & UCM & AS
-    UCW & UCR & UCM & AS --> DS & ENT
-    UCW & UCR & UCM & AS --> RP
-    UCW & UCM --> MP
-    REPO -.implements.-> RP
-    REPO --> STO --> SP
-    STO --> MAP
-    LOG -.implements.-> MP
-    CTR --> REPO & UCW & UCR & UCM & AS & CFG
+    webview --> web
+    cli --> client
+    client -- HTTP --> rest
+    web & rest & odata & health --> driving
+    guard & usecases -. implement .-> driving
+    guard --> usecases
+    usecases --> driven & domain
+    persistence & infrastructure -. implement .-> driven
 ```
 
-## Class Diagram — Driving Adapters
+## Storage classes
 
 ```mermaid
 classDiagram
-    class AuditLogPorts {
-        +IWriteAuditLogUseCase writeAuditLog
-        +IRetrieveAuditLogsUseCase retrieveAuditLogs
-        +IBrowseAuditRecordsUseCase browseRecords
-        +IWriteSecurityEventUseCase writeSecurityEvent
-        +IWriteDataAccessLogUseCase writeDataAccessLog
-        +IWriteConfigChangeUseCase writeConfigChange
-        +IManageRetentionUseCase manageRetention
-        +IEnforceRetentionUseCase enforceRetention
-        +IManageAuditConfigUseCase manageAuditConfig
-        +IManageExportsUseCase manageExports
-        +IAuditStatisticsService statistics
+    class IDocumentStorage {
+        <<interface>>
+        +kind() string
+        +query(tenant, collection, filter) StoredDocument[]
+        +count(tenant, collection, filter) size_t
+        +get(tenant, collection, id, out document) bool
+        +put(tenant, collection, documents)
+        +remove(tenant, collection, ids) size_t
+        +removeOlderThan(tenant, collection, before) size_t
+        +replace(tenant, collections)
+        +ping()
+        +close()
     }
-    class Container {
-        +AuditLogConfig config
-        +ports() AuditLogPorts
-    }
-    class AuditLogODataController {
-        -ODataServiceModel model
-        +registerRoutes(URLRouter)
-    }
-    class AuditLogCli {
-        +run(string[] argv) int
-    }
-    class CliArgs {
-        +string[] positional
-        +string[string] options
-        +parse(string[]) CliArgs$
-    }
-    class AuditLogWindow {
-        +refreshAll()
-    }
-    class TablePage {
-        +reload()
-        +selectedId() string
-    }
-    class Table {
-        +string[] headers
-        +string[][] rows
-        +render() string
-    }
-    Container --> AuditLogPorts
-    AuditLogODataController --> AuditLogPorts
-    AuditLogCli --> AuditLogPorts
-    AuditLogCli --> CliArgs
-    AuditLogCli --> Table
-    AuditLogWindow --> AuditLogPorts
-    AuditLogWindow *-- TablePage
-    TablePage --> Table
+    class DocumentTenantStore~Entity, Id, Mapper~
+    class RecordArchive
+    MemoryDocumentStorage ..|> IDocumentStorage
+    FileDocumentStorage --|> MemoryDocumentStorage : adds a journal
+    MongoDocumentStorage ..|> IDocumentStorage
+    PostgresDocumentStorage ..|> IDocumentStorage
+    SqliteDocumentStorage ..|> IDocumentStorage
+    DocumentTenantStore --> IDocumentStorage
+    RecordArchive --> IDocumentStorage : backup, import
+    AuditLogRepository --> DocumentTenantStore
 ```
 
-## Sequence Diagram — Fiori reads audit logs
+## Domain classes
+
+```mermaid
+classDiagram
+    class AuditTenant
+    class AuditUser
+    class AuditRole
+    class AuditSession
+    class AuditLogEntry
+    class SecurityEvent
+    class DataAccessLog
+    class ConfigChangeLog
+    class RetentionPolicy
+    class AuditConfig
+    class ExportJob
+    AuditTenant "1" --> "*" AuditUser
+    AuditUser "*" --> "*" AuditRole
+    AuditUser "1" --> "*" AuditSession
+    AuditTenant "1" --> "*" AuditLogEntry
+    AuditTenant "1" --> "0..1" AuditConfig
+    AuditTenant "1" --> "*" RetentionPolicy
+    AuditTenant "1" --> "*" ExportJob
+    SecurityEvent "0..1" --> "1" AuditLogEntry
+    DataAccessLog "0..1" --> "1" AuditLogEntry
+    ConfigChangeLog "0..1" --> "1" AuditLogEntry
+    RetentionPolicy ..> AuditLogEntry : limits age
+    AuditConfig ..> AuditLogEntry : filters, masks
+```
+
+## A request
 
 ```mermaid
 sequenceDiagram
-    participant UI as UI5 ODataModel (V4)
-    participant AR as approuter
-    participant OD as AuditLogODataController
-    participant ID as resolveIdentity
-    participant UC as IRetrieveAuditLogsUseCase
-    participant Q as ODataQuery
-    UI->>AR: GET odata/v4/auditlog/AuditLogs?$filter=…&$orderby=timestamp desc&$count=true
-    AR->>OD: forward + Bearer JWT
-    OD->>ID: Authorization / X-Tenant-Id
-    ID-->>OD: RequestIdentity(tenantId, userId)
-    OD->>UC: queryAuditLogs(tenant)
-    UC-->>OD: AuditLogEntry[]
-    OD->>Q: toOData(entries) → filter, order, count, skip/top, select
-    Q-->>OD: rows
-    OD-->>UI: 200 {"@odata.context", "@odata.count", "value": [...]}
+    participant C as Browser or client
+    participant H as HTTP server
+    participant A as IAuthenticateUseCase
+    participant G as Guarded port
+    participant U as Use case
+    participant S as IDocumentStorage
+    C->>H: POST /api/v1/auditlog, session token or JWT
+    H->>A: who is this?
+    A-->>H: Caller (tenant, user, permissions)
+    H->>G: write(request with the caller's tenant)
+    alt permission missing or other tenant
+        G-->>H: exception
+        H-->>C: 403
+    else
+        G->>U: write(request)
+        U->>U: AuditPolicy: wanted? mask fields
+        U->>S: put(tenant, "audit_logs", document)
+        H-->>C: 200 id
+    end
 ```
 
-## Sequence Diagram — CLI retention enforcement
+## Shutdown
 
 ```mermaid
-sequenceDiagram
-    actor Admin
-    participant CLI as AuditLogCli
-    participant UC as EnforceRetentionUseCase
-    participant RE as RetentionEnforcer
-    participant ST as SnapshotTenantStore (file)
-    Admin->>CLI: uim-auditlog-cli retention enforce --tenant=t1
-    CLI->>UC: enforce(TenantId("t1"))
-    UC->>RE: enforceForTenant(t1)
-    RE->>ST: refresh() / remove expired records
-    ST-->>RE: removed count (snapshot persisted)
-    UC-->>CLI: UsecaseResult("Removed n expired records")
-    CLI-->>Admin: exit 0
-```
-
----
-
-## Sequence Diagram — Write Security Event
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant SEC as SecurityEventController
-    participant SUC as ManageSecurityEventsUseCase
-    participant AR as AuditLogEntryRepository
-    participant SR as ISecurityEventRepository
-
-    Client->>SEC: POST /security-events { eventType=login, userId, ipAddress }
-    SEC->>SUC: createSecurityEvent(dto)
-    SUC->>AR: save(auditEntry — category=security-events)
-    AR-->>SUC: auditEntryId
-    SUC->>SR: save(securityEvent — auditEntryId)
-    SR-->>SUC: ok
-    SUC-->>SEC: UsecaseResult(true, id)
-    SEC-->>Client: 201 { id }
-```
-
----
-
-## Sequence Diagram — Export Job
-
-```mermaid
-sequenceDiagram
-    participant Admin
-    participant EC as ExportJobController
-    participant EUC as ManageExportJobsUseCase
-    participant ER as IExportJobRepository
-    participant AR as AuditLogEntryRepository
-
-    Admin->>EC: POST /export-jobs { format=JSON, category=security-events, from, to }
-    EC->>EUC: createExportJob(dto)
-    EUC->>ER: save(exportJob — status=pending)
-    EUC->>AR: findByCategory(category, from, to)
-    AR-->>EUC: entries[]
-    EUC->>ER: update(status=completed, downloadUrl, recordCount)
-    EUC-->>EC: UsecaseResult(true, id)
-    EC-->>Admin: 201 { id, downloadUrl }
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Draining : SIGTERM or SIGINT, /health/ready answers 503
+    Draining --> Finishing : after AL_SHUTDOWN_DELAY, port closed
+    Finishing --> [*] : requests done, at most 20 s
 ```

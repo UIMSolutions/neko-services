@@ -1,0 +1,29 @@
+- import std.conv : to;
+- auto t = view.t;
+.row.row-cards
+	- string[2][] cards = [["Entries", stats.totalEntries.to!string], ["Failed logins", stats.failedLogins.to!string], ["Data accesses", stats.dataAccessLogs.to!string], ["Retention in days", stats.retentionDays.to!string]];
+	- foreach (c; cards)
+		.col-sm-6.col-xl-3
+			.card
+				.card-body
+					.subheader= t(c[0])
+					.h1.mb-0= c[1]
+	.col-12
+		.card
+			.card-header
+				h2.card-title= t("By category")
+			.card-body
+				- foreach (name, n; stats.byCategory)
+					.mb-3
+						.d-flex.mb-1
+							span= t(name)
+							span.ms-auto.text-secondary= n
+						progress.progress.w-100(value=n, max=stats.totalEntries ? stats.totalEntries : 1, aria-label=t(name))
+	.col-12
+		.card
+			.card-header
+				h2.card-title= t("Latest entries")
+			- if (!table.rows.length)
+				.card-body.text-secondary= t("No records.")
+			- else
+				include table

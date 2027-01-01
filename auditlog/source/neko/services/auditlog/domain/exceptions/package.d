@@ -6,5 +6,6 @@
 module neko.services.auditlog.domain.exceptions;
 
 public {
+  import neko.services.auditlog.domain.exceptions.access;
   import neko.services.auditlog.domain.exceptions.audit;
 }

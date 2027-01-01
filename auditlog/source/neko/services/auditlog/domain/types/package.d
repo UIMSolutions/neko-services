@@ -6,6 +6,10 @@
 module neko.services.auditlog.domain.types;
 
 public {
+  import neko.services.auditlog.domain.types.caller;
+  import neko.services.auditlog.domain.types.collections;
   import neko.services.auditlog.domain.types.ids;
+  import neko.services.auditlog.domain.types.json_fields;
+  import neko.services.auditlog.domain.types.tenant_key;
   import neko.services.auditlog.domain.types.time_range;
 }

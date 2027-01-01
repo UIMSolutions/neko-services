@@ -1,0 +1,32 @@
+- import neko.services.auditlog.presentation.i18n : supportedLanguages;
+- auto t = view.t;
+doctype html
+html(lang=t.language)
+	head
+		meta(charset="utf-8")
+		meta(name="viewport", content="width=device-width, initial-scale=1")
+		meta(name="htmx-config", content='{"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":".*","swap":true}]}')
+		title #{t("Sign in")} - #{t("Audit log")}
+		link(rel="icon", type="image/svg+xml", href="/favicon.svg")
+		link(rel="stylesheet", href="/vendor/tabler/tabler.min.css")
+		link(rel="stylesheet", href="/app.css")
+		script(src="/app.js")
+		script(src="/vendor/htmx/htmx.min.js", defer)
+	body
+		main.page.page-center
+			.container.container-tight.py-4
+				h1.text-center.mb-4= t("Audit log")
+				form.card.card-md(hx-post="/login", hx-target="#messages")
+					.card-body
+						h2.h2.text-center.mb-4= t("Sign in")
+						#messages(aria-live="polite")
+						label.form-label(for="tenant")= t("Tenant")
+						input#tenant.form-control.mb-3(name="tenant", value=tenant, required, autocomplete="organization")
+						label.form-label(for="userName")= t("User name")
+						input#userName.form-control.mb-3(name="userName", required, autofocus, autocomplete="username")
+						label.form-label(for="password")= t("Password")
+						input#password.form-control.mb-4(type="password", name="password", required, autocomplete="current-password")
+						button.btn.btn-primary.w-100(type="submit")= t("Sign in")
+				.text-center.mt-3
+					- foreach (l; supportedLanguages)
+						button.btn.btn-sm.btn-ghost-secondary(type="button", lang=l.code, hx-post="/language", hx-vals='{"language":"#{l.code}"}', hx-swap="none")= l.name

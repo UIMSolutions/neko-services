@@ -6,5 +6,8 @@
 module neko.services.auditlog.application.services;
 
 public {
+  import neko.services.auditlog.application.services.access_guard;
+  import neko.services.auditlog.application.services.audit_filter_service;
+  import neko.services.auditlog.application.services.retention_enforcer;
   import neko.services.auditlog.application.services.statistics;
 }

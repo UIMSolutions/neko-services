@@ -1,0 +1,47 @@
+- import neko.services.auditlog.domain.enumerations : Permission;
+- import std.conv : to;
+- auto t = view.t;
+.row.row-cards
+	.col-lg-8
+		.card
+			.card-header
+				h2.card-title= t("Policies")
+				- if (view.may(Permission.settingsManage))
+					.card-actions
+						button.btn(type="button", hx-post="/retention/run", hx-target="#content", hx-confirm=t("Delete all expired records now?"))= t("Enforce now")
+			- if (!policies.length)
+				.card-body.text-secondary= t("No policy yet. Records are kept for 90 days.")
+			.list-group.list-group-flush
+				- foreach (p; policies)
+					.list-group-item
+						.row.align-items-center
+							.col.text-break
+								strong= p.name
+								- if (p.isDefault)
+									span.badge.bg-blue-lt.ms-2= t("Default")
+								.text-secondary= p.description
+							.col-auto= t("%s days", p.retentionDays)
+							- if (view.may(Permission.settingsManage))
+								.col-auto
+									button.btn.btn-sm(type="button", hx-delete="/retention/#{p.id.value}", hx-target="#content", hx-confirm=t("Delete this policy?"))= t("Delete")
+	- if (view.may(Permission.settingsManage))
+		.col-lg-4
+			form.card(hx-post="/retention", hx-target="#content")
+				.card-header
+					h2.card-title= t("New policy")
+				.card-body
+					label.form-label(for="name")= t("Name")
+					input#name.form-control.mb-3(name="name", required, maxlength="100")
+					label.form-label(for="description")= t("Description")
+					input#description.form-control.mb-3(name="description", maxlength="500")
+					label.form-label(for="days")= t("Retention in days")
+					input#days.form-control.mb-3(type="number", name="retentionDays", min="1", max="36500", value="90", required)
+					- foreach (c; categories)
+						label.form-check
+							input.form-check-input(type="checkbox", name="categories", value=c)
+							span.form-check-label= t(c)
+					label.form-check.form-switch
+						input.form-check-input(type="checkbox", name="isDefault")
+						span.form-check-label= t("Default policy of the tenant")
+				.card-footer
+					button.btn.btn-primary(type="submit")= t("Save")

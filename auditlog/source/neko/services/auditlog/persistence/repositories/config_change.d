@@ -22,20 +22,20 @@ class ConfigChangeLogRepository : TenantRepository!(ConfigChangeLog, ConfigChang
   }
 
 
-  bool toId!existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+  bool existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
     return findByTenant(tenantId).any!(e => e.auditLogId == auditLogId);
   }
 
-  ConfigChangeLog toId!findByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+  ConfigChangeLog findByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
     foreach (e; findByTenant(tenantId))
       if (e.auditLogId == auditLogId)
         return e;
     return ConfigChangeLog.init;
   }
 
-  void toId!removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
-    if (toId!existsByAuditLogId(tenantId, auditLogId)) {
-      remove(toId!findByAuditLogId(tenantId, auditLogId));
+  void removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+    if (existsByAuditLogId(tenantId, auditLogId)) {
+      remove(findByAuditLogId(tenantId, auditLogId));
     }
   }
 
@@ -80,6 +80,10 @@ class ConfigChangeLogRepository : TenantRepository!(ConfigChangeLog, ConfigChang
   }
 
   void removeOlderThan(TenantId tenantId, long beforeTimestamp) {
+    if (auto indexed = cast(ITimeQueryStore!ConfigChangeLog) _store) {
+      indexed.removeOlderThan(tenantId, beforeTimestamp);
+      return;
+    }
     findByTenant(tenantId).filter!(e => e.timestamp < beforeTimestamp)
       .each!(e => remove(e));
   }

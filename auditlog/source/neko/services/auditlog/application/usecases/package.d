@@ -6,7 +6,9 @@
 module neko.services.auditlog.application.usecases;
 
 public {
+  import neko.services.auditlog.application.usecases.access;
   import neko.services.auditlog.application.usecases.manage;
+  import neko.services.auditlog.application.usecases.operations;
   import neko.services.auditlog.application.usecases.retrieve;
   import neko.services.auditlog.application.usecases.write;
 }

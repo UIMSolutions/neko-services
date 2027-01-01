@@ -6,7 +6,6 @@
 module neko.services.auditlog.domain.services;
 
 public {
-  import neko.services.auditlog.domain.services.audit_filter_service;
+  import neko.services.auditlog.domain.services.access_policy;
   import neko.services.auditlog.domain.services.audit_policy;
-  import neko.services.auditlog.domain.services.retention_enforcer;
 }

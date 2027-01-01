@@ -1,0 +1,8 @@
+- if (view.notice.length || view.error.length)
+	div(hx-swap-oob=oob ? "innerHTML:#messages" : null)
+		- if (view.notice.length)
+			.alert.alert-success(role="status")= view.notice
+		- if (view.error.length)
+			.alert.alert-danger(role="alert")= view.error
+- else if (oob)
+	div(hx-swap-oob="innerHTML:#messages")

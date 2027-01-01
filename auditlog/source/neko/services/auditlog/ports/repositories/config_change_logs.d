@@ -16,9 +16,9 @@ mixin(ShowModule!());
 @safe:
 interface IConfigChangeLogRepository : ITenantRepository!(ConfigChangeLog, ConfigChangeLogId) {
   
-  bool toId!existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  ConfigChangeLog toId!findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  void toId!removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  bool existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  ConfigChangeLog findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  void removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
   
   size_t countByUser(TenantId tenantId, UserId changedBy);
   ConfigChangeLog[] findByUser(TenantId tenantId, UserId changedBy);

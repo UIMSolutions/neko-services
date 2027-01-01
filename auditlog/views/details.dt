@@ -1,0 +1,4 @@
+dl.app-details
+	- foreach (f; fields)
+		dt= view.t(f[0])
+		dd.text-break= f[1]

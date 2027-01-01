@@ -1,0 +1,18 @@
+.table-responsive
+	table.table.table-vcenter.card-table.app-table
+		thead
+			tr
+				- foreach (h; table.headers)
+					th= t(h)
+				th
+		tbody
+			- foreach (row; table.rows)
+				tr
+					- foreach (cell; row.cells)
+						td
+							- if (cell.color.length)
+								span.badge(class="bg-#{cell.color}-lt")= t(cell.text)
+							- else
+								span.app-cell= cell.isLabel ? t(cell.text) : cell.text
+					td.text-end
+						button.btn.btn-sm(type="button", hx-get="/details/#{table.collection}/#{row.id}", hx-target="#inspector")= t("Details")

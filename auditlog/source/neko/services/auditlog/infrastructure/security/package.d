@@ -6,5 +6,7 @@
 module neko.services.auditlog.infrastructure.security;
 
 public {
-  import neko.services.auditlog.infrastructure.security.identity;
+  import neko.services.auditlog.infrastructure.security.jwt_verifier;
+  import neko.services.auditlog.infrastructure.security.random_tokens;
+  import neko.services.auditlog.infrastructure.security.scrypt_hasher;
 }

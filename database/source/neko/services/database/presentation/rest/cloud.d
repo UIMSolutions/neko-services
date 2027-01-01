@@ -14,6 +14,8 @@ module neko.services.database.presentation.rest.cloud;
 import neko.services.database.domain;
 import neko.services.database.domain.services.documents : CalcViewRecord, toDomain, toRecord;
 import neko.services.database.ports;
+import neko.services.database.ports.usecases.models;
+import std.exception : enforce;
 import neko.services.database.presentation.rest.services : writeRestError;
 import std.algorithm : map;
 import std.array : array, split;
@@ -227,6 +229,21 @@ struct CloudUseCases {
     IDataProductUseCase products;
     IAssistantUseCase assistant;
     string publicUrl; // leer: aus der Anfrage
+    IModelUseCase models;
+}
+
+Json modelJson(ModelRow row) {
+    auto result = Json.emptyObject;
+    result["id"] = row.id;
+    result["value"] = row.value;
+    return result;
+}
+
+ModelRow modelInput(Json j) {
+    enforce(j.type == Json.Type.object && j.get!(Json[string]).length == 2 &&
+        j["id"].type == Json.Type.string && j["value"].type == Json.Type.string,
+        "Expected only id and value strings");
+    return ModelRow(j["id"].get!string, j["value"].get!string);
 }
 
 void registerCloudRestApi(URLRouter router, CloudUseCases u, Principal delegate() @safe current) {
@@ -272,6 +289,16 @@ void registerCloudRestApi(URLRouter router, CloudUseCases u, Principal delegate(
     }
 
     enum base = "/api/v1";
+    if (auto models = u.models) {
+        void registerModel(ModelKind kind) {
+            auto path = base ~ "/models/" ~ kind.to!string;
+            route("GET", path, (req, a) => Json(models.list(a, kind).map!(x => modelJson(x)).array));
+            if (kind != ModelKind.series)
+                route("POST", path, (req, a) => modelJson(models.create(a, kind, modelInput(body_(req)))), 201);
+        }
+        import std.traits : EnumMembers;
+        foreach (kind; [EnumMembers!ModelKind]) registerModel(kind);
+    }
     if (auto i = u.instances) {
         route("GET", base ~ "/cloud/instances", (req, a) => Json(i.listInstances(a).map!(x => cloudJson(x)).array));
         route("POST", base ~ "/cloud/instances", (req, a) => cloudJson(i.createInstance(a, instanceSpec(body_(req)))), 201);

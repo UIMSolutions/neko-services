@@ -46,7 +46,7 @@ final class ModelCheckpoint {
     }
 
     // Bound nesting before recursive JSON parsing, ignoring quoted brackets.
-    private static void checkEnvelope(string text) {
+    package(neko.services.database) static void checkEnvelope(string text) {
         enforce(text.length <= maxBytes, "Local model checkpoint exceeds 16 MiB");
         validate(text);
         size_t depth;

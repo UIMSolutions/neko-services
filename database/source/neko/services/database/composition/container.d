@@ -7,6 +7,8 @@
 module neko.services.database.composition.container;
 
 import neko.services.database.base;
+import neko.services.database.application.services.models : ModelService;
+import neko.services.database.composition.model_repository : TenantModelRepository;
 import neko.services.database.application;
 import neko.services.database.application.services.exchange : ExchangeService;
 import neko.services.database.application.services.health : HealthService;
@@ -124,6 +126,8 @@ final class DatabaseContainer {
         deps.region = config.region;
         services = new CloudServices(deps);
         sql = services.sql;
+        cloud.models = new ModelService(new TenantModelRepository(tenantStorage, &databases.requireModelWriter),
+            &registry.isActive, deps.audit);
         cloud.instances = services.instances;
         cloud.workloads = services.workloads;
         cloud.monitoring = services.monitoring;

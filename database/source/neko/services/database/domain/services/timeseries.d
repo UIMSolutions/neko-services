@@ -390,7 +390,7 @@ class TimeSeriesDatabase : ITimeSeriesDatabase {
     return _series[key];
   }
 
-  private string buildSeriesKey(string name, string[string] tags) const {
+  string buildSeriesKey(string name, string[string] tags) const {
     // Length prefixes prevent aliases even when tags contain '=', ';' or '|'.
     auto keys = tags.keys;
     keys.sort();

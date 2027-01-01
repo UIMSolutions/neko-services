@@ -102,6 +102,20 @@ final class OfflineKeys : IModelRepository {
         return row;
     }
 
+    /// Pin this writer to one trusted installation and security scope before export.
+    /// Call only from the authorized composition root, never from request data.
+    void bindStream(string tenant, string identity) {
+        enforce(tenant == storage.scopeName && identity.length && identity.length <= 2048,
+            "Invalid stream binding");
+        validate(identity);
+        enum binding = "offline-keys/stream.json";
+        if (storage.exists(binding)) {
+            enforce(storage.getText(binding, 2049) == identity, "Stream binding mismatch");
+        } else {
+            storage.putText(binding, identity);
+        }
+    }
+
     KeyChange[] pending(string tenant) {
         KeyChange[] changes;
         foreach (event; loadState(tenant, ModelKind.keys)["pending"].arrayNoRef)

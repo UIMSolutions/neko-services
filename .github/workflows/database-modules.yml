@@ -54,3 +54,34 @@ jobs:
           done
           cd profile
           dub test --compiler="$DC" --skip-registry=all
+
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: neko-services
+      - uses: actions/checkout@v4
+        with:
+          repository: UIMSolutions/neko-integration-foundation
+          ref: 89115c4fbac3ae0676bd3cabc1a4e342d86fbde4
+          path: neko-integration-foundation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: UIMSolutions/neko-edge-foundation
+          ref: 8e07bdd1e45f80c4aa288c7bfb7be6d0a03532eb
+          path: neko-edge-foundation
+          persist-credentials: false
+      - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
+        with:
+          compiler: ldc-latest
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev postgresql libpq5
+      - name: Test edge lifecycle and scoped dispatch
+        working-directory: neko-services/database/modules/relay
+        run: dub test --compiler=ldc2
+      - name: Reopen SQLite and PostgreSQL after lost confirmation
+        working-directory: neko-services/database
+        run: |
+          bash tests/databases.sh bash -ec 'test -n "$HDB_TEST_POSTGRES_URL" && cd modules/relay/check && dub run --compiler=ldc2'

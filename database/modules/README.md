@@ -37,7 +37,7 @@ Use only for small datasets. The combined limit is 4 MiB. A full queue blocks fu
 until drained. Relay pending events in order and acknowledge the oldest sequence only after
 durable acceptance. Consumers must deduplicate by installation, tenant and sequence and rotate
 installation identity on rollback or reinitialization. Delivery can repeat after a crash.
-No relay, automatic migration, cross-store transaction or multi-writer conflict resolution
+The optional [key relay](relay/README.md) handles ordered delivery. No automatic migration, cross-store transaction or multi-writer conflict resolution
 is provided. Back up this state separately. The server does not switch existing tenants to it.
 
 ## Verification

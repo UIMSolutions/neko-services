@@ -228,3 +228,113 @@ unittest {
     auto reopened = LocalModels.open(new ScopedBlobStore(new FileBlobStore(), root));
     assert(reopened.keys.get("k") == "saved");
 }
+
+/// Offline maintenance. The caller must exclusively own both scopes for the whole
+/// operation. Never run against live server writers or reuse an open LocalModels.
+final class ModelMaintenance {
+    private ScopedBlobStore storage;
+
+    this(ScopedBlobStore storage) {
+        enforce(storage !is null && storage.scopeName.length, "Missing model scope");
+        this.storage = storage;
+    }
+
+    private static string backupKey(ulong serial) {
+        import std.conv : to;
+        return "models/backups/" ~ serial.to!string ~ ".json";
+    }
+
+    private string verified(string key) {
+        import neko.services.database.ports.storages.blobs : getText;
+        auto raw = storage.getText(key, ModelCheckpoint.maxBytes + 1);
+        auto candidate = new LocalModels();
+        candidate.restore((new ModelCheckpoint(storage)).decode(raw));
+        return raw;
+    }
+
+    /// The serial belongs to the caller. Existing backups are never overwritten.
+    void backup(ulong serial) {
+        import neko.services.database.ports.storages.blobs : putText;
+        auto key = backupKey(serial);
+        enforce(!storage.exists(key), "Backup already exists");
+        storage.putText(key, verified(ModelCheckpoint.path));
+    }
+
+    /// Restore only after rebuilding all models and saving a safety copy if needed.
+    void restoreBackup(ulong serial, ulong safetySerial) {
+        import neko.services.database.ports.storages.blobs : putText;
+        auto raw = verified(backupKey(serial));
+        if (storage.exists(ModelCheckpoint.path)) {
+            import neko.services.database.ports.storages.blobs : getText;
+            auto key = backupKey(safetySerial);
+            enforce(!storage.exists(key), "Safety backup already exists");
+            auto old = storage.getText(ModelCheckpoint.path, ModelCheckpoint.maxBytes + 1);
+            enforce(old.length <= ModelCheckpoint.maxBytes, "Current checkpoint too large");
+            storage.putText(key, old);
+        }
+        storage.putText(ModelCheckpoint.path, raw);
+    }
+
+    /// Supply the last applied source backup when advancing an existing replica.
+    /// Exact byte comparison detects local edits. Omit the prior serial for initial seeding.
+    bool replicateTo(ScopedBlobStore target, ulong serial) {
+        return transfer(target, serial, false, 0);
+    }
+
+    bool replicateTo(ScopedBlobStore target, ulong serial, ulong previous) {
+        enforce(previous < serial, "Backup serial must increase");
+        return transfer(target, serial, true, previous);
+    }
+
+    private bool transfer(ScopedBlobStore target, ulong serial, bool advancing, ulong previous) {
+        import neko.services.database.ports.storages.blobs : getText, putText;
+        enforce(target !is null && target.scopeName == storage.scopeName, "Model scope mismatch");
+        auto next = verified(backupKey(serial));
+        if (target.exists(ModelCheckpoint.path)) {
+            auto current = target.getText(ModelCheckpoint.path, ModelCheckpoint.maxBytes + 1);
+            if (current == next) return false;
+            enforce(advancing && current == verified(backupKey(previous)), "Divergent replica");
+        } else enforce(!advancing, "Missing replica");
+        target.putText(ModelCheckpoint.path, next);
+        return true;
+    }
+}
+
+unittest {
+    import neko.services.database.persistence.storages.blobs.memory : MemoryBlobStore;
+    import neko.services.database.ports.storages.blobs : putText;
+    import std.exception : assertThrown;
+    auto source = new ScopedBlobStore(new MemoryBlobStore(), "primary/a");
+    auto target = new ScopedBlobStore(new MemoryBlobStore(), "secondary/a");
+    auto other = new ScopedBlobStore(new MemoryBlobStore(), "secondary/b");
+    auto ops = new ModelMaintenance(source);
+    assertThrown(ops.backup(1));
+    auto data = LocalModels.open(source);
+    data.keys.set("k", "first");
+    data.save();
+    ops.backup(1);
+    assertThrown(ops.backup(1));
+    assertThrown(ops.replicateTo(other, 1));
+    assert(ops.replicateTo(target, 1));
+    assert(!ops.replicateTo(target, 1));
+    data.keys.set("k", "second");
+    data.save();
+    ops.backup(2);
+    assertThrown(ops.replicateTo(target, 2));
+    assert(ops.replicateTo(target, 2, 1));
+    assert(LocalModels.open(target).keys.get("k") == "second");
+    auto edit = LocalModels.open(target);
+    edit.keys.set("k", "local");
+    edit.save();
+    ops.backup(3);
+    assertThrown(ops.replicateTo(target, 3, 2));
+    assert(LocalModels.open(target).keys.get("k") == "local");
+    assertThrown(ops.restoreBackup(1, 2));
+    ops.restoreBackup(1, 4);
+    assert(LocalModels.open(source).keys.get("k") == "first");
+    source.putText("models/backups/5.json", "{}");
+    assertThrown(ops.restoreBackup(5, 6));
+    assert(LocalModels.open(source).keys.get("k") == "first");
+    ops.restoreBackup(4, 7);
+    assert(LocalModels.open(source).keys.get("k") == "second");
+}

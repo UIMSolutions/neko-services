@@ -39,15 +39,15 @@ A missing checkpoint starts empty. A malformed, oversized, unsupported or mismat
 
 ## REST and OData V4
 
-Use the existing bearer session. The server takes the active tenant from the authenticated principal. The system account has no model access. The tenant admin has both new permissions. Assign `readModels` for tenant-wide reads and also `createModels` for inserts. SQL grants, viewer and editor roles alone grant neither. OData omits unauthorized sets from the service document and metadata.
+Use the existing bearer session. The server takes the active tenant from the authenticated principal. The system account has no model access. Tenant admins have all four model permissions. Require `readModels` for every operation and add `createModels`, `updateModels` or `deleteModels` for the corresponding mutation. SQL grants, viewer and editor roles alone grant neither. OData omits unauthorized sets from the service document and metadata.
 
 | REST under `/api/v1/models/` | OData under `/odata/v4/cloud/` | Methods | Meaning of the string in `value` |
 | --- | --- | --- | --- |
-| keys | ModelKeys | GET, POST | Plain text |
-| documents | ModelDocuments | GET, POST | JSON object |
-| locations | ModelLocations | GET, POST | JSON object with name, latitude, longitude and optional metadata object |
-| nodes | ModelNodes | GET, POST | JSON array of outgoing node IDs. Targets must exist when adding the edges. |
-| series | ModelSeries | GET | JSON object with name, tags and samples as pairs of 100 ns ticks and value. Treat the ID as opaque. |
+| keys | ModelKeys | CRUD | Plain text |
+| documents | ModelDocuments | CRUD | JSON object |
+| locations | ModelLocations | CRUD | JSON object with name, latitude, longitude and optional metadata object |
+| nodes | ModelNodes | CRUD | JSON array of outgoing node IDs. Targets must exist when adding the edges. |
+| series | ModelSeries | CRUD | JSON object with name, tags and samples as pairs of 100 ns ticks and value. For a new series concatenate the byte-length-prefixed name and each key and value in sorted tag-key order. For example `1:m` names an untagged series `m`. |
 
 Each entity has two string properties, `id` and `value`. For example, POST the following JSON to `/api/v1/models/documents` with Content-Type application/json, then read `/odata/v4/cloud/ModelDocuments('d1')?$select=id,value`.
 
@@ -55,7 +55,32 @@ Each entity has two string properties, `id` and `value`. For example, POST the f
 {"id":"d1","value":"{\"city\":\"Berlin\"}"}
 ```
 
-Inserts require a nonempty ID of at most 256 UTF-8 bytes and a value of at most 65,536 bytes. Duplicate IDs return 409. Each successful insert saves all models together before returning 201. There is no overwrite, update or delete API. Replicas reject writes. Read operations load the full checkpoint before filtering and paging. The audit entry records the model kind and action without the submitted value. Keep the model store small and use a single server writer.
+Inserts require a nonempty ID of at most 256 UTF-8 bytes and a value of at most 65,536 bytes. Duplicate IDs return 409. POST creates a new entity (201). Use GET, PUT and DELETE on the REST item path (append the URL-encoded ID) or the OData key path. OData also supports PATCH for the single mutable property. Supply the entire value. If present, the body ID must match the path. Missing items return 404. Removing a node with incoming references returns 409. Replace the referring adjacency lists first. Changes save all models together. Replicas reject writes. Read operations load the full checkpoint before filtering and paging. The audit entry records the model kind and action without the submitted value. Keep the model store small and use a single server writer.
+
+### Repeatable series writes
+
+POST this row to `/api/v1/models/series`. Use PUT at `/api/v1/models/series/1:m` to replace the entire sequence. Repeating the PUT retains exactly the supplied samples, including intentional duplicate timestamps. Ticks must be nondecreasing. This is a whole-series replacement with no automatic merge.
+
+```json
+{"id":"1:m","value":"{\"name\":\"m\",\"tags\":{},\"samples\":[[123,5],[124,6]]}"}
+```
+
+## Offline backup and full replication
+
+Use the embedded maintenance API only with exclusive access to both trusted storage scopes. Stop writers, close old model handles and verify the tenant authorization before maintenance. Reopen handles afterward. The caller manages monotonically increasing backup numbers and offsite retention.
+
+```d
+import neko.services.database.composition.models : ModelMaintenance;
+auto ops = new ModelMaintenance(primary.scopeFor(tenant));
+ops.backup(1);
+ops.replicateTo(secondary.scopeFor(tenant), 1); // initial seed
+// After new primary saves and renewed exclusive access
+ops.backup(2);
+ops.replicateTo(secondary.scopeFor(tenant), 2, 1); // require exact previous bytes
+ops.restoreBackup(1, 3); // safety copy of the current primary under serial 3
+```
+
+Backups are local plaintext blobs at `models/backups/<serial>.json` inside the tenant directory. Tenant purge removes these too. Keep an independent copy. Transfer validates the backup, rejects different tenant names and detects divergence from the specified previous backup. A repeated transfer of identical bytes returns false. Use separate stores with the same trusted tenant identity. No network scheduler, SQL log synchronization or joint SQL/model transaction is provided.
 
 ## Coverage by source directory
 

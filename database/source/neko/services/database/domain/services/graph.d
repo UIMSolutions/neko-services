@@ -15,6 +15,13 @@ import std.exception : enforce;
 struct GraphSnapshot {
     private string[][string] adjacent;
 
+    /// A detached adjacency list including isolated vertices and parallel arcs.
+    string[][string] adjacency() const {
+        string[][string] result;
+        foreach (id, edges; adjacent) result[id] = edges.dup;
+        return result;
+    }
+
     void addNode(string id) {
         enforce(id.length > 0, "Empty node identifier");
         if (id !in adjacent) adjacent[id] = null;

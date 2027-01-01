@@ -143,6 +143,11 @@ class TimeSeries : ITimeSeries {
     return _tags.dup;
   }
 
+  /// Detached copy in timestamp order, including duplicate timestamps.
+  TimePoint[] samples() {
+    return _points.dup;
+  }
+
   override void addPoint(TimePoint point) {
     if (!isFinite(point.value)) {
       throw new InvalidPointException("Point value must be finite");
@@ -357,6 +362,11 @@ class TimeSeriesDatabase : ITimeSeriesDatabase {
     }
 
     return result;
+  }
+
+  /// Enumerate series without parsing the opaque internal keys.
+  TimeSeries[] allSeries() {
+    return _series.values;
   }
 
   size_t seriesCount() const {

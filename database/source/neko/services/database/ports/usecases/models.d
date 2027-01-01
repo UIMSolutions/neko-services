@@ -5,6 +5,8 @@ import neko.services.database.domain : Principal;
 
 @safe:
 
+enum ModelWrite { create, replace, remove }
+
 enum ModelKind { keys, documents, locations, nodes, series }
 
 struct ModelRow {
@@ -14,10 +16,12 @@ struct ModelRow {
 
 interface IModelUseCase {
     ModelRow[] list(Principal actor, ModelKind kind);
+    ModelRow replace(Principal actor, ModelKind kind, ModelRow entry);
+    void remove(Principal actor, ModelKind kind, string id);
     ModelRow create(Principal actor, ModelKind kind, ModelRow entry);
 }
 
 interface IModelRepository {
     ModelRow[] list(string tenant, ModelKind kind);
-    ModelRow create(string tenant, ModelKind kind, ModelRow entry);
+    ModelRow write(string tenant, ModelKind kind, ModelRow entry, ModelWrite op);
 }

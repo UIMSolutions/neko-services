@@ -795,7 +795,7 @@ unittest {
             "select", "insert", "update", "delete", "drop", "create", "transact", "maintain",
             "manageBackups", "replicate", "manageReplication", "manageAccess", "viewLogs", "manageLogs",
             "execute", "manageProcedures", "monitor", "manageWorkloads", "manageViews", "manageBindings",
-            "manageDataProducts", "readModels", "createModels"
+            "manageDataProducts", "readModels", "createModels", "updateModels", "deleteModels"
         ]);
         assert(statusOf({ users.removeRole("clerk"); }) == 400); // noch verwendet
         users.setGrants("tina", []);

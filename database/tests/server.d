@@ -87,6 +87,9 @@ unittest {
             return send(url ~ path, body.length ? HTTPMethod.POST : HTTPMethod.GET, body,
                 ["Authorization": "Bearer " ~ client.token], "application/json");
         }
+        Reply change(HdbClient client, string path, HTTPMethod method, string body = "") {
+            return send(url ~ path, method, body, ["Authorization": "Bearer " ~ client.token], "application/json");
+        }
         enum rest = "/api/v1/models/";
         enum cloud = "/odata/v4/cloud/";
         enum entry = `{"id":"k","value":"only-a"}`;
@@ -114,7 +117,7 @@ unittest {
         assert(model(a, cloud ~ "ModelNodes/$count").text == "1");
         assert(model(a, rest ~ "locations", `{"id":"l","value":"{}"}`).status == 400);
         assert(model(a, cloud ~ "ModelLocations/$count").text == "0");
-        assert(model(a, cloud ~ "ModelSeries", entry).status == 405);
+        assert(model(a, cloud ~ "ModelSeries", entry).status == 400);
         assert(model(a, rest ~ "series").status == 200);
         reader.logout();
 
@@ -126,6 +129,9 @@ unittest {
         assert(model(limited, cloud ~ "ModelKeys('k')").status == 200);
         assert(model(limited, rest ~ "keys", entry).status == 403);
         assert(model(limited, cloud ~ "ModelKeys", entry).status == 405);
+        assert(change(limited, rest ~ "keys/k", HTTPMethod.PUT, entry).status == 403);
+        assert(change(limited, rest ~ "keys/k", HTTPMethod.DELETE).status == 403);
+        assert(change(limited, cloud ~ "ModelKeys('k')", HTTPMethod.DELETE).status == 405);
         limited.logout();
 
         enum place = `{"id":"berlin","value":"{\"name\":\"Berlin\",\"latitude\":52.52,\"longitude\":13.405}"}`;
@@ -133,6 +139,31 @@ unittest {
         assert(model(a, cloud ~ "ModelLocations('berlin')").text.canFind("Berlin"));
         assert(model(a, cloud ~ "ModelNodes", `{"id":"y","value":"[\"missing\"]"}`).status == 400);
         assert(model(a, cloud ~ "ModelNodes/$count").text == "1");
+
+        enum series = `{"id":"1:m","value":"{\"name\":\"m\",\"tags\":{},\"samples\":[[123,5]]}"}`;
+        enum updated = `{"value":"{\"name\":\"m\",\"tags\":{},\"samples\":[[123,5],[124,6]]}"}`;
+        assert(model(a, rest ~ "series", series).status == 201);
+        assert(model(a, rest ~ "series", series).status == 409);
+        foreach (i; 0 .. 2)
+            assert(change(a, cloud ~ "ModelSeries('1:m')", HTTPMethod.PUT, updated).status == 200);
+        import std.array : split;
+        auto saved = model(a, rest ~ "series/1:m");
+        assert(saved.status == 200 && saved.text.canFind("124") && saved.text.split("124").length == 2);
+        assert(change(a, rest ~ "series/1:m", HTTPMethod.PUT, entry).status == 400);
+        assert(model(a, rest ~ "series/1:m").text == saved.text);
+        assert(change(b, rest ~ "keys/k", HTTPMethod.DELETE).status == 404);
+        assert(change(a, rest ~ "keys/k", HTTPMethod.PUT, `{"value":"next"}`).status == 200);
+        assert(model(a, cloud ~ "ModelKeys('k')").text.canFind("next"));
+        assert(change(a, cloud ~ "ModelKeys('k')/bad", HTTPMethod.DELETE).status == 400);
+        assert(change(a, cloud ~ "ModelKeys('k')", HTTPMethod.DELETE).status == 204);
+        assert(model(a, rest ~ "keys/k").status == 404);
+        assert(change(a, rest ~ "documents/d", HTTPMethod.PUT, `{"value":"{}"}`).status == 200);
+        assert(change(a, rest ~ "locations/berlin", HTTPMethod.PUT, place).status == 200);
+        assert(model(a, rest ~ "nodes", `{"id":"y","value":"[\"x\"]"}`).status == 201);
+        assert(change(a, rest ~ "nodes/x", HTTPMethod.DELETE).status == 409);
+        assert(change(a, rest ~ "nodes/y", HTTPMethod.PUT, `{"value":"[]"}`).status == 200);
+        foreach (suffix; ["nodes/x","nodes/y","documents/d","locations/berlin","series/1:m"])
+            assert(change(a, rest ~ suffix, HTTPMethod.DELETE).status == 204);
 
         a.sql.execute("CREATE TABLE t (id INTEGER, name VARCHAR)");
         a.sql.execute("INSERT INTO t VALUES (1, 'Zoë')");

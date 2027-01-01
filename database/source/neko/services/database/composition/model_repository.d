@@ -3,13 +3,14 @@ module neko.services.database.composition.model_repository;
 
 import neko.services.database.composition.models : LocalModels;
 import neko.services.database.ports.usecases.models;
-import neko.services.database.domain : Conflict;
+import neko.services.database.domain : Conflict, NotFound;
 import neko.services.database.domain.documents.entities.document : Document;
-import neko.services.database.application.geo : AddLocationCommand;
+import neko.services.database.application.geo : AddLocationCommand, UpdateLocationCommand;
+import neko.services.database.domain.services.timeseries : TimePoint;
 import neko.services.database.persistence.storages.tenant_storage : BlobTenantStorage;
 import neko.services.database.persistence.repositories.model_checkpoint : ModelCheckpoint;
 import std.algorithm : sort;
-import std.datetime : Clock;
+import std.datetime : Clock, SysTime;
 import std.exception : enforce;
 import std.json : J = JSONValue, JSONType, parseJSON;
 
@@ -72,7 +73,7 @@ final class TenantModelRepository : IModelRepository {
         return v.type == JSONType.integer ? cast(double)v.integer : v.floating;
     }
 
-    ModelRow create(string tenant, ModelKind kind, ModelRow entry) {
+    ModelRow write(string tenant, ModelKind kind, ModelRow entry, ModelWrite op) {
         // Never interleave two read-modify-write cycles if a storage adapter yields.
         synchronized (this) {
             if (tenant in writing) throw new Conflict("Concurrent model write");
@@ -82,33 +83,82 @@ final class TenantModelRepository : IModelRepository {
         writable(tenant);
         auto models = LocalModels.open(storage.scopeFor(tenant));
         auto id = entry.id;
-        if (kind != ModelKind.keys) ModelCheckpoint.checkEnvelope(entry.value);
+        bool removing = op == ModelWrite.remove;
+        bool creating = op == ModelWrite.create;
+        void check(bool present) {
+            if (present && creating) throw new Conflict("Duplicate ID");
+            if (!present && !creating) throw new NotFound("Missing ID");
+        }
+        if (!removing && kind != ModelKind.keys) ModelCheckpoint.checkEnvelope(entry.value);
         final switch (kind) {
         case ModelKind.keys:
-            if (models.keys.exists(id)) throw new Conflict("Duplicate key");
-            models.keys.set(id, entry.value);
+            check(models.keys.exists(id));
+            if (removing) models.keys.remove(id);
+            else models.keys.set(id, entry.value);
             break;
         case ModelKind.documents:
-            if (models.documents.contains(id)) throw new Conflict("Duplicate document");
-            models.documents.insert(Document(id, parseJSON(entry.value), Clock.currTime()));
+            check(models.documents.contains(id));
+            if (removing) models.documents.remove(id);
+            else if (creating) models.documents.insert(Document(id, parseJSON(entry.value), Clock.currTime()));
+            else models.documents.replace(id, parseJSON(entry.value), Clock.currTime());
             break;
         case ModelKind.locations:
+            bool found;
             foreach (location; models.locations.list())
-                if (location.id == id) throw new Conflict("Duplicate location");
+                if (location.id == id) { found = true; break; }
+            check(found);
+            if (removing) {
+                models.locations.remove(id);
+                break;
+            }
             auto item = parseJSON(entry.value);
             auto fields = item.objectNoRef;
             enforce(fields.length == 3 + ("metadata" in fields ? 1 : 0), "Unknown location property");
-            models.locations.add(AddLocationCommand(id, item["name"].str, coordinate(item["latitude"]),
-                coordinate(item["longitude"]), fields.get("metadata", J.emptyObject)));
+            auto name = item["name"].str;
+            auto lat = coordinate(item["latitude"]);
+            auto lon = coordinate(item["longitude"]);
+            auto meta = fields.get("metadata", J.emptyObject);
+            if (creating) models.locations.add(AddLocationCommand(id, name, lat, lon, meta));
+            else models.locations.update(id, UpdateLocationCommand(name, lat, lon, meta));
             break;
         case ModelKind.nodes:
-            if (id in models.graph.adjacency()) throw new Conflict("Duplicate node");
+            check((id in models.graph.adjacency()) !is null);
+            if (removing) {
+                if (!models.graph.removeNode(id)) throw new Conflict("Node referenced");
+                break;
+            }
             auto edges = parseJSON(entry.value);
-            models.graph.addNode(id);
+            if (creating) models.graph.addNode(id);
+            else models.graph.clearOutgoing(id);
             foreach (target; edges.arrayNoRef) models.graph.addEdge(id, target.str);
             break;
         case ModelKind.series:
-            throw new Exception("Time series are read-only");
+            bool exists;
+            foreach (stream; models.series.allSeries()) {
+                if (models.series.buildSeriesKey(stream.name, stream.tags()) != id) continue;
+                exists = true;
+                if (!creating) models.series.deleteSeries(stream.name, stream.tags());
+                break;
+            }
+            check(exists);
+            if (removing) break;
+            auto data = parseJSON(entry.value);
+            enforce(data.objectNoRef.length == 3, "Expected name, tags and samples");
+            auto metric = data["name"].str;
+            string[string] tags;
+            foreach (k, v; data["tags"].objectNoRef) tags[k] = v.str;
+            enforce(metric.length && models.series.buildSeriesKey(metric, tags) == id, "Series ID mismatch");
+            auto series = models.series.createSeries(metric, tags);
+            long previous;
+            foreach (pair; data["samples"].arrayNoRef) {
+                auto sample = pair.arrayNoRef;
+                enforce(sample.length == 2, "Expected sample pair");
+                auto tick = sample[0].integer;
+                enforce(!series.count || tick >= previous, "Unsorted series");
+                series.addPoint(TimePoint(SysTime(tick), coordinate(sample[1])));
+                previous = tick;
+            }
+            break;
         }
         models.save();
         return entry;

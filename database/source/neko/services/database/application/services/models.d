@@ -35,13 +35,30 @@ final class ModelService : IModelUseCase {
     }
 
     ModelRow create(Principal actor, ModelKind kind, ModelRow entry) {
+        return write(actor, kind, entry, ModelWrite.create);
+    }
+
+    ModelRow replace(Principal actor, ModelKind kind, ModelRow entry) {
+        return write(actor, kind, entry, ModelWrite.replace);
+    }
+
+    void remove(Principal actor, ModelKind kind, string id) {
+        write(actor, kind, ModelRow(id, ""), ModelWrite.remove);
+    }
+
+    private ModelRow write(Principal actor, ModelKind kind, ModelRow entry, ModelWrite op) {
         authorize(actor);
-        requireTenantPermission(actor, Permission.createModels);
-        return audit.run!ModelRow(actor, "models", "create", kind.to!string, "", () {
+        final switch (op) {
+        case ModelWrite.create: requireTenantPermission(actor, Permission.createModels); break;
+        case ModelWrite.replace: requireTenantPermission(actor, Permission.updateModels); break;
+        case ModelWrite.remove: requireTenantPermission(actor, Permission.deleteModels); break;
+        }
+        return audit.run!ModelRow(actor, "models", op.to!string, kind.to!string, "", () {
             enforce(entry.id.length > 0 && entry.id.length <= 256 && entry.value.length <= 65536,
                 "Invalid model ID or value length");
-            try return repository.create(actor.tenant, kind, entry);
-            catch (Conflict e) throw new Conflict("Duplicate ID or concurrent model write");
+            try return repository.write(actor.tenant, kind, entry, op);
+            catch (NotFound e) throw new NotFound("Missing model entry");
+            catch (Conflict e) throw new Conflict("Conflicting model entry or concurrent write");
             catch (AccessDenied e) throw new AccessDenied("Model writes forbidden");
             catch (Exception e) throw new Exception("Invalid model entry or unavailable checkpoint");
         });

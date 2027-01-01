@@ -18,7 +18,7 @@ module neko.services.database.presentation.odata.cloud;
 import neko.services.database.domain;
 import neko.services.database.ports;
 import neko.services.database.ports.usecases.models;
-import neko.services.database.presentation.rest.cloud : modelInput, modelJson;
+import neko.services.database.presentation.rest.cloud : modelInput, modelJson, modelReplacement;
 import neko.services.database.presentation.odata.errors;
 import neko.services.database.presentation.rest.cloud : CloudUseCases, calcView, instancePatch, instanceSpec, valueJson,
     workloadClass, workloadMapping;
@@ -131,12 +131,12 @@ final class CloudODataController {
             throw notFound("Unknown entity set: " ~ name);
         if (paren >= 0) {
             auto close = path.indexOf(')');
-            if (close < paren)
+            if (close < paren || close + 1 != path.length)
                 throw badRequest("Invalid key");
             return entity(req, res, set, keyText(path[paren + 1 .. close]));
         }
         auto rest = path[name.length .. $];
-        if (rest == "/$count")
+        if (rest == "/$count" && req.method == HTTPMethod.GET)
             return res.writeBody(applyQuery(req, set, set.list()).length.to!string, "text/plain");
         if (rest.length)
             throw notFound("Unknown path segment: " ~ rest);
@@ -230,8 +230,12 @@ final class CloudODataController {
         auto set = EntitySetDef(name, typeName, "id",
             [EdmProperty("id", "Edm.String", false), EdmProperty("value", "Edm.String", false)],
             "Tenant local models", () => u.models.list(actor, kind).map!(r => modelJson(r)).array);
-        if (kind != ModelKind.series && actor.can(Permission.createModels))
+        if (actor.can(Permission.createModels))
             set.create = (Json j) => modelJson(u.models.create(actor, kind, modelInput(j)));
+        if (actor.can(Permission.updateModels))
+            set.update = (string id, Json j) => modelJson(u.models.replace(actor, kind, modelReplacement(id, j)));
+        if (actor.can(Permission.deleteModels))
+            set.remove = (string id) { u.models.remove(actor, kind, id); };
         return set;
     }
 

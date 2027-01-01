@@ -239,6 +239,14 @@ Json modelJson(ModelRow row) {
     return result;
 }
 
+ModelRow modelReplacement(string id, Json j) {
+    enforce(j.type == Json.Type.object && id.length, "Expected model entity");
+    if (j["id"].type == Json.Type.undefined) j["id"] = id;
+    auto row = modelInput(j);
+    enforce(row.id == id, "Cannot change model ID");
+    return row;
+}
+
 ModelRow modelInput(Json j) {
     enforce(j.type == Json.Type.object && j.get!(Json[string]).length == 2 &&
         j["id"].type == Json.Type.string && j["value"].type == Json.Type.string,
@@ -293,8 +301,19 @@ void registerCloudRestApi(URLRouter router, CloudUseCases u, Principal delegate(
         void registerModel(ModelKind kind) {
             auto path = base ~ "/models/" ~ kind.to!string;
             route("GET", path, (req, a) => Json(models.list(a, kind).map!(x => modelJson(x)).array));
-            if (kind != ModelKind.series)
-                route("POST", path, (req, a) => modelJson(models.create(a, kind, modelInput(body_(req)))), 201);
+            route("POST", path, (req, a) => modelJson(models.create(a, kind, modelInput(body_(req)))), 201);
+            route("GET", path ~ "/:id", (req, a) {
+                auto id = param(req, "id");
+                foreach (row; models.list(a, kind))
+                    if (row.id == id) return modelJson(row);
+                throw new NotFound("Missing model entry");
+            });
+            route("PUT", path ~ "/:id", (req, a) =>
+                modelJson(models.replace(a, kind, modelReplacement(param(req, "id"), body_(req)))));
+            route("DELETE", path ~ "/:id", (req, a) {
+                models.remove(a, kind, param(req, "id"));
+                return Json.undefined;
+            });
         }
         import std.traits : EnumMembers;
         foreach (kind; [EnumMembers!ModelKind]) registerModel(kind);

@@ -1,0 +1,25 @@
+//- one formatted value: CellView cell
+- if (cell.kind == "badge")
+  span.badge(class=cell.css)= cell.text
+- else if (cell.kind == "badges")
+  .badges-list
+    - foreach (x; cell.texts)
+      span.badge.bg-azure-lt= x
+- else if (cell.kind == "bool")
+  span(title=cell.text, class=cell.flag ? "text-green" : "text-secondary")
+    | !{page.icon(cell.flag ? "circle-check" : "circle")}
+    span.visually-hidden= cell.text
+- else if (cell.kind == "time")
+  - if (cell.text.length)
+    time.text-nowrap(datetime=cell.text)= cell.text
+- else if (cell.kind == "link" && cell.href.length)
+  a(href=cell.href)= cell.text
+- else if (cell.kind == "percent")
+  span.text-nowrap #{cell.text.length ? cell.text : "0"} %
+- else if (cell.kind == "secret")
+  - if (cell.text.length)
+    details
+      summary= page.t("field.details")
+      pre.code.m-0.mt-2= cell.text
+- else
+  span.break= cell.text

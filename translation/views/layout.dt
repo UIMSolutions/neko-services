@@ -1,0 +1,153 @@
+//- Shell of every page: the collapsible left sidebar holds the navigation,
+//- the collapsible right sidebar profile, notifications, help and information.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+  body(hx-headers=`{"X-CSRF-Token": "` ~ page.csrf ~ `"}`, data-offline=page.t("ui.offline"))
+    .page
+      //- ── left sidebar ──────────────────────────────────────────────
+      aside#left-sidebar.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("ui.navigation"))
+        .container-fluid
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#left-menu", aria-controls="left-menu", aria-expanded="false", aria-label=page.t("ui.navigation"))
+            span.navbar-toggler-icon
+          .navbar-brand
+            a.d-flex.align-items-center(href=page.base, aria-label="Translation Hub")
+              | !{page.icon("language", "icon-md")}
+              span.brand-text.ms-2 Translation Hub
+          #left-menu.collapse.navbar-collapse
+            ul.navbar-nav
+              - foreach (g; page.navigation)
+                - if (g.label.length)
+                  li.nav-group-label
+                    span= page.t(g.label)
+                - foreach (i; g.items)
+                  li.nav-item(class=i.key == page.active ? "active" : "")
+                    a.nav-link(href=i.href, title=page.t(i.label), aria-current=i.key == page.active ? "page" : "false")
+                      span.nav-link-icon
+                        | !{page.icon(i.icon)}
+                      span.nav-link-title= page.t(i.label)
+          .sidebar-footer.d-none.d-lg-block
+            button.nav-link.w-100.py-2(type="button", data-toggle-sidebar="left", title=page.t("ui.toggleLeft") ~ " (Alt+[)", aria-label=page.t("ui.toggleLeft"), aria-controls="left-sidebar")
+              span.nav-link-icon.toggle-icon
+                | !{page.icon("layout-sidebar-left-collapse")}
+      //- ── content ───────────────────────────────────────────────────
+      .page-wrapper
+        header.navbar.navbar-expand.d-print-none.sticky-top
+          .container-fluid
+            form.flex-fill.me-3(action=page.base ~ "/search", method="get", role="search")
+              .input-icon
+                span.input-icon-addon
+                  | !{page.icon("search")}
+                input.form-control(type="search", name="q", placeholder=page.t("ui.search"), aria-label=page.t("ui.search"))
+            .navbar-nav.flex-row.align-items-center
+              .nav-item.dropdown
+                a.nav-link.px-2(href=page.base ~ "/help", data-bs-toggle="dropdown", role="button", aria-expanded="false", title=page.t("nav.help"), aria-label=page.t("nav.help"))
+                  | !{page.icon("help-circle")}
+                .dropdown-menu.dropdown-menu-end
+                  a.dropdown-item(href=page.base ~ "/help")
+                    | !{page.icon("help-circle", "dropdown-item-icon")}
+                    | #{page.t("nav.help")}
+                  a.dropdown-item(href=page.base ~ "/help#shortcuts")
+                    | !{page.icon("keyboard", "dropdown-item-icon")}
+                    | #{page.t("ui.shortcuts")}
+                  .dropdown-divider
+                  button.dropdown-item(type="button", data-bs-toggle="modal", data-bs-target="#about")
+                    | !{page.icon("info-circle", "dropdown-item-icon")}
+                    | #{page.t("ui.about")}
+              .nav-item.dropdown
+                a.nav-link.px-2(href="#", data-bs-toggle="dropdown", data-bs-auto-close="outside", role="button", aria-expanded="false", aria-label=page.t("ui.userMenu"))
+                  span.avatar.avatar-sm.bg-primary-lt= page.initials
+                  span.d-none.d-md-block.ps-2= page.displayName
+                .dropdown-menu.dropdown-menu-end.user-menu
+                  .px-3.py-2
+                    .fw-bold.break= page.displayName
+                    - if (!page.isDesktop)
+                      .small.text-secondary.break= page.user
+                      .small.text-secondary.break
+                        | !{page.icon("building", "me-1")}
+                        | #{page.t("term.tenant")}: #{page.tenant}
+                  .dropdown-divider
+                  a.dropdown-item(href=page.base ~ "/profile")
+                    | !{page.icon("user", "dropdown-item-icon")}
+                    | #{page.t("ui.profile")}
+                  - if (page.mode == "jwt")
+                    a.dropdown-item(href=page.base ~ "/password")
+                      | !{page.icon("key", "dropdown-item-icon")}
+                      | #{page.t("ui.changePassword")}
+                  .px-3.py-2
+                    include language
+                  - if (page.mode == "jwt")
+                    .dropdown-divider
+                    form(method="post", action=page.base ~ "/logout")
+                      input(type="hidden", name="_csrf", value=page.csrf)
+                      button.dropdown-item(type="submit")
+                        | !{page.icon("logout", "dropdown-item-icon")}
+                        | #{page.t("ui.logout")}
+                  - else if (page.mode == "xsuaa")
+                    .dropdown-divider
+                    a.dropdown-item(href="/do/logout")
+                      | !{page.icon("logout", "dropdown-item-icon")}
+                      | #{page.t("ui.logout")}
+              button.nav-link.px-2.position-relative(type="button", data-toggle-sidebar="right", title=page.t("ui.toggleRight") ~ " (Alt+])", aria-label=page.t("ui.toggleRight"), aria-controls="right-sidebar")
+                | !{page.icon("layout-sidebar-right")}
+                span#unread.badge.bg-red.text-red-fg.badge-pill.badge-notification(title=page.t("ui.notifications"), hidden)
+        main.page-body
+          .container-fluid
+            .d-flex.flex-wrap.align-items-center.gap-2.mb-3
+              h1.page-title.me-auto.break= page.title
+              block actions
+            - if (page.mode == "open")
+              .alert.alert-warning(role="status")= page.t("ui.openMode")
+            include flash
+            block content
+      //- ── right sidebar ─────────────────────────────────────────────
+      aside#right-sidebar(aria-label=page.t("enum.info"))
+        .d-flex.align-items-center.justify-content-between.p-3.border-bottom
+          h2.h3.m-0= page.t("enum.info")
+          button.btn-close(type="button", data-toggle-sidebar="right", aria-label=page.t("ui.close"), aria-controls="right-sidebar")
+        .p-3.border-bottom
+          a.d-flex.align-items-center.text-reset(href=page.base ~ "/profile", title=page.t("ui.profile"))
+            span.avatar.bg-primary-lt.me-2= page.initials
+            span
+              span.fw-bold.d-block.break= page.displayName
+              - if (!page.isDesktop)
+                span.small.text-secondary.d-block #{page.t("term.tenant")}: #{page.tenant}
+          - if (!page.isDesktop)
+            .subheader.mt-3.mb-1= page.t("ui.yourRights")
+            .badges-list
+              - foreach (s; page.allScopes)
+                - if (page.can(s))
+                  span.badge(class=page.scopeColor(s), title=page.t("scopeText." ~ s))= page.t("scope." ~ s)
+        #panel-notifications.p-3.border-bottom(hx-get=page.base ~ "/panel/notifications", hx-trigger="load, every 60s")
+          .subheader= page.t("ui.notifications")
+        - if (page.can("Read"))
+          details.p-3.border-bottom(open)
+            summary.subheader= page.t("nav.settings")
+            .mt-2
+              include language
+            a.d-inline-block.mt-2(href=page.base ~ "/settings")
+              | !{page.icon("settings", "me-1")}
+              | #{page.t("nav.settings")}
+        - if (page.help.length)
+          details.p-3.border-bottom(open)
+            summary.subheader= page.t("nav.help")
+            p.text-secondary.mt-2.mb-2= page.t(page.help)
+            a(href=page.base ~ "/help")= page.t("nav.help")
+        details.p-3
+          summary.subheader= page.t("ui.about")
+          .mt-2
+            include info
+    //- ── information about the program ────────────────────────────────
+    #about.modal.fade(tabindex="-1", role="dialog", aria-modal="true", aria-labelledby="about-title")
+      .modal-dialog.modal-dialog-centered(role="document")
+        .modal-content
+          .modal-header
+            h2#about-title.modal-title.h3 Translation Hub
+            button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("ui.close"))
+          .modal-body
+            include info
+          .modal-footer
+            a.btn.me-auto(href=page.base ~ "/help")= page.t("nav.help")
+            button.btn.btn-primary(type="button", data-bs-dismiss="modal")= page.t("ui.close")
+    #toasts(aria-live="polite")

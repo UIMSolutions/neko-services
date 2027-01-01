@@ -1,0 +1,96 @@
+name "translation"
+description "Translation Hub in the style of SAP BTP — software translation projects, texts, company glossary and asynchronous jobs. Multi-tenant (tenant registry, plans, quotas). Programs: server with web console (Tabler, htmx), headless service, desktop, command line client; or a library"
+homepage "https://github.com/UIMSolutions/uim-platform"
+authors "Ozan Nurettin Süel" "UI Manufaktur (R.I.P)"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+targetPath "build"
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "resources" "views" "public" // texts, templates and static files are part of the program
+
+// Shared platform library: vibe-d 0.10.x (HTTP, Diet, MongoDB), generic OData v4 engine, document stores.
+dependency "uim-foundation" version="~>0.3.0"
+dependency "uim-framework" version="~>26.12.4"
+dependency "dyaml" version="~>0.10.0"
+
+buildRequirements "allowWarnings" "silenceDeprecations"
+
+// One configuration per program. Each has its own main code, chosen by a version in source/app.d.
+//   dub build --config=server|service|desktop|cli        the programs, in build/
+//   dub test --config=test                               all tests
+//   dependency "translation"                           other projects get "library"
+
+// ── server: the whole web application (Cloud Foundry, Kubernetes, Podman, Docker) ──
+// console /ui, REST /api/v1/translation, OData /odata/v4/translation, login, tenants, roles
+configuration "server" {
+	targetType "executable"
+	targetName "neko-translation-server"
+	mainSourceFile "source/app.d"
+	versions "TranslationServer" "TranslationPostgres"
+	libs "sqlite3" "pq"
+}
+
+// ── service: the same API without the web console ──
+configuration "service" {
+	targetType "executable"
+	targetName "neko-translation-service"
+	mainSourceFile "source/app.d"
+	versions "TranslationHeadless" "TranslationPostgres"
+	excludedSourceFiles "source/uim/platform/translation/presentation/web/*"
+	libs "sqlite3" "pq"
+}
+
+// ── desktop: a window for the current user, no login; needs webkit2gtk-4.1 and gtk+-3.0 ──
+configuration "desktop" {
+	targetType "executable"
+	targetName "neko-translation-desktop"
+	mainSourceFile "source/app.d"
+	versions "TranslationDesktop"
+	dependency "webviewd" version="~>1.0.2"
+	libs "sqlite3"
+}
+
+// ── library: for other D programs, no entry point (example: examples/embedded) ──
+configuration "library" {
+	targetType "library"
+	targetName "neko-translation-library"
+	excludedSourceFiles "source/app.d"
+	versions "TranslationPostgres"
+	libs "sqlite3" "pq"
+}
+
+// ── cli: client of a running server or service; holds no storage and no business logic ──
+configuration "cli" {
+	targetType "executable"
+	targetName "neko-translation-cli"
+	mainSourceFile "source/app.d"
+	versions "TranslationCli"
+	excludedSourceFiles "source/uim/platform/translation/package.d" \
+		"source/uim/platform/translation/composition/*" \
+		"source/uim/platform/translation/ports/*" \
+		"source/uim/platform/translation/application/package.d" \
+		"source/uim/platform/translation/persistence/*" \
+		"source/uim/platform/translation/infrastructure/*" \
+		"source/uim/platform/translation/application/usecases/*" \
+		"source/uim/platform/translation/application/services/*" \
+		"source/uim/platform/translation/presentation/package.d" \
+		"source/uim/platform/translation/presentation/cli/package.d" \
+		"source/uim/platform/translation/presentation/cli/arguments.d" \
+		"source/uim/platform/translation/presentation/cli/commands.d" \
+		"source/uim/platform/translation/presentation/http/*" \
+		"source/uim/platform/translation/presentation/odata/*" \
+		"source/uim/platform/translation/presentation/web/*" \
+		"source/uim/platform/translation/presentation/webview/*"
+}
+
+// ── test: unit tests in the modules; use cases, HTTP and architecture in tests/ ──
+configuration "test" {
+	targetType "library"
+	targetName "neko-translation-test"
+	sourcePaths "source" "tests"
+	excludedSourceFiles "source/app.d"
+	versions "TranslationPostgres"
+	libs "sqlite3" "pq"
+}

@@ -1,0 +1,21 @@
+- if (refused.length)
+  .card-body
+    .alert.alert-danger.m-0(role="alert")= refused
+- else if (translated.length == 0)
+  .card-body.text-secondary= page.t("help.translate")
+- else
+  .card-header
+    h2.card-title= page.t("field.translation")
+    .card-actions
+      span.badge(class=page.qualityColor(quality)) #{page.t("ui.averageQuality")}: #{quality} %
+  .list-group.list-group-flush
+    - foreach (x; translated)
+      .list-group-item
+        .small.text-secondary.break= x.sourceText
+        .d-flex.align-items-center.gap-2
+          .fw-bold.break.me-auto= x.translatedText
+          - if (x.glossaryHits > 0)
+            span.badge.bg-azure-lt #{page.t("field.glossaryHits")}: #{x.glossaryHits}
+          - if (x.truncationRisk)
+            span.badge.bg-orange-lt= page.t("ui.tooLong")
+          span.badge(class=page.qualityColor(x.qualityScore)) #{x.qualityScore} %

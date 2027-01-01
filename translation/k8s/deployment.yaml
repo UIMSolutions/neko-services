@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-translation
+  labels:
+    app: cloud-translation
+    part-of: uim-platform
+spec:
+  # The storages file and sqlite belong to one process: one replica, and Recreate
+  # instead of a rolling update. For PostgreSQL see README.md, "Kubernetes".
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cloud-translation
+  template:
+    metadata:
+      labels:
+        app: cloud-translation
+    spec:
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: cloud-translation
+        image: uim-platform/translation:latest
+        ports:
+        - containerPort: 8096
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: cloud-translation-config
+        env:
+        - name: TRANSLATION_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cloud-translation-secrets
+              key: jwtSecret
+        - name: TRANSLATION_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cloud-translation-secrets
+              key: adminPassword
+        - name: TRANSLATION_POSTGRES_URL # only for TRANSLATION_STORAGE=postgres
+          valueFrom:
+            secretKeyRef:
+              name: cloud-translation-secrets
+              key: postgresUrl
+              optional: true
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: tmp # uploaded backups and imports
+          mountPath: /tmp
+        livenessProbe: # the process answers
+          httpGet:
+            path: /health/live
+            port: 8096
+          initialDelaySeconds: 5
+          periodSeconds: 30
+          timeoutSeconds: 3
+        readinessProbe: # so does the storage
+          httpGet:
+            path: /health/ready
+            port: 8096
+          initialDelaySeconds: 3
+          periodSeconds: 10
+          timeoutSeconds: 3
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        securityContext:
+          runAsNonRoot: true
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: cloud-translation-data
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cloud-translation-data
+  labels:
+    app: cloud-translation
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

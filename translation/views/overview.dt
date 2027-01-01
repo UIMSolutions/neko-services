@@ -1,0 +1,60 @@
+extends layout
+
+block actions
+  - if (seedable)
+    form(method="post", action=page.base ~ "/seed")
+      input(type="hidden", name="_csrf", value=page.csrf)
+      button.btn.btn-primary(type="submit")
+        | !{page.icon("plus")}
+        | #{page.t("ui.seed")}
+
+block content
+  .row.row-cards
+    - foreach (k; totals)
+      .col-sm-6.col-xxl-3
+        a.card.card-sm.card-link.h-100(href=k.href)
+          .card-body.d-flex.align-items-center
+            span.avatar.me-3(class=k.css)
+              | !{page.icon(k.icon)}
+            div.tile-text
+              .h2.m-0= k.value
+              div= k.label
+              .small.text-secondary= k.sub
+  .row.row-cards.mt-1
+    .col-lg-6
+      .card
+        .card-header
+          h2.card-title= page.t("ui.situation")
+          .card-actions
+            span.badge(class=page.qualityColor(quality)) #{page.t("ui.averageQuality")}: #{quality} %
+        .list-group.list-group-flush
+          - foreach (k; states)
+            a.list-group-item.list-group-item-action.d-flex.align-items-center(href=k.href)
+              | !{page.icon(k.icon, "text-secondary me-2")}
+              span.me-auto= k.label
+              span.badge(class=k.css)= k.value
+    - if (!page.isDesktop)
+      .col-lg-6
+        .card
+          .card-header
+            h2.card-title= page.t("ui.quotas")
+          .card-body
+            - foreach (q; quotas)
+              .d-flex.justify-content-between
+                a(href=q.href)= q.label
+                span.text-secondary= q.text
+              - if (q.limit > 0)
+                progress.mb-3(value=q.used, max=q.limit, aria-label=q.label)
+              - else
+                .mb-3
+  - if (open.length)
+    .card.mt-3
+      .card-header
+        h2.card-title= page.t("ui.openProjects")
+      .list-group.list-group-flush
+        - foreach (p; open)
+          a.list-group-item.list-group-item-action(href=page.objectUrl("projects", p.id.value))
+            .d-flex.mb-1
+              span.fw-bold.me-auto.break= p.name
+              span.text-secondary.text-nowrap #{p.completionPercent} %
+            progress(value=p.completionPercent, max="100", aria-label=p.name)

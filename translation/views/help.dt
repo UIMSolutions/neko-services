@@ -1,0 +1,32 @@
+extends layout
+
+block content
+  .row.row-cards
+    .col-lg-8
+      .card
+        .list-group.list-group-flush
+          - foreach (topic; topics)
+            .list-group-item
+              h2.h3.mb-1
+                a(href=topic.href)
+                  | !{page.icon(topic.icon, "me-1")}
+                  | #{page.t(topic.label)}
+              .text-secondary= page.t("help." ~ topic.key)
+    .col-lg-4
+      .card.mb-3
+        .card-header
+          h2.card-title= page.t("ui.about")
+        .card-body
+          .h3 Translation Hub
+          include info
+      #shortcuts.card
+        .card-header
+          h2.card-title= page.t("ui.shortcuts")
+        .card-body
+          dl.m-0
+            dt
+              kbd Alt+[
+            dd= page.t("ui.toggleLeft")
+            dt
+              kbd Alt+]
+            dd= page.t("ui.toggleRight")

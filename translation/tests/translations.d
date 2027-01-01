@@ -1,0 +1,199 @@
+/****************************************************************************************************************
+* Copyright: © 2018-2026 Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
+* License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
+* Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
+*****************************************************************************************************************/
+/// The translation from the glossary to the finished project, through the
+/// composition root.
+module tests.translations;
+
+import uim.platform.translation;
+
+@safe:
+
+version (unittest) {
+  private enum t = TenantId("default");
+
+  private Caller jane() {
+    return Caller.withScopes("jane", [readScope, writeScope]);
+  }
+
+  private TranslationContainer container() {
+    auto c = new TranslationContainer(loadTranslationConfig(["storage": Json("memory"), "maxBatchSize": Json(3)], "/nonexistent"));
+    c.audit.log = false;
+    return c;
+  }
+
+  private bool fails(TranslationErrorKind kind, scope void delegate() @safe dg) {
+    return failsWith(kind, dg);
+  }
+
+  private alias Kind = TranslationErrorKind;
+
+  private GlossaryEntryInput term(string source, string target, bool mandatory, string to = "de") {
+    return GlossaryEntryInput("EN", to, source, target, "", "", mandatory);
+  }
+}
+
+/// Glossary and translation without storing anything.
+unittest {
+  auto c = container();
+  auto p = c.ports;
+  auto invoice = p.glossary.create(createCommand(t, jane, "", term("invoice", "Faktura", true)));
+  assert(invoice.name == "invoice (en→de)");
+  assert(fails(Kind.conflict, () { p.glossary.create(createCommand(t, jane, "", term("Invoice", "Rechnung", true))); }));
+  assert(fails(Kind.invalid, () { p.glossary.create(createCommand(t, jane, "", term("x", "y", true, "en"))); }));
+  p.glossary.create(createCommand(t, jane, "", term("customer", "Debitor", false)));
+
+  auto r = TranslateTextsRequest(t, jane, "en", "de", ["Save", "Open invoice", "Delete customer"]);
+  auto result = p.translate.translateTexts(r);
+  assert(result.count == 3 && result.provider == TranslationProvider.machineMt);
+  assert(result.translations[0].translatedText == "Speichern");
+  assert(result.translations[1].translatedText.canFind("Faktura") && result.translations[1].glossaryHits == 1);
+  assert(!result.translations[2].translatedText.canFind("Debitor"), "optional entries are for companyMltr");
+  r.provider = "companyMltr";
+  assert(p.translate.translateTexts(r).translations[2].translatedText.canFind("Debitor"));
+  r.texts ~= "one too many";
+  assert(fails(Kind.invalid, () { p.translate.translateTexts(r); }));
+  r.texts = ["x"];
+  r.provider = "babelfish";
+  assert(fails(Kind.invalid, () { p.translate.translateTexts(r); }));
+  r.provider = "";
+  r.caller = Caller.withScopes("vic", [readScope]);
+  assert(fails(Kind.forbidden, () { p.translate.translateTexts(r); }));
+
+  auto d = TranslateDocumentRequest(t, jane, "en", "de", `{"title": "Invoice", "count": 3, "items": ["Save", "Cancel"]}`, "application/json");
+  auto j = parseJsonString(p.translate.translateDocument(d).translatedContent);
+  assert(j["title"].get!string == "Faktura" && j["count"].get!long == 3 && j["items"][1].get!string == "Abbrechen");
+  d.content = "[".replicate(5000) ~ "]".replicate(5000);
+  assert(fails(Kind.invalid, () { p.translate.translateDocument(d); }), "nested too deeply");
+  d.contentType = "text/x-java-properties";
+  d.content = "# comment\nbutton.save=Save\nbutton.cancel=Cancel";
+  assert(p.translate.translateDocument(d).translatedContent == "# comment\nbutton.save=Speichern\nbutton.cancel=Abbrechen");
+}
+
+/// Project, texts, review, jobs, archive.
+unittest {
+  auto c = container();
+  auto p = c.ports;
+  p.glossary.create(createCommand(t, jane, "", term("invoice", "Faktura", true)));
+  ProjectInput i;
+  i.name = "Webshop";
+  i.targetLanguages = ["de", "fr", "xx"];
+  assert(fails(Kind.invalid, () { p.projects.create(createCommand(t, jane, "", i)); }), "unsupported language");
+  i.targetLanguages = ["de", "FR"];
+  i.projectType = "git";
+  assert(fails(Kind.invalid, () { p.projects.create(createCommand(t, jane, "", i)); }), "repository missing");
+  i.repositoryUrl = "https://github.com/acme/webshop.git";
+  auto project = p.projects.create(createCommand(t, jane, "", i));
+  auto pid = project.id;
+  assert(project.status == ProjectStatus.draft && project.targetLanguages == ["de", "fr"] && project.baseBranch == "main");
+  assert(fails(Kind.conflict, () { p.projects.create(createCommand(t, jane, "", i)); }), "name taken");
+
+  ProjectText add(string key, string source, string type = "uiText") {
+    return p.texts.create(createCommand(t, jane, "", ProjectTextInput(pid.value, key, source, type)));
+  }
+
+  assert(fails(Kind.invalid, () { add("BUTTON SAVE", "Save"); }));
+  auto save = add("BUTTON_SAVE", "Save");
+  assert(fails(Kind.conflict, () { add("BUTTON_SAVE", "Save"); }));
+  auto message = add("MSG_INVOICE", "Invoice not found", "errorMessage");
+  assert(p.projects.get(t, pid, jane).textCount == 2);
+
+  p.projects.activate(t, pid, jane);
+  assert(fails(Kind.conflict, () { p.projects.activate(t, pid, jane); }));
+  project = p.projects.translate(t, pid, false, jane);
+  assert(project.status == ProjectStatus.completed && project.completionPercent == 100);
+  string translation(ProjectTextId id, string language) {
+    return translationFor(p.texts.get(t, id, jane).translations, language).text;
+  }
+
+  assert(translation(save.id, "de") == "Speichern" && translation(save.id, "fr") == "Enregistrer");
+  assert(translation(message.id, "de") == "Faktura nicht gefunden");
+
+  // by a person: reviewed, and kept by the machine
+  p.texts.setTranslation(t, save.id, "de", "Sichern", jane);
+  assert(fails(Kind.ruleViolation, () { p.texts.setTranslation(t, save.id, "es", "Guardar", jane); }));
+  assert(p.texts.review(t, save.id, "fr", jane).status == TextStatus.reviewed);
+  assert(fails(Kind.conflict, () { p.texts.review(t, save.id, "", jane); }));
+  p.projects.translate(t, pid, true, jane);
+  assert(translation(save.id, "de") == "Sichern");
+
+  // another language: in progress again
+  i.targetLanguages = ["de", "fr", "es"];
+  project = p.projects.update(updateCommand(t, jane, pid.value, i, "targetLanguages"));
+  assert(project.status == ProjectStatus.inProgress && project.completionPercent == 66);
+  i.sourceLanguage = "nl";
+  assert(fails(Kind.conflict, () { p.projects.update(updateCommand(t, jane, pid.value, i, "sourceLanguage")); }));
+
+  // a new source text discards its translations
+  auto changed = p.texts.update(updateCommand(t, jane, message.id.value, ProjectTextInput("", "", "Invoice is required"), "sourceText"));
+  assert(changed.status == TextStatus.untranslated);
+  p.texts.translate(t, message.id, jane);
+  assert(translation(message.id, "es").canFind("obligatorio"));
+
+  // ── jobs
+  JobInput j;
+  j.sourceLanguage = "en";
+  j.targetLanguage = "fr";
+  assert(fails(Kind.invalid, () { p.jobs.create(createCommand(t, jane, "", j)); }), "no content");
+  j.content = "Welcome\nPlease enter your password";
+  auto job = p.jobs.create(createCommand(t, jane, "", j));
+  assert(job.status == JobStatus.pending);
+  assert(fails(Kind.conflict, () { p.jobs.update(updateCommand(t, jane, job.id.value, j, "content")); }));
+  JobInput s;
+  s.jobType = "software";
+  s.projectId = "Webshop"; // by name
+  s.targetLanguage = "es";
+  p.jobs.create(createCommand(t, jane, "", s));
+  assert(fails(Kind.conflict, () { p.projects.remove(t, pid, jane); }), "open job");
+
+  auto report = p.jobs.processPending(t, 0, jane);
+  assert(report.processed == 2 && report.completed == 2, report.messages.join("; "));
+  job = p.jobs.get(t, job.id, jane);
+  assert(job.status == JobStatus.completed && job.translatedContent == "Bienvenue\nVeuillez saisir vos mot de passe");
+  assert(job.qualityLevel != QualityLevel.unknown && p.projects.get(t, pid, jane).status == ProjectStatus.completed);
+  assert(fails(Kind.conflict, () { p.jobs.process(t, job.id, jane); }));
+  assert(fails(Kind.conflict, () { p.jobs.cancel(t, job.id, jane); }));
+  auto third = p.jobs.create(createCommand(t, jane, "", j)).id;
+  p.jobs.cancel(t, third, jane);
+  p.jobs.retry(t, third, jane);
+  new JobWorker(p.jobs, () => [t.value]).tick();
+  assert(p.jobs.get(t, third, jane).status == JobStatus.completed);
+
+  // ── archived projects are read-only
+  p.projects.archive(t, pid, jane);
+  assert(fails(Kind.conflict, () { p.texts.translate(t, save.id, jane); }));
+  assert(fails(Kind.conflict, () { p.jobs.create(createCommand(t, jane, "", s)); }));
+  p.projects.reopen(t, pid, jane);
+
+  auto stats = p.statistics.compute(t);
+  assert(stats.projects == 1 && stats.texts == 2 && stats.translations == 6 && stats.glossaryMandatory == 1);
+  assert(stats.jobs == 3 && stats.jobsCompleted == 3 && stats.averageQuality > 0 && stats.targetLanguages == ["de", "es", "fr"]);
+  p.projects.remove(t, pid, jane);
+  assert(p.texts.list(t, jane).length == 0, "the texts go with the project");
+}
+
+/// A provider that is switched off, and a job that was interrupted.
+unittest {
+  auto c = new TranslationContainer(loadTranslationConfig(["storage": Json("memory"), "providers": Json("mltr,machineMt")], "/nonexistent"));
+  c.audit.log = false;
+  auto r = TranslateTextsRequest(t, jane, "en", "de", ["Save"], "llm");
+  assert(failsWith(TranslationErrorKind.ruleViolation, () { c.ports.translate.translateTexts(r); }));
+  assert(c.ports.catalog.providers.count!(p => p.available) == 2);
+
+  auto job = c.ports.jobs.create(createCommand(t, jane, "", JobInput("text", "", "en", "de", "", "", "text/plain", "Save")));
+  job.status = JobStatus.processing;
+  job.startedAt = nowStdTime - 2 * staleJobSeconds * 10_000_000;
+  c.repositories.jobs.save(job);
+  assert(c.ports.jobs.processPending(t, 0, jane).completed == 1);
+}
+
+/// All languages of NATO members and Japanese can be translated and shown.
+unittest {
+  foreach (language; ["bg", "cnr", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "is", "it", "ja", "lb", "lt", "lv", "mk",
+      "nb", "nl", "pl", "pt", "ro", "sk", "sl", "sq", "sv", "tr"]) {
+    assert(supportedLanguages.canFind(language), language);
+    assert(isTranslationLanguage(language), language);
+  }
+}

@@ -1,0 +1,29 @@
+doctype html
+html(lang=page.lang)
+  head
+    include head
+  body
+    main.page.page-center
+      .container.container-tight.py-4
+        .text-center.mb-3
+          .text-primary
+            | !{page.icon("language", "icon-hero")}
+          .h2 Translation Hub
+        .card.card-md
+          .card-body
+            h1.h2.text-center.mb-4= page.title
+            include flash
+            form(method="post", action=page.base ~ "/login")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              .mb-3
+                label.form-label(for="username")= page.t("field.userName")
+                input#username.form-control(type="text", name="username", value=user, required, autofocus, autocomplete="username")
+              .mb-3
+                label.form-label(for="password")= page.t("field.password")
+                input#password.form-control(type="password", name="password", required, autocomplete="current-password")
+              .mb-3
+                label.form-label(for="tenant")= page.t("term.tenant")
+                input#tenant.form-control(type="text", name="tenant", value=tenant, autocomplete="organization")
+              button.btn.btn-primary.w-100(type="submit")= page.t("ui.login")
+        .mt-3
+          include language

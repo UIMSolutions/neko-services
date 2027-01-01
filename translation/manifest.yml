@@ -1,0 +1,38 @@
+# SAP BTP, Cloud Foundry. Once per space (names of the PostgreSQL offering differ per landscape):
+#   cf create-service xsuaa application translation-xsuaa -c approuter/xs-security.json
+#   cf create-service postgresql-db trial translation-db
+# Then, with an image in a registry that Cloud Foundry can reach:
+#   cf push --var image=registry.example.com/uim-platform/translation:2.0.0 --var domain=cfapps.eu10.hana.ondemand.com
+# The disk of an app is emptied at each restart, so the storage must be a database.
+# The approuter does the login; the bound XSUAA service replaces the built-in users.
+applications:
+  - name: translation-srv
+    docker:
+      image: ((image))
+    memory: 256M
+    disk_quota: 512M
+    instances: 1
+    health-check-type: http
+    health-check-http-endpoint: /health/live
+    # No requests while the storage does not answer
+    readiness-health-check-type: http
+    readiness-health-check-http-endpoint: /health/ready
+    routes:
+      - route: translation-srv.((domain))
+    env:
+      TRANSLATION_STORAGE: postgres
+    services:
+      - translation-xsuaa
+      - translation-db
+
+  - name: translation
+    path: approuter
+    buildpacks: [nodejs_buildpack]
+    memory: 256M
+    routes:
+      - route: translation.((domain))
+    env:
+      destinations: >
+        [{"name": "translation-srv", "url": "https://translation-srv.((domain))", "forwardAuthToken": true}]
+    services:
+      - translation-xsuaa

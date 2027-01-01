@@ -1,0 +1,58 @@
+extends layout
+
+block content
+  .row.row-cards
+    .col-md-7
+      - if (page.account.isNull)
+        .card
+          .card-body
+            dl.m-0
+              dt= page.t("field.userName")
+              dd= page.user
+              dt= page.t("field.language")
+              dd
+                include language
+      - else
+        form.card(method="post", action=page.base ~ "/profile")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-body
+            .mb-3
+              label.form-label= page.t("field.userName")
+              .form-control-plaintext= page.user
+            .mb-3
+              label.form-label(for="displayName")= page.t("field.displayName")
+              input#displayName.form-control(type="text", name="displayName", value=name, maxlength="256", autocomplete="name")
+            .mb-3
+              label.form-label(for="email")= page.t("field.email")
+              input#email.form-control(type="email", name="email", value=email, autocomplete="email")
+            .mb-3
+              label.form-label(for="language")= page.t("field.language")
+              select#language.form-select(name="language")
+                - foreach (l; page.languages)
+                  option(value=l, selected=l == language, lang=l)= page.languageName(l)
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")= page.t("ui.save")
+    .col-md-5
+      .card
+        .card-body
+          .d-flex.align-items-center.mb-3
+            span.avatar.avatar-lg.bg-primary-lt.me-3= page.initials
+            div
+              .h3.m-0.break= page.displayName
+              - if (!page.isDesktop)
+                .text-secondary.break #{page.t("term.tenant")}: #{page.tenant}
+          - if (page.roles.length && !page.isDesktop)
+            .subheader.mb-1= page.t("nav.roles")
+            .badges-list.mb-3
+              - foreach (r; page.roles)
+                span.badge.bg-azure-lt= r
+          .subheader.mb-1= page.t("ui.yourRights")
+          - foreach (s; page.allScopes)
+            - if (page.can(s))
+              .mb-1
+                span.badge(class=page.scopeColor(s))= page.t("scope." ~ s)
+                span.text-secondary.small.ms-1= page.t("scopeText." ~ s)
+          - if (page.mode == "jwt")
+            a.btn.mt-3(href=page.base ~ "/password")
+              | !{page.icon("key")}
+              | #{page.t("ui.changePassword")}

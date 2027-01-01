@@ -1,0 +1,7 @@
+name "translation-embedded"
+description "Translation Hub as a part of another D program"
+license "Apache-2.0"
+targetPath "build"
+dependency "translation" path="../.."
+// other projects get the configuration "library" of translation
+subConfiguration "translation" "library"

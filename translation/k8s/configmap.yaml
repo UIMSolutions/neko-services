@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-translation-config
+  labels:
+    app: cloud-translation
+    part-of: uim-platform
+data:
+  TRANSLATION_HOST: "0.0.0.0"
+  TRANSLATION_PORT: "8096"
+  TRANSLATION_STORAGE: "file" # file | sqlite | postgres | mongodb | memory
+  TRANSLATION_DATA_FILE: "/data/translation.json"
+  TRANSLATION_SQLITE_FILE: "/data/translation.db"
+  TRANSLATION_DEFAULT_TENANT: "default"
+  # built-in login; the JWT secret and the first administrator password come
+  # from the secret (secret.example.yaml)
+  TRANSLATION_AUTH_MODE: "jwt"
+  TRANSLATION_DEFAULT_LANGUAGE: "en"
+  TRANSLATION_LOG_RETENTION_DAYS: "30"
+  TRANSLATION_JOB_INTERVAL_SECONDS: "5" # 0 = do not process jobs
+  # After SIGTERM: report "not ready" while the endpoints are updated, then finish
+  # running requests. Together less than terminationGracePeriodSeconds.
+  TRANSLATION_SHUTDOWN_DELAY_SECONDS: "5"
+  TRANSLATION_SHUTDOWN_GRACE_SECONDS: "15"

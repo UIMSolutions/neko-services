@@ -1,0 +1,31 @@
+//- one form field: FieldView f
+- if (f.type == "bool")
+  .col-md-6
+    label.form-check.form-switch.mt-md-4
+      input.form-check-input(type="checkbox", name=f.name, checked=f.value == "true", disabled=f.disabled)
+      span.form-check-label= f.label
+- else if (f.type == "multi")
+  .col-12
+    fieldset(data-required-group=page.t("ui.required"))
+      legend.form-label.fs-4(class=f.required ? "required" : "")= f.label
+      - foreach (o; f.options)
+        label.form-check.form-check-inline
+          input.form-check-input(type="checkbox", name=f.name, value=o.value, checked=o.selected, disabled=f.disabled)
+          span.form-check-label= o.text
+- else
+  div(class=f.type == "area" || f.type == "code" ? "col-12" : "col-md-6", data-only-field=f.onlyField.length ? f.onlyField : null, data-only-value=f.onlyField.length ? f.onlyValue : null, data-needed=f.onlyField.length && f.required ? "true" : null)
+    label.form-label(for="f-" ~ f.name, class=f.required ? "required" : "")= f.label
+    - if (f.type == "select")
+      select.form-select(id="f-" ~ f.name, name=f.name, required=f.required, disabled=f.disabled)
+        - foreach (o; f.options)
+          option(value=o.value, selected=o.selected)= o.text
+    - else if (f.type == "area")
+      textarea.form-control(id="f-" ~ f.name, name=f.name, rows="3", required=f.required, disabled=f.disabled)= f.value
+    - else if (f.type == "code")
+      textarea.form-control.code(id="f-" ~ f.name, name=f.name, rows="12", spellcheck="false", required=f.required, disabled=f.disabled)= f.value
+    - else if (f.type == "password")
+      input.form-control(id="f-" ~ f.name, type="password", name=f.name, required=f.required, disabled=f.disabled, autocomplete="new-password")
+    - else
+      input.form-control(id="f-" ~ f.name, type=f.type, name=f.name, value=f.value, required=f.required, disabled=f.disabled)
+    - if (f.hint.length)
+      .form-hint= f.hint

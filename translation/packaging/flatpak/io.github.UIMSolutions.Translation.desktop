@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Translation Hub
+Comment=Translate software texts and manage translation projects
+Comment[de]=Softwaretexte übersetzen und Übersetzungsprojekte verwalten
+Comment[ja]=ソフトウェアのテキストを翻訳し、翻訳プロジェクトを管理
+Exec=neko-translation-desktop desktop
+Icon=io.github.UIMSolutions.Translation
+Categories=Development;Translation;
+Terminal=false

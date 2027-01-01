@@ -1,0 +1,11 @@
+meta(charset="utf-8")
+meta(name="viewport", content="width=device-width, initial-scale=1")
+//- htmx shows error responses, too
+meta(name="htmx-config", content=`{"includeIndicatorStyles": false, "allowEval": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "...", "swap": true}]}`)
+link(rel="icon", href="data:,")
+title #{page.title} · Translation Hub
+link(rel="stylesheet", href=page.asset("tabler.min.css"))
+link(rel="stylesheet", href=page.asset("console.css"))
+script(src=page.asset("console.js"))
+script(src=page.asset("tabler.min.js"), defer)
+script(src=page.asset("htmx.min.js"), defer)

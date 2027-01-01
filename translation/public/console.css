@@ -1,0 +1,60 @@
+/* Translation Hub console: the two collapsible sidebars and a few additions to tabler.io */
+:root { --left-width: 16rem; --left-collapsed: 4.5rem; --right-width: 20rem; }
+.toggle-icon { transition: transform .2s ease; }
+.nav-group-label { padding: 1rem 1rem .25rem; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .65; }
+#left-sidebar .sidebar-footer { padding: .5rem; }
+#left-sidebar .nav-link-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (min-width: 992px) {
+  #left-sidebar.navbar-vertical { width: var(--left-width); transition: width .2s ease; overflow: hidden; }
+  #left-sidebar > .container-fluid { display: flex; flex-direction: column; flex-wrap: nowrap; height: 100vh; min-height: 0; }
+  #left-sidebar .navbar-collapse { flex: 1 1 auto; min-height: 0; overflow: hidden auto; align-items: stretch; }
+  #left-sidebar .sidebar-footer { flex: 0 0 auto; border-top: 1px solid rgba(255, 255, 255, .1); }
+  #left-sidebar.navbar-vertical ~ .page-wrapper { margin-left: var(--left-width); transition: margin .2s ease; }
+
+  html.left-collapsed #left-sidebar.navbar-vertical { width: var(--left-collapsed); }
+  html.left-collapsed #left-sidebar.navbar-vertical ~ .page-wrapper { margin-left: var(--left-collapsed); }
+  html.left-collapsed #left-sidebar .nav-link-title,
+  html.left-collapsed #left-sidebar .brand-text,
+  html.left-collapsed #left-sidebar .nav-group-label span { display: none; }
+  html.left-collapsed #left-sidebar .nav-group-label { margin: .5rem .75rem; padding: 0; border-top: 1px solid rgba(255, 255, 255, .15); }
+  html.left-collapsed #left-sidebar .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  html.left-collapsed #left-sidebar .nav-link-icon { margin: 0; }
+  html.left-collapsed #left-sidebar .toggle-icon { transform: rotate(180deg); }
+}
+
+#right-sidebar {
+  position: fixed; inset: 0 0 0 auto; width: min(var(--right-width), 100vw); z-index: 1035; overflow-y: auto;
+  background: var(--tblr-bg-surface); border-left: 1px solid var(--tblr-border-color);
+  transition: transform .2s ease, visibility .2s;
+}
+html.right-collapsed #right-sidebar { transform: translateX(100%); visibility: hidden; }
+@media (min-width: 1200px) {
+  html:not(.right-collapsed) .page-wrapper { margin-right: var(--right-width); }
+}
+@media (max-width: 1199.98px) {
+  #right-sidebar { box-shadow: -.5rem 0 1.5rem rgba(0, 0, 0, .15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #left-sidebar, #right-sidebar, .page-wrapper, .toggle-icon { transition: none !important; }
+}
+
+.code { font-family: var(--tblr-font-monospace); font-size: .8125rem; line-height: 1.45; tab-size: 2; }
+pre.code { max-height: 28rem; overflow: auto; }
+.break { overflow-wrap: anywhere; }
+.tile-text { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.icon-hero { width: 3rem; height: 3rem; }
+.cell-sub { max-width: 26rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.right-button { min-width: 2.5rem; }
+.htmx-request.right-button { opacity: .4; }
+progress { width: 100%; height: .5rem; accent-color: var(--tblr-primary); }
+#toasts { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); z-index: 1100; }
+.w-qty { width: 5rem; }
+#unread.badge-notification { top: .35rem; right: 0; transform: none; }
+#toasts:empty { display: none; }
+.btn.btn-icon { min-width: 2rem; }
+.user-menu { min-width: 16rem; }
+.tile-text { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.info { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; }
+.info dd { margin: 0; overflow-wrap: anywhere; }
+summary.subheader { cursor: pointer; }

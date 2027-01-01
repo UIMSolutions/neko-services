@@ -1,0 +1,31 @@
+//- the translations of a text, one per target language; the answer to their changes, too
+#translations.card.mt-3
+  .card-header
+    h2.card-title= page.t("ui.translations")
+  .list-group.list-group-flush
+    - foreach (x; translations)
+      .list-group-item
+        form(method="post", action=page.base ~ "/texts/" ~ page.url(id) ~ "/translation", hx-post=page.base ~ "/texts/" ~ page.url(id) ~ "/translation", hx-target="#translations", hx-swap="outerHTML")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          input(type="hidden", name="language", value=x.language)
+          .d-flex.flex-wrap.align-items-center.gap-2.mb-2
+            label.fw-bold.me-auto(for="t-" ~ x.language) #{x.languageName} (#{x.language})
+            - if (x.text.length)
+              span.small.text-secondary= x.provider
+              - if (x.glossaryHits > 0)
+                span.badge.bg-azure-lt #{page.t("field.glossaryHits")}: #{x.glossaryHits}
+              - if (x.tooLong)
+                span.badge.bg-orange-lt= page.t("ui.tooLong")
+              span.badge(class=page.qualityColor(x.quality), title=page.t("field.quality")) #{x.quality} %
+              - if (x.reviewed)
+                span.badge.bg-green-lt= page.t("enum.reviewed")
+            - else
+              span.badge.bg-secondary-lt= page.t("enum.untranslated")
+          textarea.form-control(id="t-" ~ x.language, name="text", rows="2", lang=x.language, dir=x.rightToLeft ? "rtl" : "ltr", required, disabled=!translatable)= x.text
+          - if (translatable)
+            .mt-2.d-flex.gap-2.justify-content-end
+              - if (x.text.length && !x.reviewed)
+                button.btn.btn-sm(type="submit", formnovalidate, formaction=page.base ~ "/texts/" ~ page.url(id) ~ "/review", hx-post=page.base ~ "/texts/" ~ page.url(id) ~ "/review", hx-target="#translations", hx-swap="outerHTML")
+                  | !{page.icon("circle-check")}
+                  | #{page.t("ui.review")}
+              button.btn.btn-sm.btn-primary(type="submit")= page.t("ui.save")

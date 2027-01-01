@@ -1,0 +1,12 @@
+//- information about the program
+dl.info.m-0
+  dt= page.t("ui.version")
+  dd= page.version_
+  dt= page.t("ui.mode")
+  dd= page.t(page.isDesktop ? "ui.modeDesktop" : "ui.modeServer")
+  dt= page.t("ui.architecture")
+  dd= page.architecture
+  dt= page.t("ui.storage")
+  dd= page.storage
+  dt= page.t("ui.license")
+  dd Apache 2.0 (Tabler, htmx: MIT, 0BSD)

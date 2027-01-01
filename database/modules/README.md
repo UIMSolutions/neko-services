@@ -53,3 +53,27 @@ done
 
 HDB_TEST_POSTGRES_URL enables the same integration test on a disposable PostgreSQL
 database. The test claims the store and deletes its random test subtree.
+
+## Model libraries and optional startup validation
+
+Use `:key-value`, `:document`, `:spatial`, `:graph`, `:time-series` and `:vector`
+independently. These libraries compile the original source modules. Document and
+spatial share `:json-values`. The vector package contains vector operations only.
+Adding a package does not publish an endpoint or migrate existing data.
+
+The optional [profile adapter](profile/dub.sdl) expects sibling checkouts of
+neko-services and [neko-data-foundation](https://github.com/UIMSolutions/neko-data-foundation/tree/ba0004642d62f86ac0a902cbf464a58528128863).
+Only the dependency-free capabilities contract is linked. Test from
+`database/modules/profile` with `dub test --compiler=ldc2 --skip-registry=all`.
+
+```d
+import neko.services.database.profile : requireModels;
+// configuredRouter is built by the composition root.
+auto checked = requireModels(configuredRouter, ["key-value", "document"]);
+```
+
+This startup check rejects an empty list, missing models, unknown identifiers and
+duplicates before attempting repository access. Keys map to key-value, documents
+to document, locations to spatial, nodes to graph and series to time-series.
+SQL and vector operations lie outside this router. Continue to enforce tenant
+authorization and health checks separately. Existing server configuration remains unchanged.

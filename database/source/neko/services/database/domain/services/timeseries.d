@@ -140,7 +140,9 @@ class TimeSeries : ITimeSeries {
   }
 
   override string[string] tags() const {
-    return _tags.dup;
+    string[string] snapshot;
+    foreach (key, value; _tags) snapshot[key] = value;
+    return snapshot;
   }
 
   /// Detached copy in timestamp order, including duplicate timestamps.
@@ -466,6 +468,10 @@ unittest {
   auto db = new TimeSeriesDatabase;
   auto t = SysTime(100);
   auto tags = ["a":"b;c=d"];
+  auto series = new TimeSeries("m", tags);
+  auto snapshot = series.tags();
+  snapshot["a"] = "modified";
+  assert(series.tags()["a"] == "b;c=d");
   db.writePoints("m", tags, [TimePoint(t + 1.seconds, 3), TimePoint(t, 1), TimePoint(t, 2)]);
   assert(!db.hasSeries("m", ["a":"b", "c":"d"]));
   assert(!db.hasSeries("m|a=b;c=d", null));

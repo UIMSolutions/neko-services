@@ -45,3 +45,59 @@ subPackage {
     dependency "neko-database-modules:storage" path="."
     dependency "neko-database-modules:routes" path="."
 }
+
+subPackage {
+    name "graph"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/domain/services/graph.d"
+}
+
+subPackage {
+    name "time-series"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/domain/services/timeseries.d"
+    sourceFiles "../source/neko/services/database/domain/services/metrics.d"
+}
+
+subPackage {
+    name "vector"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/domain/types/vector.d"
+}
+
+subPackage {
+    name "key-value"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/persistence/keyvalue.d"
+}
+
+subPackage {
+    name "document"
+    dependency "neko-database-modules:json-values" path="."
+    excludedSourceFiles "../source/neko/services/database/domain/documents/services/jsonvalues.d"
+    targetType "library"
+    importPaths "../source"
+    sourcePaths "../source/neko/services/database/domain/documents"
+}
+
+subPackage {
+    name "spatial"
+    dependency "neko-database-modules:json-values" path="."
+    targetType "library"
+    importPaths "../source"
+    sourcePaths "../source/neko/services/database/domain/geo"
+    sourcePaths "../source/neko/services/database/ports/geo"
+    sourcePaths "../source/neko/services/database/application/geo"
+    sourcePaths "../source/neko/services/database/persistence/geo"
+}
+
+subPackage {
+    name "json-values"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/domain/documents/services/jsonvalues.d"
+}

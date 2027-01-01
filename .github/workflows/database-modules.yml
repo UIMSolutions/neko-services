@@ -26,3 +26,31 @@ jobs:
       - name: Check SQLite and temporary PostgreSQL across restarts
         run: |
           bash tests/databases.sh bash -ec 'test -n "$HDB_TEST_POSTGRES_URL" && cd modules/check && dub run --compiler=ldc2 --skip-registry=all'
+
+  profiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        compiler: [ldc-latest, dmd-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: neko-services
+      - uses: actions/checkout@v4
+        with:
+          repository: UIMSolutions/neko-data-foundation
+          ref: ba0004642d62f86ac0a902cbf464a58528128863
+          path: neko-data-foundation
+          persist-credentials: false
+      - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
+        with:
+          compiler: ${{ matrix.compiler }}
+      - name: Validate isolated models and cross-repository profile
+        working-directory: neko-services/database/modules
+        run: |
+          for model in json-values document spatial graph time-series vector key-value; do
+            dub test ":$model" --compiler="$DC" --skip-registry=all
+          done
+          cd profile
+          dub test --compiler="$DC" --skip-registry=all

@@ -67,7 +67,9 @@ class KVStore : IKVStore {
 
   /// Reading a checkpoint must not update last-access metadata.
   string[string] entries() const {
-    return _data.dup;
+    string[string] snapshot;
+    foreach (key, value; _data) snapshot[key] = value;
+    return snapshot;
   }
 
   package(neko.services.database) void restoreEntry(string key, string value, KVMetadata meta) {
@@ -186,6 +188,9 @@ unittest {
   auto a = new KVStore;
   auto b = new KVStore;
   a.multiSet(["one":"1", "two":"2"]);
+  auto snapshot = a.entries();
+  snapshot["one"] = "modified";
+  assert(a.entries()["one"] == "1");
   assert(a.multiGet(["one", "missing"]) == ["one":"1"]);
   assert(!b.exists("one"));
   auto stats = a.getStats();

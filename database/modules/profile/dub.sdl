@@ -1,0 +1,5 @@
+name "neko-database-profile"
+license "Apache-2.0"
+targetType "library"
+dependency "neko-database-modules:routes" path=".."
+dependency "neko-data-foundation:capabilities" path="../../../../neko-data-foundation"

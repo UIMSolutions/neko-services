@@ -9,6 +9,7 @@ module neko.services.database.domain.geo.entities.location;
 import neko.services.database.domain.geo.exceptions;
 import neko.services.database.domain.geo.services.geometry : haversine;
 import neko.services.database.domain.geo.values;
+import neko.services.database.domain.documents.services.jsonvalues : deepCopy;
 import std.json : JSONType, JSONValue;
 import std.string : strip;
 
@@ -47,8 +48,8 @@ struct GeoLocation {
     return _point;
   }
 
-  inout(JSONValue) metadata() inout pure nothrow @nogc {
-    return _metadata;
+  JSONValue metadata() const {
+    return deepCopy(_metadata);
   }
 
   void rename(string name) pure nothrow @nogc {
@@ -66,7 +67,7 @@ struct GeoLocation {
         _metadata = JSONValue.emptyObject;
         break;
       case JSONType.object:
-        _metadata = metadata;
+        _metadata = deepCopy(metadata);
         break;
       default:
         throw new GeoArgumentException("Location metadata must be a JSON object");
@@ -83,6 +84,13 @@ unittest {
 
   auto paris = GeoLocation("paris", "Paris", GeoPoint(48.8566, 2.3522), JSONValue(["country": "France"]));
   assert(paris.id == "paris");
+  assert(paris.metadata["country"].str == "France");
+
+  auto input = JSONValue(["country": "France"]);
+  paris.setMetadata(input);
+  input["country"] = JSONValue("changed");
+  auto output = paris.metadata;
+  output["country"] = JSONValue("changed");
   assert(paris.metadata["country"].str == "France");
 
   paris.setMetadata(JSONValue(null));

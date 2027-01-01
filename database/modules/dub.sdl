@@ -1,0 +1,47 @@
+name "neko-database-modules"
+license "Apache-2.0"
+targetType "none"
+
+subPackage {
+    name "routes"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/ports/model_routes.d"
+    sourceFiles "../source/neko/services/database/composition/model_routes.d"
+}
+
+subPackage {
+    name "storage"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/ports/storages/blobs.d"
+    sourceFiles "../source/neko/services/database/persistence/storages/blobs/scoped.d"
+    sourceFiles "../source/neko/services/database/persistence/storages/blobs/memory.d"
+}
+
+subPackage {
+    name "sqlite"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/persistence/storages/blobs/file.d"
+    sourceFiles "../source/neko/services/database/persistence/storages/blobs/sqlite.d"
+    dependency "neko-database-modules:storage" path="."
+    libs "sqlite3"
+}
+
+subPackage {
+    name "postgres"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/persistence/storages/blobs/postgres.d"
+    dependency "neko-database-modules:storage" path="."
+}
+
+subPackage {
+    name "offline-keys"
+    targetType "library"
+    importPaths "../source"
+    sourceFiles "../source/neko/services/database/persistence/repositories/offline_keys.d"
+    dependency "neko-database-modules:storage" path="."
+    dependency "neko-database-modules:routes" path="."
+}

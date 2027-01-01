@@ -1,0 +1,5 @@
+name "check-offline-keys"
+targetType "executable"
+dependency "neko-database-modules:offline-keys" path=".."
+dependency "neko-database-modules:sqlite" path=".."
+dependency "neko-database-modules:postgres" path=".."

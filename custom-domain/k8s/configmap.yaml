@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-custom-domain-config
+  labels:
+    app: cloud-custom-domain
+    part-of: uim-platform
+data:
+  CUSTOM_DOMAIN_HOST: "0.0.0.0"
+  CUSTOM_DOMAIN_PORT: "8101"
+  CUSTOM_DOMAIN_STORAGE: "file" # file | sqlite | postgres | mongodb | memory
+  CUSTOM_DOMAIN_DATA_FILE: "/data/custom-domain.json"
+  CUSTOM_DOMAIN_SQLITE_FILE: "/data/custom-domain.db"
+  CUSTOM_DOMAIN_DEFAULT_TENANT: "default"
+  # built-in login; the JWT secret and the first administrator password come
+  # from the secret (secret.example.yaml)
+  CUSTOM_DOMAIN_AUTH_MODE: "jwt"
+  CUSTOM_DOMAIN_DEFAULT_LANGUAGE: "en"
+  CUSTOM_DOMAIN_LOG_RETENTION_DAYS: "30"
+  CUSTOM_DOMAIN_EXPIRY_WARNING_DAYS: "30"
+  # After SIGTERM: report "not ready" while the endpoints are updated, then finish
+  # running requests. Together less than terminationGracePeriodSeconds.
+  CUSTOM_DOMAIN_SHUTDOWN_DELAY_SECONDS: "5"
+  CUSTOM_DOMAIN_SHUTDOWN_GRACE_SECONDS: "15"

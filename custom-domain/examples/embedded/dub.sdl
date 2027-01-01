@@ -1,0 +1,7 @@
+name "custom-domain-embedded"
+description "Custom Domain as a part of another D program"
+license "Apache-2.0"
+targetPath "build"
+dependency "custom-domain" path="../.."
+// other projects get the configuration "library" of custom-domain
+subConfiguration "custom-domain" "library"

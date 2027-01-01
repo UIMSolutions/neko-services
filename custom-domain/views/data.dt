@@ -1,0 +1,92 @@
+extends layout
+
+block content
+  - if (problems.length)
+    .card.mb-3
+      .list-group.list-group-flush
+        - foreach (p; problems)
+          .list-group-item.break= p
+  .row.row-cards
+    .col-md-6
+      //- a window without downloads saves the file itself
+      form.card.h-100(method=page.isDesktop ? "post" : "get", action=page.base ~ (page.isDesktop ? "/data/save/export" : "/data/export"))
+        - if (page.isDesktop)
+          input(type="hidden", name="_csrf", value=page.csrf)
+        .card-header
+          h2.card-title= page.t("data.export")
+        .card-body
+          p.text-secondary= page.t("data.exportText")
+          .row.g-3
+            .col-sm-8
+              label.form-label(for="export-resource")= page.t("ui.area")
+              select#export-resource.form-select(name="resource", data-json-only-empty="export-format")
+                option(value="")= page.t("ui.all")
+                - foreach (r; resources)
+                  option(value=r.value)= r.text
+            .col-sm-4
+              label.form-label(for="export-format")= page.t("data.format")
+              select#export-format.form-select(name="format")
+                option(value="json") JSON
+                option(value="yaml") YAML
+                option(value="csv") CSV
+        .card-footer.text-end
+          button.btn.btn-primary(type="submit")
+            | !{page.icon("file-export")}
+            | #{page.t("data.export")}
+    - if (page.can("Write"))
+      .col-md-6
+        form.card.h-100(method="post", action=page.base ~ "/data/import", enctype="multipart/form-data")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h2.card-title= page.t("data.import")
+          .card-body
+            p.text-secondary= page.t("data.importText")
+            .row.g-3
+              .col-sm-7
+                label.form-label.required(for="import-file")= page.t("data.file")
+                input#import-file.form-control(type="file", name="file", required, accept=".json,.yaml,.yml,.csv", data-max=maxBytes.to!string, data-too-large=page.t("data.tooLarge", page.formatBytes(maxBytes)))
+              .col-sm-5
+                label.form-label(for="import-resource")= page.t("ui.area")
+                select#import-resource.form-select(name="resource")
+                  option(value="") #{page.t("ui.all")} (JSON, YAML)
+                  - foreach (r; resources)
+                    option(value=r.value)= r.text
+              .col-12
+                label.form-check.m-0
+                  input.form-check-input(type="checkbox", name="overwrite")
+                  span.form-check-label= page.t("data.overwrite")
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")
+              | !{page.icon("file-import")}
+              | #{page.t("data.import")}
+    - if (page.can("Admin"))
+      .col-md-6
+        form.card.h-100(method=page.isDesktop ? "post" : "get", action=page.base ~ (page.isDesktop ? "/data/save/backup" : "/data/backup"))
+          - if (page.isDesktop)
+            input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h2.card-title= page.t("data.backup")
+          .card-body
+            p.text-secondary= page.t("data.backupText")
+            - if (page.isProvider)
+              label.form-label(for="backup-scope")= page.t("data.scope")
+              select#backup-scope.form-select(name="scope")
+                option(value="tenant") #{page.t("data.thisTenant")} (#{page.tenant})
+                option(value="service")= page.t("data.wholeService")
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")
+              | !{page.icon("archive")}
+              | #{page.t("data.backup")}
+      .col-md-6
+        form.card.h-100(method="post", action=page.base ~ "/data/restore", enctype="multipart/form-data", data-confirm=page.t("data.confirmRestore"))
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h2.card-title= page.t("data.restore")
+          .card-body
+            p.text-secondary= page.t("data.restoreText")
+            label.form-label.required(for="restore-file")= page.t("data.file")
+            input#restore-file.form-control(type="file", name="file", required, accept=".json", data-max=maxBytes.to!string, data-too-large=page.t("data.tooLarge", page.formatBytes(maxBytes)))
+          .card-footer.text-end
+            button.btn.btn-danger(type="submit")
+              | !{page.icon("restore")}
+              | #{page.t("data.restore")}

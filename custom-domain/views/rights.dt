@@ -1,0 +1,68 @@
+extends layout
+
+block actions
+  a.btn.btn-primary(href=page.base ~ "/o/roles/new")
+    | !{page.icon("plus")}
+    | #{page.t("ui.create")}
+
+block content
+  .card
+    .card-header
+      h2.card-title= page.t("ui.rightsOfRoles")
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th(scope="col")= page.t("term.role")
+            - foreach (s; page.allScopes)
+              th.text-center(scope="col", title=page.t("scopeText." ~ s))= page.t("scope." ~ s)
+        tbody
+          - foreach (role; roles)
+            include rights_row
+  .card.mt-3
+    .card-header
+      h2.card-title= page.t("ui.rightsOfUsers")
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th(scope="col")= page.t("term.user")
+            th(scope="col")= page.t("nav.roles")
+            - foreach (s; page.allScopes)
+              th.text-center(scope="col")= page.t("scope." ~ s)
+        tbody
+          - foreach (u; users)
+            tr
+              td
+                a.fw-bold(href=page.objectUrl("users", u.id.value))= u.displayName
+                .small.text-secondary
+                  | #{u.id.value}
+                  - if (u.locked)
+                    span.badge.bg-orange-lt.ms-2= page.t("field.locked")
+              td= page.join(u.roles)
+              - foreach (s; page.allScopes)
+                - bool granted = page.has(scopesOf[u.id.value], s);
+                td.text-center(class=granted ? "text-green" : "text-secondary")
+                  | !{page.icon(granted ? "circle-check" : "circle")}
+                  span.visually-hidden= page.t(granted ? "ui.yes" : "ui.no")
+  .card.mt-3
+    .card-header
+      h2.card-title= page.t("ui.neededRights")
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th(scope="col")= page.t("ui.area")
+            th(scope="col")= page.t("ui.see")
+            th(scope="col")= page.t("ui.change")
+        tbody
+          - foreach (r; resources)
+            tr
+              td= page.t("nav." ~ r.key)
+              td
+                span.badge(class=page.scopeColor(r.readScope))= page.t("scope." ~ r.readScope)
+              - if (r.key == "audit")
+                td –
+              - else
+                td
+                  span.badge(class=page.scopeColor(r.writeScope))= page.t("scope." ~ r.writeScope)

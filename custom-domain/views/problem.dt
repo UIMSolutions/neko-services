@@ -1,0 +1,9 @@
+extends layout
+
+block content
+  .empty
+    .empty-icon
+      | !{page.icon("alert-triangle", "icon-hero")}
+    p.empty-title= message
+    .empty-action
+      a.btn.btn-primary(href=page.base)= page.t("nav.overview")

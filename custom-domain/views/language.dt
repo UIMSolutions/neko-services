@@ -1,0 +1,11 @@
+//- language choice; console.js submits it at once
+form.language-form(action=page.base ~ "/language", method="get")
+  input(type="hidden", name="back", value=page.path)
+  .input-group.input-group-flat
+    span.input-group-text
+      | !{page.icon("language")}
+    select.form-select(name="code", data-autosubmit, aria-label=page.t("field.language"))
+      - foreach (l; page.languages)
+        option(value=l, selected=l == page.lang, lang=l)= page.languageName(l)
+  noscript
+    button.btn.mt-1(type="submit")= page.t("ui.save")

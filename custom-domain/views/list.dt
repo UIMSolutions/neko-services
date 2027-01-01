@@ -1,0 +1,27 @@
+extends layout
+
+block actions
+  - if (purgeable)
+    form.d-inline(method="post", action=page.base ~ "/logs/purge", data-confirm=page.t("ui.confirmPurge"))
+      input(type="hidden", name="_csrf", value=page.csrf)
+      button.btn(type="submit")
+        | !{page.icon("trash")}
+        | #{page.t("ui.purge")}
+  - if (createLabel.length)
+    a.btn.btn-primary(href=self ~ "/new")
+      | !{page.icon("plus")}
+      | #{createLabel}
+
+block content
+  .card
+    form.card-header.gap-2.flex-wrap(action=self, method="get", hx-get=self, hx-target="#list", hx-trigger="input changed delay:300ms from:#filter, change from:#status, submit", hx-push-url="true")
+      input#filter.form-control.w-auto(type="search", name="q", value=query, placeholder=page.t("ui.filter"), aria-label=page.t("ui.filter"))
+      - if (statuses.length)
+        select#status.form-select.w-auto(name="status", aria-label=page.t(statusLabel))
+          option(value="") #{page.t(statusLabel)}: #{page.t("ui.all")}
+          - foreach (s; statuses)
+            option(value=s, selected=s == status)= page.enumText(s)
+      - else
+        input#status(type="hidden", name="status", value=status)
+    #list
+      include list_table

@@ -1,0 +1,22 @@
+{
+  "xsappname": "uim-custom-domain",
+  "tenant-mode": "dedicated",
+  "description": "UIM Custom Domain — domains, certificates, TLS configurations, route mappings and DNS records",
+  "scopes": [
+    { "name": "$XSAPPNAME.Read", "description": "Read all custom domain resources" },
+    { "name": "$XSAPPNAME.Write", "description": "Maintain domains, keys, certificates, TLS configurations, route mappings and DNS records" },
+    { "name": "$XSAPPNAME.Admin", "description": "Users and roles of the built-in login, tenant registry and audit log" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Read only", "scope-references": ["$XSAPPNAME.Read"] },
+    { "name": "DomainManager", "description": "Maintain domains and certificates", "scope-references": ["$XSAPPNAME.Read", "$XSAPPNAME.Write"] },
+    { "name": "Administrator", "description": "Operate the custom domain",
+      "scope-references": ["$XSAPPNAME.Read", "$XSAPPNAME.Write", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "CustomDomainViewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "CustomDomainManager", "role-template-references": ["$XSAPPNAME.DomainManager"] },
+    { "name": "CustomDomainAdministrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": { "redirect-uris": ["https://*.hana.ondemand.com/**", "https://*.cfapps.*.hana.ondemand.com/**", "http://localhost:5000/**"] }
+}

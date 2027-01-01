@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Custom Domain
+Comment=Manage custom domains, certificates, routes and DNS records
+Comment[de]=Eigene Domains, Zertifikate, Routen und DNS-Einträge verwalten
+Comment[ja]=カスタムドメイン、証明書、ルート、DNS レコードの管理
+Exec=neko-custom-domain-desktop desktop
+Icon=io.github.UIMSolutions.CustomDomain
+Categories=Network;
+Terminal=false

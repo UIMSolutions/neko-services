@@ -1,0 +1,24 @@
+extends layout
+
+block content
+  form.card(method="post", action=page.base ~ "/settings")
+    input(type="hidden", name="_csrf", value=page.csrf)
+    .card-body
+      p.text-secondary= page.t("ui.serviceDefault")
+      fieldset.form-fieldset.m-0(disabled=!editable)
+        - if (!page.isDesktop)
+          .mb-3
+            label.form-label(for="defaultLanguage")= page.t("field.defaultLanguage")
+            select#defaultLanguage.form-select(name="defaultLanguage")
+              option(value="", selected=language.length == 0) –
+              - foreach (l; page.languages)
+                option(value=l, selected=l == language, lang=l)= page.languageName(l)
+        .mb-3
+          label.form-label(for="expiryWarningDays")= page.t("field.expiryWarningDays")
+          input#expiryWarningDays.form-control(type="number", name="expiryWarningDays", min="0", max="365", value=warning == "0" ? "" : warning, placeholder=warningDefault)
+        div
+          label.form-label(for="logRetentionDays")= page.t("field.logRetentionDays")
+          input#logRetentionDays.form-control(type="number", name="logRetentionDays", min="0", max="3650", value=retention == "0" ? "" : retention, placeholder=retentionDefault)
+    - if (editable)
+      .card-footer.text-end
+        button.btn.btn-primary(type="submit")= page.t("ui.save")

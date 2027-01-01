@@ -1,0 +1,3 @@
+- if (page.flash.length)
+  .alert(class="alert-" ~ page.flashKind, role="alert")
+    div.break= page.flash

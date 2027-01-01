@@ -1,0 +1,59 @@
+# Built by scripts/install-flatpak.sh, see README.md
+id: io.github.UIMSolutions.CustomDomain
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.ldc
+  - org.freedesktop.Sdk.Extension.llvm22
+command: neko-custom-domain-desktop
+finish-args:
+  # No network: server and window talk inside the sandbox
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Without network the portal refuses to look for a proxy, and the window stays empty
+  - --env=GIO_USE_PROXY_RESOLVER=dummy
+  # Exports and backups are saved here
+  - --filesystem=xdg-download
+modules:
+  - name: custom-domain
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/ldc/bin
+      # The LLVM of the SDK does not have all targets that LDC refers to
+      prepend-ld-library-path: /usr/lib/sdk/llvm22/lib
+      env:
+        HOME: /run/build/custom-domain
+    build-commands:
+      - for package in dub/*/*; do dub add-local "$package" "$(basename "$package")"; done
+      - dub build --config=desktop --compiler=ldc2 --build=release --skip-registry=all
+      - install -D build/neko-custom-domain-desktop /app/bin/neko-custom-domain-desktop
+      - install -Dm644 -t /app/share/applications io.github.UIMSolutions.CustomDomain.desktop
+      - install -Dm644 -t /app/share/metainfo io.github.UIMSolutions.CustomDomain.metainfo.xml
+      - install -Dm644 -t /app/share/icons/hicolor/scalable/apps io.github.UIMSolutions.CustomDomain.svg
+    sources:
+      - type: dir
+        path: ../../source
+        dest: source
+      - type: dir
+        path: ../../views
+        dest: views
+      - type: dir
+        path: ../../public
+        dest: public
+      - type: dir
+        path: ../../resources
+        dest: resources
+      - type: file
+        path: ../../dub.sdl
+      - type: file
+        path: ../../dub.selections.json
+      - type: file
+        path: io.github.UIMSolutions.CustomDomain.desktop
+      - type: file
+        path: io.github.UIMSolutions.CustomDomain.metainfo.xml
+      - type: file
+        path: io.github.UIMSolutions.CustomDomain.svg
+      - dub-sources.json

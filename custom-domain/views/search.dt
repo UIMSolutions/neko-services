@@ -1,0 +1,15 @@
+extends layout
+
+block content
+  .card
+    .card-header
+      h2.card-title= query.length ? "„" ~ query ~ "“ – " ~ page.t("ui.results", hits.length.to!string) : page.t("ui.search")
+    .list-group.list-group-flush
+      - if (hits.length == 0)
+        .list-group-item.text-secondary= page.t("ui.nothingFound")
+      - foreach (h; hits)
+        a.list-group-item.list-group-item-action(href=page.typeUrl(h.type, h.id))
+          .d-flex
+            span.fw-bold.me-auto.break= h.title.length ? h.title : h.id
+            span.badge.bg-secondary-lt= page.typeText(h.type)
+          .small.text-secondary.cell-sub= h.description

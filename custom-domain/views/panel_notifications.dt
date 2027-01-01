@@ -1,0 +1,21 @@
+.d-flex.align-items-center.mb-2
+  .subheader.me-auto= page.t("ui.notifications")
+  - if (items.length)
+    button.btn.btn-sm.btn-icon(type="button", data-mark-read, hidden, title=page.t("ui.markRead"), aria-label=page.t("ui.markRead"))
+      | !{page.icon("circle-check")}
+- if (items.length == 0)
+  .text-secondary= page.t("ui.noNotifications")
+- foreach (n; items)
+  .mb-2
+    - auto href = page.typeUrl(n.targetType, n.targetId);
+    div.break(data-note=n.id)
+      - if (n.priority == "high")
+        | !{page.icon("alert-triangle", "icon-sm text-red me-1")}
+      - if (href.length)
+        a(href=href)= n.title
+      - else
+        | #{n.title}
+    .small.text-secondary
+      - if (n.description.length)
+        .break= n.description
+      time(datetime=page.iso(n.createdAt))= page.iso(n.createdAt)

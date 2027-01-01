@@ -1,0 +1,36 @@
+# Server mode with PostgreSQL:  cp .env.example .env, fill it in, then
+#   docker compose up -d --build        or: podman compose up -d --build
+services:
+  custom-domain:
+    build: .
+    image: uim-platform/custom-domain
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Only this computer. Put a proxy with HTTPS in front before others use it.
+      - "127.0.0.1:8101:8101"
+    environment:
+      CUSTOM_DOMAIN_STORAGE: postgres
+      CUSTOM_DOMAIN_POSTGRES_URL: postgresql://custom_domain:${POSTGRES_PASSWORD:?see .env.example}@db:5432/custom_domain
+      CUSTOM_DOMAIN_JWT_SECRET: ${CUSTOM_DOMAIN_JWT_SECRET:?see .env.example}
+      CUSTOM_DOMAIN_ADMIN_PASSWORD: ${CUSTOM_DOMAIN_ADMIN_PASSWORD:?see .env.example}
+    read_only: true
+    tmpfs: [/tmp]
+    restart: unless-stopped
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_USER: custom_domain
+      POSTGRES_DB: custom_domain
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U custom_domain"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  db:

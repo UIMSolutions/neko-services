@@ -1,0 +1,38 @@
+# SAP BTP, Cloud Foundry. Once per space (names of the PostgreSQL offering differ per landscape):
+#   cf create-service xsuaa application custom-domain-xsuaa -c approuter/xs-security.json
+#   cf create-service postgresql-db trial custom-domain-db
+# Then, with an image in a registry that Cloud Foundry can reach:
+#   cf push --var image=registry.example.com/uim-platform/custom-domain:2.0.0 --var domain=cfapps.eu10.hana.ondemand.com
+# The disk of an app is emptied at each restart, so the storage must be a database.
+# The approuter does the login; the bound XSUAA service replaces the built-in users.
+applications:
+  - name: custom-domain-srv
+    docker:
+      image: ((image))
+    memory: 256M
+    disk_quota: 512M
+    instances: 1
+    health-check-type: http
+    health-check-http-endpoint: /health/live
+    # No requests while the storage does not answer
+    readiness-health-check-type: http
+    readiness-health-check-http-endpoint: /health/ready
+    routes:
+      - route: custom-domain-srv.((domain))
+    env:
+      CUSTOM_DOMAIN_STORAGE: postgres
+    services:
+      - custom-domain-xsuaa
+      - custom-domain-db
+
+  - name: custom-domain
+    path: approuter
+    buildpacks: [nodejs_buildpack]
+    memory: 256M
+    routes:
+      - route: custom-domain.((domain))
+    env:
+      destinations: >
+        [{"name": "custom-domain-srv", "url": "https://custom-domain-srv.((domain))", "forwardAuthToken": true}]
+    services:
+      - custom-domain-xsuaa

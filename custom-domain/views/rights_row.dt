@@ -1,0 +1,17 @@
+tr
+  td
+    a.fw-bold(href=page.objectUrl("roles", role.id.value))= role.name
+    - if (role.builtIn)
+      span.badge.bg-secondary-lt.ms-2= page.t("field.builtIn")
+    .small.text-secondary= role.description
+  - foreach (s; page.allScopes)
+    - bool granted = page.has(role.scopes, s);
+    td.text-center
+      - if (page.isFixed(role) || s == "Read")
+        span(class=granted ? "text-green" : "text-secondary", title=page.t(s == "Read" ? "ui.readHint" : "ui.fixedRole"))
+          | !{page.icon(granted ? "circle-check" : "circle")}
+          | !{page.icon("lock", "icon-sm text-secondary")}
+          span.visually-hidden= page.t(granted ? "ui.yes" : "ui.no")
+      - else
+        button.btn.btn-icon.right-button(type="button", id="right-" ~ role.id.value ~ "-" ~ s, hx-post=page.base ~ "/rights/toggle", hx-vals=`{"role": "` ~ role.id.value ~ `", "scope": "` ~ s ~ `"}`, hx-target="closest tr", hx-swap="outerHTML", role="switch", aria-checked=granted ? "true" : "false", aria-label=role.name ~ ": " ~ page.t("scope." ~ s), title=page.t("scopeText." ~ s))
+          | !{page.icon(granted ? "circle-check" : "circle", granted ? "text-green" : "text-secondary")}

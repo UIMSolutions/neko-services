@@ -1,0 +1,42 @@
+{
+  "welcomeFile": "/ui",
+  "authenticationMethod": "route",
+  "logout": { "logoutEndpoint": "/do/logout" },
+  "routes": [
+    {
+      "source": "^/ui(.*)$",
+      "target": "/ui$1",
+      "destination": "custom-domain-srv",
+      "authenticationType": "xsuaa",
+      "csrfProtection": false,
+      "scope": "$XSAPPNAME.Read"
+    },
+    {
+      "source": "^/odata/v4/custom-domain(.*)$",
+      "target": "/odata/v4/custom-domain$1",
+      "destination": "custom-domain-srv",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true,
+      "scope": "$XSAPPNAME.Read"
+    },
+    {
+      "source": "^/api/v1/custom-domain(.*)$",
+      "target": "/api/v1/custom-domain$1",
+      "destination": "custom-domain-srv",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true,
+      "scope": "$XSAPPNAME.Read"
+    },
+    {
+      "source": "^/auth/(config|me)$",
+      "target": "/auth/$1",
+      "destination": "custom-domain-srv",
+      "authenticationType": "xsuaa"
+    },
+    {
+      "source": "^/health$",
+      "destination": "custom-domain-srv",
+      "authenticationType": "none"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+/****************************************************************************************************************
+* Copyright: © 2018-2026 Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
+* License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
+* Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
+*****************************************************************************************************************/
+/// The own settings of a tenant. What is not set ("" or 0) follows the
+/// configuration of the service.
+module uim.platform.custom_domain.domain.entities.tenant_settings;
+
+import uim.platform.custom_domain.base;
+import uim.platform.custom_domain.domain;
+
+mixin(ShowModule!());
+
+@safe:
+
+/// Every tenant has at most one record.
+enum string settingsId = "settings";
+
+struct TenantSettings {
+  mixin TenantEntity!TenantSettingsId;
+
+  string defaultLanguage; /// of new users
+  long expiryWarningDays; /// certificates expiring within are reported
+  long logRetentionDays; /// audit log entries are purged afterwards
+
+  void validate() const {
+    if (defaultLanguage.length && !supportedLanguages.canFind(defaultLanguage))
+      throw CustomDomainException.invalid("error.invalidValue", "@field.defaultLanguage", defaultLanguage, supportedLanguages.join(", "));
+    within(expiryWarningDays, 365, "@field.expiryWarningDays");
+    within(logRetentionDays, 3650, "@field.logRetentionDays");
+  }
+
+  private static void within(long days, long most, string field) {
+    if (days < 0 || days > most)
+      throw CustomDomainException.invalid("error.range", field, "0", most.to!string);
+  }
+
+  /// The policy of the service with the settings of the tenant.
+  CustomDomainPolicy applyTo(CustomDomainPolicy policy) const {
+    if (expiryWarningDays > 0)
+      policy.expiryWarningDays = expiryWarningDays;
+    if (logRetentionDays > 0)
+      policy.logRetentionDays = logRetentionDays;
+    return policy;
+  }
+}
+
+///
+unittest {
+  TenantSettings s;
+  CustomDomainPolicy p;
+  s.validate();
+  assert(s.applyTo(p) == p);
+  s.expiryWarningDays = 7;
+  assert(s.applyTo(p).expiryWarningDays == 7 && s.applyTo(p).logRetentionDays == p.logRetentionDays);
+  s.logRetentionDays = -1;
+  assert(failsWith(CustomDomainErrorKind.invalid, () { s.validate(); }));
+  s.logRetentionDays = 0;
+  s.defaultLanguage = "xx";
+  assert(failsWith(CustomDomainErrorKind.invalid, () { s.validate(); }));
+}

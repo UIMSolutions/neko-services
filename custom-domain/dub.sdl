@@ -1,0 +1,96 @@
+name "custom-domain"
+description "SAP BTP Custom Domain style service — custom domains, certificates, TLS, route mappings and DNS records. Multi-tenant (tenant registry, plans, quotas). Programs: server with web console (Tabler, htmx), headless service, desktop, command line client; or a library"
+homepage "https://github.com/UIMSolutions/uim-platform"
+authors "Ozan Nurettin Süel" "UI Manufaktur (R.I.P)"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+targetPath "build"
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "resources" "views" "public" // texts, templates and static files are part of the program
+
+// Shared platform library: vibe-d 0.10.x (HTTP, Diet, MongoDB), generic OData v4 engine, document stores.
+dependency "uim-foundation" version="~>0.3.0"
+dependency "uim-framework" version="~>26.12.4"
+dependency "dyaml" version="~>0.10.0"
+
+buildRequirements "allowWarnings" "silenceDeprecations"
+
+// One configuration per program. Each has its own main code, chosen by a version in source/app.d.
+//   dub build --config=server|service|desktop|cli        the programs, in build/
+//   dub test --config=test                               all tests
+//   dependency "custom-domain"                           other projects get "library"
+
+// ── server: the whole web application (Cloud Foundry, Kubernetes, Podman, Docker) ──
+// console /ui, REST /api/v1/custom-domain, OData /odata/v4/custom-domain, login, tenants, roles
+configuration "server" {
+	targetType "executable"
+	targetName "neko-custom-domain-server"
+	mainSourceFile "source/app.d"
+	versions "CustomDomainServer" "CustomDomainPostgres"
+	libs "sqlite3" "pq"
+}
+
+// ── service: the same API without the web console ──
+configuration "service" {
+	targetType "executable"
+	targetName "neko-custom-domain-service"
+	mainSourceFile "source/app.d"
+	versions "CustomDomainHeadless" "CustomDomainPostgres"
+	excludedSourceFiles "source/uim/platform/custom_domain/presentation/web/*"
+	libs "sqlite3" "pq"
+}
+
+// ── desktop: a window for the current user, no login; needs webkit2gtk-4.1 and gtk+-3.0 ──
+configuration "desktop" {
+	targetType "executable"
+	targetName "neko-custom-domain-desktop"
+	mainSourceFile "source/app.d"
+	versions "CustomDomainDesktop"
+	dependency "webviewd" version="~>1.0.2"
+	libs "sqlite3"
+}
+
+// ── library: for other D programs, no entry point (example: examples/embedded) ──
+configuration "library" {
+	targetType "library"
+	targetName "neko-custom-domain-library"
+	excludedSourceFiles "source/app.d"
+	versions "CustomDomainPostgres"
+	libs "sqlite3" "pq"
+}
+
+// ── cli: client of a running server or service; holds no storage and no business logic ──
+configuration "cli" {
+	targetType "executable"
+	targetName "neko-custom-domain-cli"
+	mainSourceFile "source/app.d"
+	versions "CustomDomainCli"
+	excludedSourceFiles "source/uim/platform/custom_domain/package.d" \
+		"source/uim/platform/custom_domain/composition/*" \
+		"source/uim/platform/custom_domain/ports/*" \
+		"source/uim/platform/custom_domain/application/package.d" \
+		"source/uim/platform/custom_domain/persistence/*" \
+		"source/uim/platform/custom_domain/infrastructure/*" \
+		"source/uim/platform/custom_domain/application/usecases/*" \
+		"source/uim/platform/custom_domain/application/services/*" \
+		"source/uim/platform/custom_domain/presentation/package.d" \
+		"source/uim/platform/custom_domain/presentation/cli/package.d" \
+		"source/uim/platform/custom_domain/presentation/cli/arguments.d" \
+		"source/uim/platform/custom_domain/presentation/cli/commands.d" \
+		"source/uim/platform/custom_domain/presentation/http/*" \
+		"source/uim/platform/custom_domain/presentation/odata/*" \
+		"source/uim/platform/custom_domain/presentation/web/*" \
+		"source/uim/platform/custom_domain/presentation/webview/*"
+}
+
+// ── test: unit tests in the modules; use cases, HTTP and architecture in tests/ ──
+configuration "test" {
+	targetType "library"
+	targetName "neko-custom-domain-test"
+	sourcePaths "source" "tests"
+	excludedSourceFiles "source/app.d"
+	versions "CustomDomainPostgres"
+	libs "sqlite3" "pq"
+}

@@ -31,7 +31,12 @@ final class BlobTenantStorage : ITenantStorage {
     }
 
     TenantStorage open(string tenant) {
-        return storageIn(new ScopedBlobStore(blobs, directoryOf(tenant)));
+        return storageIn(scopeFor(tenant));
+    }
+
+    /// Use the same validated tenant root for SQL and optional local model snapshots.
+    ScopedBlobStore scopeFor(string tenant) {
+        return new ScopedBlobStore(blobs, directoryOf(tenant));
     }
 
     bool exists(string tenant) {
@@ -130,6 +135,8 @@ unittest {
     storage.purge("acme");
     assert(!storage.exists("acme") && storage.exists("default"));
 
+    assertThrown(storage.scopeFor("../default"));
+    assertThrown(storage.scopeFor("system"));
     assertThrown(storage.open("../default"));
     assertThrown(storage.open("system"));
     assertThrown(storage.purge("Default"));

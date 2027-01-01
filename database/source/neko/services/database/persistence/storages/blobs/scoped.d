@@ -24,6 +24,12 @@ final class ScopedBlobStore : IBlobStore {
         this.root = root;
     }
 
+    /// Logical tenant name only. Moving the storage root does not change it.
+    string scopeName() const {
+        import std.path : baseName;
+        return baseName(root);
+    }
+
     string kind() const {
         return inner.kind;
     }

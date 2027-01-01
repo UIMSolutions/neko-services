@@ -65,6 +65,18 @@ class KVStore : IKVStore {
     return _name;
   }
 
+  /// Reading a checkpoint must not update last-access metadata.
+  string[string] entries() const {
+    return _data.dup;
+  }
+
+  package(neko.services.database) void restoreEntry(string key, string value, KVMetadata meta) {
+    import std.exception : enforce;
+    enforce(key !in _data, "Duplicate snapshot key");
+    _data[key] = value;
+    _metadata[key] = meta;
+  }
+
   /// Get a value by key
   override string get(string key) {
     if (key !in _data) {

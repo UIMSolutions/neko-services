@@ -29,8 +29,8 @@ class CustomDomainContainer {
   SecuritySetup security; /// authentication mode, token verifier and issuer
   ODataEngine engine; /// drives OData and REST
 
-  /// store and clock may be injected (tests); defaults follow the configuration.
-  this(CustomDomainConfig config, IDocumentStore store = null, IClock clock = null) {
+  /// store, clock and resolver may be injected (tests); defaults follow the configuration.
+  this(CustomDomainConfig config, IDocumentStore store = null, IClock clock = null, IDnsResolver resolver = null) {
     this.config = config;
     this.store = store !is null ? store : createDocumentStore(config.storageSettings);
     this.clock = clock !is null ? clock : new SystemClock;
@@ -50,12 +50,16 @@ class CustomDomainContainer {
     }
 
     ports.domains = wire!ManageCustomDomainsUseCase();
-    ports.keys = wire!ManagePrivateKeysUseCase();
-    ports.certificates = wire!ManageCertificatesUseCase();
+    ICryptography cryptography = new OpenSslCryptography;
+    // what the memory holds ends with the process, and so may its secret
+    IKeyVault vault = new AesKeyVault(config.keySecret.length == 0 && config.storage == "memory" ? randomToken : config.keySecret);
+    ports.keys = wire!ManagePrivateKeysUseCase(cryptography, vault);
+    ports.certificates = wire!ManageCertificatesUseCase(cryptography, ports.keys);
+    ports.delivery = wire!DeliverCertificatesUseCase(vault);
     ports.tlsConfigurations = wire!ManageTlsConfigurationsUseCase();
     ports.mappings = wire!ManageDomainMappingsUseCase();
     ports.trustedCertificates = wire!ManageTrustedCertificatesUseCase();
-    ports.dnsRecords = wire!ManageDnsRecordsUseCase();
+    ports.dnsRecords = wire!ManageDnsRecordsUseCase(resolver !is null ? resolver : new DnsClient(config.dnsServer));
     ports.statistics = new StatisticsService(repositories, this.clock, config.policy);
 
     // administration and header of the UI
@@ -81,7 +85,7 @@ class CustomDomainContainer {
     exchangeFormats ~= new CsvExchangeFormat;
     ports.exchange = wire!ExchangeDataUseCase(ports, exchangeFormats);
 
-    ports.demoData = new DemoDataService(ports);
+    ports.demoData = new DemoDataService(ports, cryptography, this.clock);
 
     // one engine for all driving adapters; the HTTP server switches on scope enforcement
     engine = customDomainEngine(ports, this.clock, config.maxPageSize);

@@ -6,6 +6,8 @@
 module uim.platform.custom_domain.domain.services;
 
 public {
+  import uim.platform.custom_domain.domain.services.dns;
+  import uim.platform.custom_domain.domain.services.names;
   import uim.platform.custom_domain.domain.services.quotas;
   import uim.platform.custom_domain.domain.services.roles;
   import uim.platform.custom_domain.domain.services.validation;

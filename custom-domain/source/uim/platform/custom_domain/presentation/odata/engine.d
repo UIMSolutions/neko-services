@@ -211,6 +211,10 @@ ODataEngine customDomainEngine(CustomDomainPorts ports, IClock clock, size_t max
       ports.certificates.activate(tenantOf(ctx), CertificateId(textOf(p, "id")), listOf(p, "domains"), caller(ctx)))));
   engine.handle("DeactivateCertificate", (const RequestContext ctx, Json p) => translated!Json(() => certificateRow(ctx)(
       ports.certificates.deactivate(tenantOf(ctx), CertificateId(textOf(p, "id")), caller(ctx)))));
+  engine.handle("RenewCertificate", (const RequestContext ctx, Json p) => translated!Json(() => certificateRow(ctx)(
+      ports.certificates.renew(tenantOf(ctx), CertificateId(textOf(p, "id")), caller(ctx)))));
+  engine.handle("CheckDnsRecord", (const RequestContext ctx, Json p) => translated!Json(() => ownedRow!DnsRecord(ctx)(
+      ports.dnsRecords.check(tenantOf(ctx), DnsRecordId(textOf(p, "id")), caller(ctx)))));
   engine.handle("SeedDemoData", (const RequestContext ctx, Json p) => translated!Json(() {
       auto r = ports.demoData.seed(tenantOf(ctx), caller(ctx));
       return Json(["domains": Json(r.domains), "certificates": Json(r.certificates), "mappings": Json(r.mappings),

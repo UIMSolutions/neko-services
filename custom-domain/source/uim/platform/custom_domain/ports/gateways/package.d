@@ -8,6 +8,8 @@ module uim.platform.custom_domain.ports.gateways;
 public {
   import uim.platform.custom_domain.ports.gateways.clock;
   import uim.platform.custom_domain.ports.gateways.credentials;
+  import uim.platform.custom_domain.ports.gateways.cryptography;
+  import uim.platform.custom_domain.ports.gateways.dns;
   import uim.platform.custom_domain.ports.gateways.backup_format;
   import uim.platform.custom_domain.ports.gateways.exchange_format;
 }

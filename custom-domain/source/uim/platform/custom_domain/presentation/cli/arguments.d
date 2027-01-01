@@ -27,6 +27,7 @@ enum Command {
   export_,
   import_,
   resetPassword,
+  tlsFiles,
   help
 }
 
@@ -49,6 +50,8 @@ enum string usage = `Usage: PROGRAM [COMMAND]        PROGRAM: neko-custom-domain
   export FILE [RESOURCE] [--tenant=ID]                 *.json, *.yaml or *.csv
   import FILE [RESOURCE] [--tenant=ID] [--overwrite]   *.json, *.yaml or *.csv
   reset-password USER [TENANT]    set a generated password and unlock the user
+  tls-files DIRECTORY [TENANT]    write DOMAIN.crt, .key and .ca.crt of the active domains, for the
+                                  server that terminates TLS; the files hold private keys
   help
 
 FILE may be - for standard input or output. With the storage "file", stop the
@@ -109,6 +112,9 @@ Arguments parseArguments(const string[] args) {
   case "reset-password":
     take(Command.resetPassword, 1, &a.user, &a.tenant);
     break;
+  case "tls-files":
+    take(Command.tlsFiles, 1, &a.file, &a.tenant);
+    break;
   case "help":
     return Arguments(Command.help);
   default:
@@ -127,6 +133,7 @@ unittest {
   assert(parseArguments(["backup", "b.json"]) == Arguments(Command.backup, "b.json"));
   assert(parseArguments(["import", "d.csv", "domains", "--tenant=acme", "--overwrite"]) == Arguments(Command.import_, "d.csv", "acme",
       "", "domains", true));
+  assert(parseArguments(["tls-files", "/etc/proxy", "acme"]) == Arguments(Command.tlsFiles, "/etc/proxy", "acme"));
   assert(parseArguments(["server", "--help"]).command == Command.help);
   foreach (wrong; [["fly"], ["backup"], ["backup", "a", "b", "c"], ["server", "x"], ["--force"], ["--overwrite"], ["export", "d.csv"]])
     assertThrown(parseArguments(wrong));

@@ -21,6 +21,7 @@ mixin(ShowModule!());
 enum Collections : string {
   domains = "cd.domains",
   keys = "cd.keys",
+  keyMaterial = "cd.keyMaterial",
   certificates = "cd.certificates",
   tlsConfigurations = "cd.tlsConfigurations",
   mappings = "cd.mappings",

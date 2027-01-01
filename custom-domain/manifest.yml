@@ -3,6 +3,7 @@
 #   cf create-service postgresql-db trial custom-domain-db
 # Then, with an image in a registry that Cloud Foundry can reach:
 #   cf push --var image=registry.example.com/uim-platform/custom-domain:2.0.0 --var domain=cfapps.eu10.hana.ondemand.com
+# To generate key pairs in the service:  cf set-env custom-domain-srv CUSTOM_DOMAIN_KEY_SECRET "$(openssl rand -hex 32)"
 # The disk of an app is emptied at each restart, so the storage must be a database.
 # The approuter does the login; the bound XSUAA service replaces the built-in users.
 applications:

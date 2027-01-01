@@ -138,6 +138,12 @@ private int execute(ClientArguments a) @trusted {
     return 0;
   case "activate", "deactivate":
     return show(switched(client.api, a.command == "activate", operands));
+  case "renew":
+    return show(client.api.renewCertificate(operands[0]).toJson);
+  case "check-dns":
+    auto checked = client.api.checkDnsRecord(operands[0]);
+    show(checked.toJson);
+    return checked.validationStatus == "validated" ? 0 : 1;
   case "search":
     return show(client.api.search(operands.join(" ")).toJson, ["type", "id", "title", "description"]);
   case "notifications":

@@ -20,7 +20,7 @@
 ```
 Custom Domain
 ├── C1.1  Domains            register, activate, share; unique across all tenants
-├── C1.2  Certificates       key pairs and CSRs, chains, activation, expiry tracking
+├── C1.2  Certificates       key pairs and CSRs, chains, activation, renewal, expiry tracking
 ├── C1.3  TLS                protocol versions, cipher suites, HTTP/2, HSTS, client authentication
 ├── C1.4  Routing            route mappings, DNS records with validation state
 ├── C1.5  Insight            key figures, notifications, central search, audit log
@@ -33,7 +33,7 @@ Custom Domain
 | Aspect | Description |
 |---|---|
 | Mission | Let organizations run applications under their own domain names with governed TLS settings. |
-| Scope | The configuration of domains. Terminating TLS, issuing certificates and querying the DNS are outside. |
+| Scope | The configuration of domains. Terminating TLS and issuing certificates are outside. |
 | Stakeholders | Platform operators, domain managers, application owners, auditors |
 
 ## 3. Service specifications
@@ -68,6 +68,8 @@ stateDiagram-v2
     expired --> pending: upload the renewed chain
 ```
 
+*Renew* does not change the state: it creates a successor (pending) with a new key pair.
+
 ## 4. Logical view
 
 ### L2 — Scenarios
@@ -100,7 +102,8 @@ flowchart LR
 
 - A domain name belongs to one tenant; the refusal does not name the owner.
 - A domain with mappings, a TLS configuration or key pair in use and an active certificate cannot be deleted.
-- A certificate needs an unexpired chain to be activated; PEM texts with a private key are refused.
+- A certificate needs an unexpired chain to be activated. The chain must be in order, belong to the key pair and cover the domains; PEM texts with a private key are refused.
+- The private key of a generated key pair is stored apart from it, bound to tenant and key pair, and deleted with it.
 - Quotas of the plan apply to domains, certificates and users.
 - The tenant comes from the token; suspended tenants are refused, also in running sessions.
 
@@ -128,7 +131,7 @@ flowchart LR
 | ID | Decision | Rationale |
 |---|---|---|
 | AD-1 | Hexagonal layers; REST and OData share one engine | the same validation, scopes and errors on both interfaces |
-| AD-2 | Private keys never enter the service | a configuration service is no key vault |
+| AD-2 | Private keys are never accepted or answered. With `CUSTOM_DOMAIN_KEY_SECRET` the service generates key pairs and keeps the private key encrypted (AES-256-GCM); only the command `tls-files` on the computer itself writes it | as in SAP Custom Domain Service; without the secret the service holds no private key |
 | AD-3 | Notifications are computed on request | no stale copies; the client keeps the read state |
 | AD-4 | Built-in login next to XSUAA | the service also runs outside SAP BTP |
 | AD-5 | Tenant registry in the provider tenant `default` | onboarding needs no extra service |

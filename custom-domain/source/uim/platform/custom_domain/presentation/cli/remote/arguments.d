@@ -29,6 +29,8 @@ Records    RESOURCE: domains keys certificates tls-configurations mappings trust
   delete RESOURCE ID
   activate domain ID | activate certificate ID DOMAIN...
   deactivate domain|certificate ID
+  renew CERTIFICATE-ID             a successor with a new key pair: sign its request, upload the chain, activate it
+  check-dns RECORD-ID              compare the record with the DNS; exit code 1 if it differs
   search TEXT | notifications
 
 Data       FILE: *.json, *.yaml or *.csv; - for standard input or output (JSON)
@@ -87,7 +89,7 @@ private Shape[string] shapes() {
     "list": Shape(1, 1, ["filter", "search", "orderby", "top", "skip"]), "get": Shape(2, 2), "create": Shape(2, any),
     "update": Shape(3, any), "delete": Shape(2, 2), "activate": Shape(2, any), "deactivate": Shape(2, 2), "search": Shape(1, any),
     "notifications": Shape(), "export": Shape(1, 2), "import": Shape(1, 2, ["overwrite"]), "backup": Shape(1, 1, ["all"]),
-    "restore": Shape(1, 1), "settings": Shape(0, any), "unlock": Shape(1, 1), "purge-logs": Shape()
+    "restore": Shape(1, 1), "settings": Shape(0, any), "renew": Shape(1, 1), "check-dns": Shape(1, 1), "unlock": Shape(1, 1), "purge-logs": Shape()
   ];
 }
 

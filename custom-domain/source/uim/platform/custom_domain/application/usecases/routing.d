@@ -52,6 +52,14 @@ class ManageDomainMappingsUseCase : ResourceInteractor!(DomainMapping, DomainMap
 class ManageDnsRecordsUseCase : ResourceInteractor!(DnsRecord, DnsRecordId, DnsRecordInput), IManageDnsRecords {
   mixin DomainInteractor!(DnsRecord, DnsRecordId, "dnsRecords", "dns");
 
+  protected IDnsResolver resolver;
+
+  this(CustomDomainRepositories repos, IClock clock, IAuditTrail audit, ICustomDomainUnitOfWork unitOfWork, CustomDomainPolicy policy,
+    IDnsResolver resolver) {
+    super(repos, clock, audit, unitOfWork, policy);
+    this.resolver = resolver;
+  }
+
   protected override string[] immutableAttributes() {
     return ["customDomainId"];
   }
@@ -79,5 +87,28 @@ class ManageDnsRecordsUseCase : ResourceInteractor!(DnsRecord, DnsRecordId, DnsR
   protected override void beforeSave(TenantId t, ref DnsRecord e, bool creating, const string[] changed, const Caller caller) {
     if (!creating && !changed.canFind("validationStatus") && ["recordType", "hostname", "value"].any!(n => changed.canFind(n)))
       e.validationStatus = DnsValidationStatus.pending;
+  }
+
+  DnsRecord check(TenantId t, DnsRecordId id, const Caller caller) {
+    auto asked = get(t, id, caller);
+    authorizeWrite(t, asked, caller);
+    string[] answers;
+    try
+      answers = resolver.lookup(asked.hostname, asked.recordType);
+    catch (Exception) // no answer says nothing about the record
+      throw CustomDomainException.ruleViolation("rule.dnsUnavailable");
+    auto e = get(t, id, caller); // the answer took time: others may have changed the record
+    if (e.recordType != asked.recordType || e.hostname != asked.hostname || e.value != asked.value)
+      return e;
+    auto valid = dnsAnswersMatch(e.recordType, e.value, answers);
+    e.validationStatus = valid ? DnsValidationStatus.validated : DnsValidationStatus.failed;
+    if (valid)
+      e.lastValidatedAt = now;
+    stampUpdated(e, caller.user, now);
+    repos.dnsRecords.save(e);
+    auto data = auditData(e);
+    data["answers"] = answers.join(", ");
+    emit(valid ? "dns.validated" : "dns.failed", t, caller.user, id.value, data);
+    return e;
   }
 }

@@ -18,6 +18,7 @@ mixin(ShowModule!());
 struct CustomDomainRepositories {
   IEntityRepository!(CustomDomain, CustomDomainId) domains;
   IEntityRepository!(PrivateKey, PrivateKeyId) keys;
+  IEntityRepository!(KeyMaterial, PrivateKeyId) keyMaterial;
   IEntityRepository!(Certificate, CertificateId) certificates;
   IEntityRepository!(TlsConfiguration, TlsConfigurationId) tlsConfigurations;
   IEntityRepository!(DomainMapping, DomainMappingId) mappings;

@@ -87,7 +87,7 @@ class JsonBackupFormat : IBackupFormat {
         {
           alias E = typeof(__traits(getMember, t, name)[0]);
           auto lists = members[tenant];
-          if (name == "settings" && lists.isObject && name !in lists) // backups of version 2.0
+          if ((name == "settings" || name == "keyMaterial") && lists.isObject && name !in lists) // older backups
             lists[name] = Json.emptyArray;
           if (!lists.isObject || name !in lists || lists[name].type != Json.Type.array)
             throw CustomDomainException.invalid("error.backupFormat");

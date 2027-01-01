@@ -24,6 +24,7 @@ struct CustomDomainPorts {
   IManageDomainMappings mappings;
   IManageTrustedCertificates trustedCertificates;
   IManageDnsRecords dnsRecords;
+  IDeliverCertificates delivery;
   ICustomDomainStatistics statistics;
 
   // administration and header of the UI

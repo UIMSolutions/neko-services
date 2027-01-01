@@ -38,7 +38,7 @@ private void served(CustomDomainConfig c, void delegate(CustomDomainHost, string
     try {
       scope (exit)
         host.stop();
-      test(host, (c.usesTls ? "https://localhost:" : "http://localhost:") ~ host.port.to!string);
+      test(host, c.scheme ~ "://localhost:" ~ host.port.to!string);
     } catch (Throwable t)
       failure = t;
     exitEventLoop();
@@ -86,11 +86,19 @@ unittest {
     shop = api.domains.change(shop.id, Draft!CustomDomainInput().set!"isShared"(true));
     assert(shop.isShared && shop.tlsConfigurationId == tls.id, "a change touches only what is sent");
     assert(api.activateDomain(shop.id).status == "active" && api.deactivateDomain(shop.id).status != "active");
-    auto key = api.keys.create(Draft!PrivateKeyInput().set!"subject"("CN=shop").set!"domains"(["shop.example.com"]));
-    auto cert = api.certificates.create(Draft!CertificateInput().set!"name"("one").set!"keyId"(key.id).set!"certificatePem"(demoCertificatePem));
+    auto key = api.keys.create(Draft!PrivateKeyInput().set!"subject"("CN=shop").set!"domains"(["shop.example.com"])
+        .set!"algorithm"("ecdsaP256").set!"managed"(true));
+    assert(key.managed && key.csrPem.length);
+    auto crypto = new OpenSslCryptography;
+    auto authority = crypto.generateKey("CN=CA", ["ca.example.com"], KeyAlgorithm.ecdsaP256);
+    auto authorityPem = crypto.selfSign(authority, nowStdTime(), plusDays(nowStdTime(), 90));
+    auto chain = crypto.sign(key.csrPem, authority.privateKeyPem, authorityPem, nowStdTime(), plusDays(nowStdTime(), 60)) ~ authorityPem;
+    auto cert = api.certificates.create(Draft!CertificateInput().set!"name"("one").set!"keyId"(key.id).set!"certificatePem"(chain));
     assert(cert.validTo.length && cert.daysRemaining > 0);
     assert(api.activateCertificate(cert.id, ActivationBody(["shop.example.com"])).activatedDomains == ["shop.example.com"]);
     assert(api.domains.get(shop.id).certificateName == "one");
+    auto successor = api.renewCertificate(cert.id);
+    assert(successor.status == "pending" && successor.keyId != key.id && successor.name == "one");
     api.deactivateCertificate(cert.id);
     api.mappings.create(Draft!DomainMappingInput().set!"customDomainId"(shop.id).set!"customRoute"("shop.example.com")
         .set!"standardRoute"("shop.cfapps.example.com"));
@@ -250,5 +258,82 @@ unittest {
     assert(!fails(url, cert), "the named authority is trusted");
     assert(fails(url, ""), "an unknown certificate is not");
     assert(fails(url.replace("localhost", "127.0.0.1"), cert), "nor is a certificate for another name");
+    assert(host.httpsPort == host.port);
+  });
+  // both: each on its own port, with the same content
+  served(config(["tlsCertFile": Json(cert), "tlsKeyFile": Json(key), "httpEnabled": Json(true), "httpsPort": Json(0)]),
+    (CustomDomainHost host, string url) {
+    assert(url.startsWith("http://") && host.httpsPort > 0 && host.httpsPort != host.port);
+    loggedIn(url).api.domains.create(Draft!CustomDomainInput().set!"domainName"("both.example.com"));
+    auto secure = new CustomDomainClient("https://localhost:" ~ host.httpsPort.to!string, ClientOptions(caFile: cert));
+    secure.login("admin", adminPassword);
+    assert(secure.api.domains.list.items[0].domainName == "both.example.com");
+  });
+  // HTTPS switched off, although there is a certificate
+  served(config(["tlsCertFile": Json(cert), "tlsKeyFile": Json(key), "httpsEnabled": Json(false)]), (CustomDomainHost host, string url) {
+    assert(url.startsWith("http://") && host.httpsPort == 0 && statusOfPage(url ~ "/health") == 200);
+  });
+}
+
+/// The DNS client against a server of the test, and the check over HTTP. The first answer claims to be cut: TCP is asked.
+unittest {
+  import std.bitmanip : nativeToBigEndian;
+  import vibe.core.net : listenTCP, listenUDP, NetworkAddress, TCPConnection;
+  import vibe.core.stream : IOMode;
+
+  // www.example.com CNAME app.<the domain of the question>, else: no such name
+  static ubyte[] answerTo(const ubyte[] question, bool cut) {
+    auto m = question.dup;
+    auto known = question[13 .. 16] == "www".representation;
+    m[2] = cut ? 0x83 : 0x81;
+    m[3] = known ? 0x80 : 0x83;
+    if (cut || !known)
+      return m;
+    m[7] = 1;
+    return m ~ cast(ubyte[])[0xc0, 12, 0, 5, 0, 1, 0, 0, 0, 60, 0, 6, 3, 'a', 'p', 'p', 0xc0, 16];
+  }
+
+  ushort port;
+  size_t overTcp;
+  auto tcp = (() @trusted => listenTCP(0, (TCPConnection c) @safe nothrow {
+      try {
+        ubyte[2] length;
+        c.read(length[], IOMode.all);
+        auto q = new ubyte[length[0] << 8 | length[1]];
+        c.read(q, IOMode.all);
+        auto a = answerTo(q, false);
+        c.write(nativeToBigEndian(cast(ushort) a.length)[] ~ a);
+        overTcp++;
+      } catch (Exception) {
+      }
+    }, "127.0.0.1"))();
+  scope (exit)
+    tcp.stopListening();
+  port = tcp.bindAddress.port;
+  auto udp = listenUDP(port, "127.0.0.1");
+  auto server = runTask(() nothrow @trusted {
+    try
+      while (true) {
+        NetworkAddress from;
+        auto q = udp.recv(new ubyte[512], &from);
+        udp.send(answerTo(q, q[13 .. 16] == "www".representation), &from);
+      }
+    catch (Exception) { // the end of the test
+    }
+  });
+  served(config(["dnsServer": Json("127.0.0.1:" ~ port.to!string)]), (CustomDomainHost host, string url) {
+    scope (exit)
+      server.interrupt();
+    auto api = loggedIn(url).api;
+    auto d = api.domains.create(Draft!CustomDomainInput().set!"domainName"("example.com"));
+    string record(string name) {
+      return api.dnsRecords.create(Draft!DnsRecordInput().set!"customDomainId"(d.id).set!"hostname"(name ~ ".example.com")
+          .set!"value"("app.example.com")).id;
+    }
+
+    auto good = api.checkDnsRecord(record("www"));
+    assert(good.validationStatus == "validated" && good.lastValidatedAt.length && good.domainName == "example.com");
+    assert(overTcp == 1);
+    assert(api.checkDnsRecord(record("nix")).validationStatus == "failed");
   });
 }

@@ -174,6 +174,12 @@ class ManageBackupsUseCase : CustomDomainInteractor, IManageBackups {
     foreach (e; d.certificates)
       if (!has(d.keys, e.keyId))
         throw inconsistent(e.name);
+    foreach (e; d.keys)
+      if (e.managed && !d.keyMaterial.any!(m => m.id == e.id))
+        throw inconsistent(e.subject);
+    foreach (e; d.keyMaterial)
+      if (!d.keys.any!(k => k.id == e.id && k.managed))
+        throw inconsistent(e.id.value);
     foreach (e; d.mappings)
       if (!has(d.domains, e.customDomainId))
         throw inconsistent(e.customRoute);

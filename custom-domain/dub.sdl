@@ -29,7 +29,7 @@ configuration "server" {
 	targetName "neko-custom-domain-server"
 	mainSourceFile "source/app.d"
 	versions "CustomDomainServer" "CustomDomainPostgres"
-	libs "sqlite3" "pq"
+	libs "sqlite3" "pq" "crypto"
 }
 
 // ── service: the same API without the web console ──
@@ -39,7 +39,7 @@ configuration "service" {
 	mainSourceFile "source/app.d"
 	versions "CustomDomainHeadless" "CustomDomainPostgres"
 	excludedSourceFiles "source/uim/platform/custom_domain/presentation/web/*"
-	libs "sqlite3" "pq"
+	libs "sqlite3" "pq" "crypto"
 }
 
 // ── desktop: a window for the current user, no login; needs webkit2gtk-4.1 and gtk+-3.0 ──
@@ -49,7 +49,7 @@ configuration "desktop" {
 	mainSourceFile "source/app.d"
 	versions "CustomDomainDesktop"
 	dependency "webviewd" version="~>1.0.2"
-	libs "sqlite3"
+	libs "sqlite3" "crypto"
 }
 
 // ── library: for other D programs, no entry point (example: examples/embedded) ──
@@ -58,7 +58,7 @@ configuration "library" {
 	targetName "neko-custom-domain-library"
 	excludedSourceFiles "source/app.d"
 	versions "CustomDomainPostgres"
-	libs "sqlite3" "pq"
+	libs "sqlite3" "pq" "crypto"
 }
 
 // ── cli: client of a running server or service; holds no storage and no business logic ──
@@ -92,5 +92,5 @@ configuration "test" {
 	sourcePaths "source" "tests"
 	excludedSourceFiles "source/app.d"
 	versions "CustomDomainPostgres"
-	libs "sqlite3" "pq"
+	libs "sqlite3" "pq" "crypto"
 }

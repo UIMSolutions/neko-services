@@ -98,7 +98,7 @@ class ExchangeDataUseCase : CustomDomainInteractor, IExchangeData {
     case "domains":
       return columns!CustomDomainInput("status");
     case "keys":
-      return columns!PrivateKeyInput;
+      return columns!PrivateKeyInput.filter!(c => c != "managed").array; // the private key stays here
     case "certificates":
       return columns!CertificateInput("activatedDomains");
     case "mappings":

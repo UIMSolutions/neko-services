@@ -48,7 +48,7 @@ class CustomDomainHost {
   CustomDomainContainer container;
   protected CustomDomainConfig config;
   protected File lock;
-  protected HTTPListener listener;
+  protected HTTPListener[] listeners; /// the first one is that of port
   protected bool listening;
   protected size_t active; /// requests without an answer yet
 
@@ -69,23 +69,40 @@ class CustomDomainHost {
     auto uploads = [config.restPath ~ "/import", config.restPath ~ "/restore"];
     static if (hasConsole)
       uploads ~= [consolePath ~ "/data/import", consolePath ~ "/data/restore"];
-    auto settings = new HTTPServerSettings;
-    settings.port = config.port;
-    settings.bindAddresses = [config.host];
-    settings.maxRequestSize = config.maxUploadBytes + formOverhead;
-    if (config.usesTls) {
-      settings.tlsContext = createTLSContext(TLSContextKind.server);
-      settings.tlsContext.useCertificateChainFile(config.tlsCertFile);
-      settings.tlsContext.usePrivateKeyFile(config.tlsKeyFile);
+    HTTPServerSettings settingsOf(ushort port, bool tls) {
+      auto settings = new HTTPServerSettings;
+      settings.port = port;
+      settings.bindAddresses = [config.host];
+      settings.maxRequestSize = config.maxUploadBytes + formOverhead;
+      if (tls) {
+        settings.tlsContext = createTLSContext(TLSContextKind.server);
+        settings.tlsContext.useCertificateChainFile(config.tlsCertFile);
+        settings.tlsContext.usePrivateKeyFile(config.tlsKeyFile);
+      }
+      return settings;
     }
+
+    HTTPServerSettings[] wanted;
+    if (config.httpEnabled)
+      wanted ~= settingsOf(config.port, false);
+    if (config.httpsEnabled)
+      wanted ~= settingsOf(config.httpEnabled ? config.httpsPort : config.port, true);
     auto router = routes();
     auto guarded = withBodyLimit(withAccessGuard(&router.handleRequest, security, container.ports),
       (string path) => uploads.canFind(path) ? config.maxUploadBytes + formOverhead : config.maxRequestBytes);
-    listener = listenHTTP(settings, counted(withRequestLogging(withLanguage(guarded, config.defaultLanguage), config.serviceName)));
+    auto handler = counted(withRequestLogging(withLanguage(guarded, config.defaultLanguage), config.serviceName));
+    scope (failure) { // for example the second port is in use
+      foreach (l; listeners)
+        l.stopListening();
+      listeners = null;
+    }
+    foreach (settings; wanted)
+      listeners ~= listenHTTP(settings, handler);
     listening = true;
     new LogRetentionWorker(container.ports.auditLog, &container.workerTenants).start();
     logServiceEvent("info", "listening", Json([
-        "mode": Json(config.mode), "scheme": Json(config.usesTls ? "https" : "http"), "host": Json(config.host), "port": Json(port),
+        "mode": Json(config.mode), "scheme": Json(config.scheme), "host": Json(config.host), "port": Json(port),
+        "httpsPort": config.httpsEnabled ? Json(httpsPort) : Json(null),
         "storage": Json(config.storage), "security": Json(security.mode), "console": Json(withConsole ? consoleRoot : ""),
         "rest": Json(config.isDesktop ? "" : config.restPath), "odata": Json(config.isDesktop ? "" : config.odataPath)
       ]));
@@ -93,7 +110,12 @@ class CustomDomainHost {
 
   /// The port in use; it differs from the configured one if that is 0.
   ushort port() const @trusted {
-    return (cast() listener).bindAddresses[0].port;
+    return (cast() listeners[0]).bindAddresses[0].port;
+  }
+
+  /// The port of HTTPS: that of port if HTTP is off; 0 if HTTPS is off.
+  ushort httpsPort() const @trusted {
+    return config.httpsEnabled ? (cast() listeners[$ - 1]).bindAddresses[0].port : 0;
   }
 
   /// End in an orderly way: report "not ready", take no new connections, finish the running requests.
@@ -104,7 +126,8 @@ class CustomDomainHost {
     container.ports.health.drain();
     if (config.shutdownDelaySeconds > 0)
       sleep(config.shutdownDelaySeconds.seconds);
-    listener.stopListening();
+    foreach (l; listeners)
+      l.stopListening();
     auto end = MonoTime.currTime + config.shutdownGraceSeconds.seconds;
     while (active > 0 && MonoTime.currTime < end)
       sleep(20.msecs);

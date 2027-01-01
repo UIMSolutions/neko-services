@@ -206,7 +206,7 @@ unittest {
   auto c = container();
   auto e = c.engine;
   auto root = session(c, "admin", adminPassword);
-  seedDemoData(c.ports, provider, Caller.system("seed"));
+  c.ports.demoData.seed(provider, Caller.system("seed"));
   auto admin = Caller.withScopes("admin", ["Read", "Write", "Admin"]);
   auto viewer = Caller.withScopes("vic", ["Read"]);
   auto hits = c.ports.search.search(provider, "SHOP", 10, viewer);

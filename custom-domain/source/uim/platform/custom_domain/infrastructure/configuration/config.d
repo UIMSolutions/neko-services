@@ -44,7 +44,7 @@ else // library and tests
   enum string[] programModes = [serverMode, serviceMode, desktopMode];
 
 /// Keys that must not stand in a configuration file (URLs may contain a password).
-private enum string[] secretKeys = ["jwtSecret", "adminPassword", "postgresUrl", "mongoUri"];
+private enum string[] secretKeys = ["jwtSecret", "keySecret", "adminPassword", "postgresUrl", "mongoUri"];
 
 struct CustomDomainConfig {
   string mode = programModes[0];
@@ -69,12 +69,17 @@ struct CustomDomainConfig {
   string defaultLanguage = "en"; /// language of messages without Accept-Language (supportedLanguages)
   string authMode = "jwt"; /// open | jwt (built-in login); an XSUAA binding always wins
   string jwtSecret; /// HS256 secret of the built-in login (>= 32 characters; "" = random per start)
+  string keySecret; /// encrypts the private keys that the service generates (>= 32 characters; "" = it generates none)
+  string dnsServer; /// IP address[:port] of the DNS server for validations; "" = the one of the system
   long tokenTtlSeconds = 3600;
   string adminUser = "admin"; /// created on the first start in jwt mode
   string adminPassword; /// "" = generated and logged once
   uint passwordIterations = 120_000; /// PBKDF2 rounds
   CustomDomainPolicy policy;
-  string tlsCertFile; /// PEM certificate chain; with tlsKeyFile: HTTPS
+  bool httpEnabled = true; /// not set: on without HTTPS
+  bool httpsEnabled; /// not set: on with tlsCertFile and tlsKeyFile
+  ushort httpsPort = 8443; /// only if both are on; one alone uses port
+  string tlsCertFile; /// PEM certificate chain, for HTTPS
   string tlsKeyFile;
   long shutdownDelaySeconds; /// answer on, but report not ready, so that a load balancer looks elsewhere first
   long shutdownGraceSeconds = 8; /// then finish running requests for so long
@@ -95,8 +100,9 @@ struct CustomDomainConfig {
     return StorageSettings(storage, dataFile, sqliteFile, postgresUrl, mongoUri, mongoDatabase);
   }
 
-  bool usesTls() const {
-    return tlsCertFile.length > 0;
+  /// The scheme of port.
+  string scheme() const {
+    return httpEnabled ? "http" : "https";
   }
 
   /// Effective configuration with secrets masked.
@@ -138,6 +144,8 @@ Json defaultConfigJson() {
   j["authMode"] = d.authMode;
   j["requireAuthentication"] = false;
   j["jwtSecret"] = "";
+  j["keySecret"] = "";
+  j["dnsServer"] = d.dnsServer;
   j["tokenTtlSeconds"] = d.tokenTtlSeconds;
   j["adminUser"] = d.adminUser;
   j["adminPassword"] = "";
@@ -147,6 +155,9 @@ Json defaultConfigJson() {
   j["minPasswordLength"] = d.policy.minPasswordLength;
   j["logRetentionDays"] = d.policy.logRetentionDays;
   j["expiryWarningDays"] = d.policy.expiryWarningDays;
+  j["httpEnabled"] = ""; // follows from the others
+  j["httpsEnabled"] = "";
+  j["httpsPort"] = d.httpsPort;
   j["tlsCertFile"] = d.tlsCertFile;
   j["tlsKeyFile"] = d.tlsKeyFile;
   j["shutdownDelaySeconds"] = d.shutdownDelaySeconds;
@@ -286,6 +297,8 @@ CustomDomainConfig loadCustomDomainConfig(Json[string] overrides = null, string 
   if (flag(j, "requireAuthentication", false)) // compatibility: requireAuthentication = built-in login
     c.authMode = "jwt";
   c.jwtSecret = text(j, "jwtSecret", "");
+  c.keySecret = text(j, "keySecret", "");
+  c.dnsServer = text(j, "dnsServer", "").strip;
   c.tokenTtlSeconds = number(j, "tokenTtlSeconds", c.tokenTtlSeconds);
   c.adminUser = text(j, "adminUser", c.adminUser);
   c.adminPassword = text(j, "adminPassword", "");
@@ -299,6 +312,11 @@ CustomDomainConfig loadCustomDomainConfig(Json[string] overrides = null, string 
   c.policy.defaultLanguage = c.defaultLanguage;
   c.tlsCertFile = text(j, "tlsCertFile", c.tlsCertFile);
   c.tlsKeyFile = text(j, "tlsKeyFile", c.tlsKeyFile);
+  c.httpsEnabled = switched(j, "httpsEnabled", c.tlsCertFile.length > 0);
+  c.httpEnabled = switched(j, "httpEnabled", !c.httpsEnabled);
+  auto httpsPort = number(j, "httpsPort", c.httpsPort);
+  check(httpsPort >= 0 && httpsPort <= ushort.max, "httpsPort", "must be between 1 and 65535, or 0 for a free one");
+  c.httpsPort = cast(ushort) httpsPort;
   c.shutdownDelaySeconds = number(j, "shutdownDelaySeconds", c.shutdownDelaySeconds);
   c.shutdownGraceSeconds = number(j, "shutdownGraceSeconds", c.shutdownGraceSeconds);
   validateConfig(c);
@@ -314,6 +332,8 @@ CustomDomainConfig loadCustomDomainConfig(Json[string] overrides = null, string 
     c.host = "127.0.0.1";
     c.port = 0; // a free one
     c.tlsCertFile = c.tlsKeyFile = "";
+    c.httpEnabled = true;
+    c.httpsEnabled = false;
   }
   return c;
 }
@@ -339,7 +359,15 @@ void validateConfig(const CustomDomainConfig c) {
   check(isValidId(c.defaultTenant), "defaultTenant", "'" ~ c.defaultTenant ~ "' is not a valid tenant id");
   check(c.restPath != c.odataPath, "odataPath", "must differ from restPath");
   check((c.tlsCertFile.length > 0) == (c.tlsKeyFile.length > 0), "tlsKeyFile", "tlsCertFile and tlsKeyFile belong together");
+  if (!c.isDesktop) {
+    check(c.httpEnabled || c.httpsEnabled, "httpEnabled", "HTTP and HTTPS cannot both be disabled");
+    check(!c.httpsEnabled || c.tlsCertFile.length, "tlsCertFile", "needed for HTTPS, together with tlsKeyFile");
+    check(!c.httpEnabled || !c.httpsEnabled || c.port == 0 || c.port != c.httpsPort, "httpsPort", "must differ from port");
+  }
   check(c.jwtSecret.length == 0 || c.jwtSecret.length >= 32, "jwtSecret", "must have at least 32 characters");
+  check(c.keySecret.length == 0 || c.keySecret.length >= 32, "keySecret", "must have at least 32 characters");
+  check(c.keySecret.length == 0 || c.keySecret != c.jwtSecret, "keySecret", "must differ from CUSTOM_DOMAIN_JWT_SECRET");
+  check(c.dnsServer.length == 0 || isServerAddress(c.dnsServer), "dnsServer", "must be an IP address, for example 192.0.2.53, 192.0.2.53:5353 or [2001:db8::53]:53");
   between("maxRequestBytes", c.maxRequestBytes, 4096, 1L << 30);
   between("maxUploadBytes", c.maxUploadBytes, c.maxRequestBytes, 1L << 30);
   between("tokenTtlSeconds", c.tokenTtlSeconds, 60, 7 * 86_400);
@@ -367,6 +395,18 @@ private long number(Json j, string key, long fallback) {
   return fallback;
 }
 
+/// A switch that may be left open ("" = fallback).
+private bool switched(Json j, string key, bool fallback) {
+  if (key in j && j[key].type == Json.Type.bool_)
+    return j[key].get!bool;
+  auto value = text(j, key, "").strip.toLower;
+  if (value.length == 0)
+    return fallback;
+  auto on = ["true", "1", "yes", "on"].canFind(value);
+  check(on || ["false", "0", "no", "off"].canFind(value), key, "must be true or false, not '" ~ value ~ "'");
+  return on;
+}
+
 private bool flag(Json j, string key, bool fallback) {
   return key in j && j[key].type == Json.Type.bool_ ? j[key].get!bool : fallback;
 }
@@ -380,7 +420,7 @@ unittest {
   auto c = loadCustomDomainConfig(o, "/nonexistent");
   assert(c.port == 9001 && c.storage == "memory" && c.odataPath == "/odata/v4/cd");
   assert(c.toMaskedJson()["port"].get!long == 9001);
-  assert(!c.usesTls && c.policy.expiryWarningDays == 30);
+  assert(c.httpEnabled && !c.httpsEnabled && c.policy.expiryWarningDays == 30);
   assert(c.host == "127.0.0.1" && c.authMode == "jwt" && c.policy.providerTenant == "default");
   o["authMode"] = "open";
   o["requireAuthentication"] = true;
@@ -411,6 +451,34 @@ unittest {
 
   c = loadCustomDomainConfig(["mode": Json("desktop"), "host": Json("0.0.0.0"), "desktopDataDir": Json("/x")], "/nonexistent");
   assert(c.isDesktop && c.host == "127.0.0.1" && c.port == 0 && c.storage == "sqlite" && c.sqliteFile == "/x/custom-domain.db");
+}
+
+/// HTTP and HTTPS: what follows if nothing is said, and each switch.
+unittest {
+  import std.exception : collectExceptionMsg;
+
+  CustomDomainConfig load(string http, string https, bool files, int port = 8101) {
+    Json[string] o = ["httpEnabled": Json(http), "httpsEnabled": Json(https), "port": Json(port)];
+    if (files) {
+      o["tlsCertFile"] = "c.pem";
+      o["tlsKeyFile"] = "k.pem";
+    }
+    return loadCustomDomainConfig(o, "/nonexistent");
+  }
+
+  bool[2] on(string http, string https, bool files) {
+    auto c = load(http, https, files);
+    return [c.httpEnabled, c.httpsEnabled];
+  }
+
+  assert(on("", "", false) == [true, false] && on("", "", true) == [false, true]);
+  assert(on("true", "", true) == [true, true] && on("", "off", true) == [true, false] && on("false", "true", true) == [false, true]);
+  assert(load("", "", true).scheme == "https" && load("on", "on", true).scheme == "http");
+  assert(collectExceptionMsg(load("false", "", false)).startsWith("CUSTOM_DOMAIN_HTTP_ENABLED: "));
+  assert(collectExceptionMsg(load("false", "false", true)).startsWith("CUSTOM_DOMAIN_HTTP_ENABLED: "));
+  assert(collectExceptionMsg(load("", "true", false)).startsWith("CUSTOM_DOMAIN_TLS_CERT_FILE: "));
+  assert(collectExceptionMsg(load("maybe", "", false)).startsWith("CUSTOM_DOMAIN_HTTP_ENABLED: "));
+  assert(collectExceptionMsg(load("true", "true", true, 8443)).startsWith("CUSTOM_DOMAIN_HTTPS_PORT: "));
 }
 
 /// Secrets in a file are refused.

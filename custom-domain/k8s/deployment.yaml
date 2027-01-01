@@ -41,6 +41,12 @@ spec:
             secretKeyRef:
               name: cloud-custom-domain-secrets
               key: jwtSecret
+        - name: CUSTOM_DOMAIN_KEY_SECRET # without it no key pairs are generated
+          valueFrom:
+            secretKeyRef:
+              name: cloud-custom-domain-secrets
+              key: keySecret
+              optional: true
         - name: CUSTOM_DOMAIN_ADMIN_PASSWORD
           valueFrom:
             secretKeyRef:

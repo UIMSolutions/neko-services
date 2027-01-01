@@ -14,6 +14,7 @@ services:
       CUSTOM_DOMAIN_STORAGE: postgres
       CUSTOM_DOMAIN_POSTGRES_URL: postgresql://custom_domain:${POSTGRES_PASSWORD:?see .env.example}@db:5432/custom_domain
       CUSTOM_DOMAIN_JWT_SECRET: ${CUSTOM_DOMAIN_JWT_SECRET:?see .env.example}
+      CUSTOM_DOMAIN_KEY_SECRET: ${CUSTOM_DOMAIN_KEY_SECRET:-}
       CUSTOM_DOMAIN_ADMIN_PASSWORD: ${CUSTOM_DOMAIN_ADMIN_PASSWORD:?see .env.example}
     read_only: true
     tmpfs: [/tmp]

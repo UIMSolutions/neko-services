@@ -24,6 +24,9 @@ interface IManageCertificates : IManageResource!(Certificate, CertificateId, Cer
   /// Use the certificate for the domains (names); none: the ones it had before.
   Certificate activate(TenantId t, CertificateId id, const string[] domains, const Caller caller);
   Certificate deactivate(TenantId t, CertificateId id, const Caller caller);
+  /// A successor without a chain, with a new key pair for the same names. The certificate
+  /// stays in use until the successor is activated.
+  Certificate renew(TenantId t, CertificateId id, const Caller caller);
 }
 
 interface IManagePrivateKeys : IManageResource!(PrivateKey, PrivateKeyId, PrivateKeyInput) {
@@ -39,4 +42,13 @@ interface IManageTrustedCertificates : IManageResource!(TrustedCertificate, Trus
 }
 
 interface IManageDnsRecords : IManageResource!(DnsRecord, DnsRecordId, DnsRecordInput) {
+  /// Ask the DNS and set the validation state by its answer.
+  DnsRecord check(TenantId t, DnsRecordId id, const Caller caller);
+}
+
+/// Certificates with their private keys for the server that terminates TLS. No adapter offers this
+/// over the network: it is for administrators of the computer and for programs that embed the service.
+interface IDeliverCertificates {
+  /// One for each active domain that has a certificate.
+  TlsBundle[] bundles(TenantId t, const Caller caller);
 }

@@ -50,7 +50,11 @@ classDiagram
         value
         validationStatus
     }
+    class KeyMaterial {
+        sealedKey
+    }
     Certificate "*" --> "1" PrivateKey
+    PrivateKey "1" --> "0..1" KeyMaterial : managed
     CustomDomain "*" --> "0..1" Certificate : active
     CustomDomain "*" --> "0..1" TlsConfiguration
     CustomDomain "1" <-- "*" DomainMapping
@@ -112,7 +116,7 @@ flowchart LR
     engine & web & rest & auth & cli --> ports[ports: use cases, services]
     ports -.implemented by.-> application
     application --> domain
-    application --> driven[ports: repositories, storages, credentials, clock, audit]
+    application --> driven[ports: repositories, storages, credentials, cryptography, DNS, clock, audit]
     driven -.implemented by.-> persistence
     driven -.implemented by.-> infrastructure
     persistence --> store[(memory, file, sqlite, postgres, mongodb)]
@@ -180,6 +184,7 @@ sequenceDiagram
     M->>A: ActivateCertificate(id, domains)
     A->>C: activate(tenant, id, domains, caller)
     C->>C: scope Write, chain present and valid
+    C->>C: chain in order, of the key pair, covers the domains
     C->>R: domains of the tenant
     C->>R: take the domains off other certificates
     C->>R: save certificate and domains (one batch)

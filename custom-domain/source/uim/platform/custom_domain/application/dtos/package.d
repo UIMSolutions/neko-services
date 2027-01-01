@@ -7,6 +7,7 @@ module uim.platform.custom_domain.application.dtos;
 
 public {
   import uim.platform.custom_domain.application.dtos.access;
+  import uim.platform.custom_domain.application.dtos.certificates;
   import uim.platform.custom_domain.application.dtos.changes;
   import uim.platform.custom_domain.application.dtos.domains;
   import uim.platform.custom_domain.application.dtos.inputs;

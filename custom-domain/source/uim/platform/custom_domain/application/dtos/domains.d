@@ -32,6 +32,7 @@ struct PrivateKeyInput {
   string status;
   string csrPem;
   string publicKeyFingerprint;
+  bool managed; /// generate the key pair and keep the private key; only when it is created
 }
 
 struct CertificateInput {

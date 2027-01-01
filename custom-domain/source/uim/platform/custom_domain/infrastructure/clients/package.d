@@ -7,4 +7,5 @@ module uim.platform.custom_domain.infrastructure.clients;
 
 public {
   import uim.platform.custom_domain.infrastructure.clients.clock;
+  import uim.platform.custom_domain.infrastructure.clients.dns;
 }

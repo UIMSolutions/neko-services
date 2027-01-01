@@ -647,11 +647,12 @@ class WebConsoleController : WebSessionController {
     if (a.asksDomains)
       parameters["domains"] = req.form.getAll("domains").join(",");
     int status;
-    auto refused = attempt(page, status, () { engine.invoke(page.context, a.name, parameters); });
-    auto target = page.objectUrl(r.key, id);
+    Json result;
+    auto refused = attempt(page, status, () { result = engine.invoke(page.context, a.name, parameters); });
     if (refused.length)
-      return back(req, res, target, "danger", refused);
-    back(req, res, target, "success", page.t("ui.saved"));
+      return back(req, res, page.objectUrl(r.key, id), "danger", refused);
+    // the changed object, or a new one such as the successor of a certificate
+    back(req, res, page.objectUrl(r.key, valueText(result, "id")), "success", page.t("ui.saved"));
   }
 
   void purgeLogs(HTTPServerRequest req, HTTPServerResponse res) {

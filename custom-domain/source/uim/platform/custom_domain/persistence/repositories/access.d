@@ -74,6 +74,7 @@ CustomDomainRepositories createRepositories(IDocumentStore store) {
   r.settings = new GenericRepository!(TenantSettings, TenantSettingsId)(store, Collections.settings);
   r.domains = new GenericRepository!(CustomDomain, CustomDomainId)(store, Collections.domains);
   r.keys = new GenericRepository!(PrivateKey, PrivateKeyId)(store, Collections.keys);
+  r.keyMaterial = new GenericRepository!(KeyMaterial, PrivateKeyId)(store, Collections.keyMaterial);
   r.certificates = new GenericRepository!(Certificate, CertificateId)(store, Collections.certificates);
   r.tlsConfigurations = new GenericRepository!(TlsConfiguration, TlsConfigurationId)(store, Collections.tlsConfigurations);
   r.mappings = new GenericRepository!(DomainMapping, DomainMappingId)(store, Collections.mappings);

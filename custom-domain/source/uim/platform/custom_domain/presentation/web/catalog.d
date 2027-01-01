@@ -173,6 +173,7 @@ private UiResource[] buildResources() {
         UiField("ttl", "field.ttl", "number", value: "3600"),
         UiField("validationStatus", "field.validation", "select", options: domainEnumValues!DnsValidationStatus)
       ],
+      actions: [UiAction("CheckDnsRecord", "ui.checkDns", "circle-check")],
       facts: [UiColumn("lastValidatedAt", "field.lastValidated", "time")]),
 
     // ── certificates and keys ───────────────────────────────────────────
@@ -189,7 +190,8 @@ private UiResource[] buildResources() {
       ],
       actions: [
         UiAction("ActivateCertificate", "ui.activate", "player-play", ["pending", "active", "deactivated"], asksDomains: true),
-        UiAction("DeactivateCertificate", "ui.deactivate", "player-stop", ["active", "expired"])
+        UiAction("DeactivateCertificate", "ui.deactivate", "player-stop", ["active", "expired"]),
+        UiAction("RenewCertificate", "ui.renew", "restore", ["active", "expired", "deactivated"])
       ],
       facts: [UiColumn("subjectDn", "field.subject")] ~ certificateFacts ~ UiColumn("activatedAt", "field.activatedAt", "time")),
     UiResource("keys", "PrivateKeys", "key", "key", "security", "key", readScope, writeScope,
@@ -202,6 +204,7 @@ private UiResource[] buildResources() {
         UiField("subject", "field.subject", required: true, createOnly: true, hint: "CN=shop.example.com, O=Example"),
         UiField("domains", "field.domains", "list", createOnly: true, hint: "ui.listHint"),
         UiField("algorithm", "field.algorithm", "select", createOnly: true, options: domainEnumValues!KeyAlgorithm),
+        UiField("managed", "field.managed", "bool", createOnly: true),
         UiField("status", "field.status", "select", options: domainEnumValues!KeyStatus),
         UiField("publicKeyFingerprint", "field.publicKeyFingerprint"),
         UiField("csrPem", "field.csrPem", "code", hint: "ui.ownKeyHint")

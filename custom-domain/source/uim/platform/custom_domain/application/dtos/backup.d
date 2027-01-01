@@ -19,6 +19,7 @@ struct TenantData {
   TenantId tenantId;
   CustomDomain[] domains;
   PrivateKey[] keys;
+  KeyMaterial[] keyMaterial; /// encrypted: of use only with the same secret
   Certificate[] certificates;
   TlsConfiguration[] tlsConfigurations;
   DomainMapping[] mappings;
@@ -39,7 +40,7 @@ struct TenantData {
 
   /// The names of the lists above.
   enum string[] listNames = [
-      "domains", "keys", "certificates", "tlsConfigurations", "mappings", "trustedCertificates", "dnsRecords", "roles", "users",
+      "domains", "keys", "keyMaterial", "certificates", "tlsConfigurations", "mappings", "trustedCertificates", "dnsRecords", "roles", "users",
       "logs", "settings", "tenants"
     ];
 }

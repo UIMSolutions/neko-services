@@ -38,8 +38,8 @@ version (unittest) {
     TenantInput i;
     i.adminPassword = "acme password 1";
     c.ports.tenants.create(createCommand(provider, admin, "acme", i));
-    seedDemoData(c.ports, provider, admin);
-    seedDemoData(c.ports, acme, admin);
+    c.ports.demoData.seed(provider, admin);
+    c.ports.demoData.seed(acme, admin);
     return c;
   }
 
@@ -165,7 +165,7 @@ unittest {
   auto desktop = new CustomDomainContainer(loadCustomDomainConfig(["mode": Json("desktop"), "desktopStorage": Json("memory")],
       "/nonexistent"));
   desktop.audit.log = false;
-  seedDemoData(desktop.ports, provider, admin);
+  desktop.ports.demoData.seed(provider, admin);
   c.ports.backups.restore(provider, desktop.ports.backups.create(provider, false, admin), admin);
   assert(domainsOf(c, provider).length == 2 && canLogin(c, "admin password 1", "default"));
 }

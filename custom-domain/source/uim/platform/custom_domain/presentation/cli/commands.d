@@ -24,8 +24,10 @@ string runCommand(const Arguments a, CustomDomainPorts ports, string providerTen
   auto t = TenantId(a.tenant.length ? a.tenant : providerTenant);
   if (t.value != providerTenant)
     ports.tenants.get(TenantId(providerTenant), TenantEntryId(t.value), caller); // notFound
-  auto format = formatOfFile(a.file);
 
+  if (a.command == Command.tlsFiles)
+    return writeTlsFiles(a.file, ports.delivery.bundles(t, caller));
+  auto format = formatOfFile(a.file);
   switch (a.command) {
   case Command.backup:
     writeTarget(a.file, ports.backups.create(t, a.tenant.length == 0, caller));
@@ -57,4 +59,25 @@ string runCommand(const Arguments a, CustomDomainPorts ports, string providerTen
   default:
     assert(false, "not a command of the command line");
   }
+}
+
+/// Writes the files of every domain into a directory and returns the report. "*.example.com" becomes
+/// "_wildcard.example.com": no domain name contains an underscore.
+string writeTlsFiles(string directory, const TlsBundle[] bundles) @trusted {
+  import std.file : mkdirRecurse;
+  import std.path : buildPath;
+
+  mkdirRecurse(directory);
+  auto report = "Certificates of " ~ bundles.length.to!string ~ " domain(s) written to " ~ directory;
+  foreach (b; bundles) {
+    auto file = buildPath(directory, b.domainName.startsWith("*.") ? "_wildcard" ~ b.domainName[1 .. $] : b.domainName);
+    writePrivateFile(file ~ ".crt", b.certificatePem.strip ~ "\n");
+    if (b.privateKeyPem.length)
+      writePrivateFile(file ~ ".key", b.privateKeyPem);
+    else
+      report ~= "\n  " ~ b.domainName ~ ": the service does not have the private key, add " ~ file ~ ".key yourself";
+    if (b.clientCaPem.length)
+      writePrivateFile(file ~ ".ca.crt", b.clientCaPem);
+  }
+  return report;
 }

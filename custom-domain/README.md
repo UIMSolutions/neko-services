@@ -50,7 +50,8 @@ dub build --config=desktop && ./build/neko-custom-domain-desktop
 ```
 
 Data is in `$XDG_DATA_HOME/uim-custom-domain`, optional settings in `$XDG_CONFIG_HOME/uim-custom-domain/default.json`.
-Exports and backups are saved in the download folder. The Flatpak has no network access.
+Exports and backups are saved in the download folder. The Flatpak has no network access, so
+it cannot check DNS records.
 
 ## Command line client
 
@@ -59,6 +60,10 @@ dub build --config=cli
 neko-custom-domain-cli login admin --url=https://domains.example.com    # asks for the password
 neko-custom-domain-cli list domains --filter="status eq 'active'"
 neko-custom-domain-cli create domains domainName=shop.example.com
+neko-custom-domain-cli create keys subject="CN=shop.example.com" domains=shop.example.com managed=true
+neko-custom-domain-cli create certificates keyId=ID certificatePem=@chain.pem
+neko-custom-domain-cli renew ID                                         # a certificate
+neko-custom-domain-cli check-dns ID                                     # exit code 1 if it differs
 neko-custom-domain-cli export domains.yaml domains
 neko-custom-domain-cli health ready                                     # exit code 1 if it is down
 neko-custom-domain-cli --help                                           # all commands
@@ -89,21 +94,46 @@ foreach (d; client.api.domains.list("status eq 'active'").items)
 
 | It does | It does not |
 |---|---|
-| Register key pairs with their signing request (CSR) | Generate keys or CSRs, or accept private keys |
-| Read subject, issuer, validity and fingerprint from uploaded chains | Verify the chain's signatures, or that it matches the key pair |
-| Record DNS records and their validation state | Query the DNS: the state is set by a user |
-| Keep the configuration of domains, TLS and routes | Terminate TLS or route traffic itself |
+| Generate key pairs and signing requests (CSR), and keep the private keys encrypted; or register the CSR of a key pair of your own | Accept private keys, or show them in the console or any API |
+| Check uploaded chains: order, signatures, the key pair, and that the names (SAN) cover the domains | Issue certificates, or check that browsers trust the authority |
+| Compare DNS records with the DNS | Change the DNS |
+| Keep the configuration of domains, TLS and routes, and write the certificate files for a proxy | Terminate TLS or route traffic itself |
 
 ## Certificate workflow
 
 1. Create the **domain**.
-2. Register the **key pair** and its CSR (made with your own tool, e.g. openssl).
-3. Create the **certificate**, upload the signed chain and activate it on one or more domains. This replaces the
-   certificate those domains had before.
-4. Map a **route** of the domain to the standard route of the application.
-5. Maintain the **DNS record** and set its validation state after checking it.
+2. Create the **key pair**. With *Generate the key pair here* (`managed`) the service makes it and its CSR; this needs
+   `CUSTOM_DOMAIN_KEY_SECRET`. Or register the CSR of a key pair made with your own tool, e.g. openssl.
+3. Have your certification authority sign the CSR.
+4. Create the **certificate**, upload the signed chain (server certificate first, then the intermediate ones) and
+   activate it on one or more domains. This replaces the certificate those domains had before.
+5. Map a **route** of the domain to the standard route of the application.
+6. Create the **DNS record** in your DNS and here, and let the service **check** it.
 
-A notification warns 30 days before a certificate expires (`CUSTOM_DOMAIN_EXPIRY_WARNING_DAYS`).
+A notification warns 30 days before a certificate expires (`CUSTOM_DOMAIN_EXPIRY_WARNING_DAYS`). **Renew** then creates
+a successor with a new key pair for the same names: sign its CSR, upload the chain and activate it. Until then the
+former certificate stays in use. Key pairs of your own are renewed by registering a new one.
+
+For the domain `example.com` a certificate for `*.example.com` is accepted too, as applications have host names below
+the domain. A certificate without subject alternative names covers nothing, as browsers ignore the common name.
+
+### Certificates for the TLS server
+
+The service does not terminate TLS. On its computer, with its settings, this writes the files for a proxy:
+
+```bash
+neko-custom-domain-server tls-files /etc/proxy/certs [TENANT]   # shop.example.com.crt, .key and .ca.crt
+```
+
+They cover the active domains with a certificate; `.ca.crt` holds the trusted certificates if client authentication is
+on. `*.example.com` is written as `_wildcard.example.com`. Run it again and reload the proxy after a change; files of
+domains that are no longer active are not deleted. Each private key written is recorded in the audit log.
+
+### The secret of the private keys
+
+Set `CUSTOM_DOMAIN_KEY_SECRET` to at least 32 random characters (`openssl rand -hex 32`) and keep a copy apart from the
+backups. Private keys are encrypted with it (AES-256-GCM), also in backups. Without it they cannot be recovered, and it
+cannot be changed afterwards. With the storage `memory` a random one is used.
 
 ## Users, roles and tenants
 
@@ -168,6 +198,8 @@ curl -s localhost:8101/api/v1/custom-domain/domains -H "Authorization: Bearer $T
 | `/domains`, `/keys`, `/certificates`, `/tls-configurations`, `/mappings`, `/trusted-certificates`, `/dns-records` | GET, POST; with `/{id}`: GET, PUT, PATCH, DELETE |
 | `/domains/{id}/activate`, `/domains/{id}/deactivate` | POST |
 | `/certificates/{id}/upload-chain`, `/activate` (`{"domains": […]}`), `/deactivate` | POST |
+| `/certificates/{id}/renew` (answers the successor) | POST |
+| `/dns-records/{id}/check` | POST |
 | `/tenants`, `/users`, `/roles`, `/logs` (Admin) | as above; logs are read only |
 | `/users/{id}/unlock`, `/logs/purge` (Admin) | POST |
 | `/export?resource=&format=json\|yaml\|csv` | GET |
@@ -206,9 +238,14 @@ with a message that names the variable.
 | `CUSTOM_DOMAIN_MONGO_URI`, `CUSTOM_DOMAIN_MONGO_DATABASE` | bound service, `custom_domain` | the URI is a secret |
 | `CUSTOM_DOMAIN_AUTH_MODE` | `jwt` | `jwt` (built-in login) or `open` (no login, development only); an XSUAA binding wins |
 | `CUSTOM_DOMAIN_JWT_SECRET` | random | secret, at least 32 characters; without it sessions end with the process |
+| `CUSTOM_DOMAIN_KEY_SECRET` | – | secret, at least 32 characters; needed to generate key pairs, see above |
+| `CUSTOM_DOMAIN_DNS_SERVER` | of the system | IP address, with `:port` if it is not 53, of the DNS server that is asked |
 | `CUSTOM_DOMAIN_ADMIN_PASSWORD` | generated | secret; first password of `admin` |
 | `CUSTOM_DOMAIN_DEFAULT_LANGUAGE` | `en` | language when the browser asks for none of the 30 |
-| `CUSTOM_DOMAIN_TLS_CERT_FILE`, `CUSTOM_DOMAIN_TLS_KEY_FILE` | – | HTTPS |
+| `CUSTOM_DOMAIN_TLS_CERT_FILE`, `CUSTOM_DOMAIN_TLS_KEY_FILE` | – | certificate chain and private key (PEM) for HTTPS |
+| `CUSTOM_DOMAIN_HTTPS_ENABLED` | on with these files | `true` or `false` |
+| `CUSTOM_DOMAIN_HTTP_ENABLED` | on without HTTPS | `true` or `false`; at least one of the two must be on |
+| `CUSTOM_DOMAIN_HTTPS_PORT` | `8443` | port of HTTPS if both are on; one alone uses `CUSTOM_DOMAIN_PORT` |
 | `CUSTOM_DOMAIN_SHUTDOWN_DELAY_SECONDS` | `0` | after SIGTERM: still answer, but report "not ready" |
 | `CUSTOM_DOMAIN_SHUTDOWN_GRACE_SECONDS` | `8` | then take no new connections and finish running requests for so long |
 | `CUSTOM_DOMAIN_DESKTOP_STORAGE` | `sqlite` | desktop mode: `sqlite`, `file` or `memory` |
@@ -216,6 +253,8 @@ with a message that names the variable.
 ## Deployment
 
 Use HTTPS for everyone outside your own computer: set the two TLS variables, or put a proxy in front.
+The two files switch HTTPS on and HTTP off. `CUSTOM_DOMAIN_HTTP_ENABLED=true` keeps HTTP as well, without a redirect:
+passwords sent there are readable on the way. Changes apply after a restart.
 
 ### Podman and Docker
 

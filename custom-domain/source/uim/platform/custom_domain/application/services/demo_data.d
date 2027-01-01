@@ -17,17 +17,21 @@ mixin(ShowModule!());
 
 class DemoDataService : IDemoData {
   protected CustomDomainPorts ports;
+  protected ICryptography cryptography;
+  protected IClock clock;
 
-  this(CustomDomainPorts ports) {
+  this(CustomDomainPorts ports, ICryptography cryptography, IClock clock) {
     this.ports = ports;
+    this.cryptography = cryptography;
+    this.clock = clock;
   }
 
   DemoDataResult seed(TenantId t, const Caller caller) {
-    return seedDemoData(ports, t, caller);
+    return seedDemoData(ports, cryptography, clock.now, t, caller);
   }
 }
 
-DemoDataResult seedDemoData(CustomDomainPorts ports, TenantId t, const Caller who) {
+DemoDataResult seedDemoData(CustomDomainPorts ports, ICryptography cryptography, long now, TenantId t, const Caller who) {
   auto caller = Caller(who.user, who.scopes.dup, who.trusted);
   caller.require(writeScope);
   if (ports.domains.list(t, caller).length || ports.certificates.list(t, caller).length || ports.keys.list(t, caller).length
@@ -47,10 +51,12 @@ DemoDataResult seedDemoData(CustomDomainPorts ports, TenantId t, const Caller wh
   d.domainName = "api." ~ base;
   auto api = ports.domains.create(createCommand(t, caller, "", d));
 
-  auto key = ports.keys.create(createCommand(t, caller, "", PrivateKeyInput("CN=" ~ shop.domainName ~ ", O=UIM Demo",
-      [shop.domainName], "ecdsaP256")));
+  // signed by itself; the private key ends with this function
+  auto pair = cryptography.generateKey("CN=demo.example.com, O=UIM Demo", [shop.domainName], KeyAlgorithm.ecdsaP256);
+  auto key = ports.keys.create(createCommand(t, caller, "", PrivateKeyInput("CN=demo.example.com, O=UIM Demo",
+      [shop.domainName], "ecdsaP256", "", pair.csrPem)));
   auto certificate = ports.certificates.create(createCommand(t, caller, "", CertificateInput("Demo certificate",
-      key.id.value, "standard", demoCertificatePem)));
+      key.id.value, "standard", cryptography.selfSign(pair, now, plusDays(now, 365)))));
   ports.certificates.activate(t, certificate.id, [shop.domainName], caller);
   ports.domains.activate(t, shop.id, caller);
 

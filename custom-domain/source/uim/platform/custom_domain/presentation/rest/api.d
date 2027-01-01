@@ -76,6 +76,12 @@ interface ICustomDomainApi {
   CertificateRow activateCertificate(string _id, ActivationBody activation);
   @path("certificates/:id/deactivate") @method(HTTPMethod.POST)
   CertificateRow deactivateCertificate(string _id);
+  /// A successor without a chain, with a new key pair: sign its request, upload the chain, activate it.
+  @path("certificates/:id/renew") @method(HTTPMethod.POST)
+  CertificateRow renewCertificate(string _id);
+  /// Compare the record with the DNS.
+  @path("dns-records/:id/check") @method(HTTPMethod.POST)
+  DnsRecordRow checkDnsRecord(string _id);
   @path("users/:id/unlock") @method(HTTPMethod.POST)
   UserRow unlockUser(string _id);
 

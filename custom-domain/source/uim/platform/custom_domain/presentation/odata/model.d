@@ -57,9 +57,10 @@ ODataServiceModel customDomainModel() {
     .property("keySize", Edm.int32, "Key Size")
     .property("csrPem", Edm.string_, "Signing Request (PEM)")
     .property("publicKeyFingerprint", Edm.string_, "Public Key Fingerprint")
+    .property("managed", Edm.boolean, "Private Key Kept by the Service")
     .property("certificateCount", Edm.int32, "Certificates")
     .computed("keySize", "certificateCount")
-    .immutableProps("subject", "domains", "algorithm")
+    .immutableProps("subject", "domains", "algorithm", "managed")
     .writable()
     .titled("Key Pair", "Key Pairs", "subject", "algorithm")
     .columns("subject", "domainsText", "algorithm", "status")
@@ -199,6 +200,15 @@ ODataServiceModel customDomainModel() {
   m.action("DeactivateCertificate", "Certificate")
     .parameter("id", Edm.string_, false)
     .labelled("Remove the certificate from its domains")
+    .requires(writeScope);
+
+  m.action("RenewCertificate", "Certificate")
+    .parameter("id", Edm.string_, false)
+    .labelled("Create a successor with a new key pair; returns the successor")
+    .requires(writeScope);
+  m.action("CheckDnsRecord", "DnsRecord")
+    .parameter("id", Edm.string_, false)
+    .labelled("Compare the record with the DNS")
     .requires(writeScope);
 
   m.complexType("DemoDataResult")

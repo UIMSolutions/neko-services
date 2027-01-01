@@ -140,6 +140,7 @@ struct DomainRow {
 struct PrivateKeyRow {
   string id, tenantId, subject, algorithm, status, csrPem, publicKeyFingerprint, createdAt, createdBy, updatedAt, updatedBy;
   string[] domains;
+  bool managed;
   long keySize, certificateCount;
   mixin JsonRecord;
 }

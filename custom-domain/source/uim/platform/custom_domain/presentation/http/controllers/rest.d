@@ -16,6 +16,8 @@
 ///   POST   <root>/certificates/:id/upload-chain   {"certificatePem": "..."}
 ///   POST   <root>/certificates/:id/activate       {"domains": ["..."]}
 ///   POST   <root>/certificates/:id/deactivate
+///   POST   <root>/certificates/:id/renew                                   → the successor, with a new key pair
+///   POST   <root>/dns-records/:id/check                                    → the record, compared with the DNS
 ///   GET    <root>/notifications                                            → {items, totalCount} for the caller
 ///   GET    <root>/search?q=...&top=...                                     → {items, totalCount}, best first
 ///   GET    <root>/settings, PATCH | PUT (Admin)                            → the settings of the tenant
@@ -172,6 +174,8 @@ class CustomDomainRestController {
     action(router, "/domains/:id/deactivate", "DeactivateDomain");
     action(router, "/certificates/:id/activate", "ActivateCertificate");
     action(router, "/certificates/:id/deactivate", "DeactivateCertificate");
+    action(router, "/certificates/:id/renew", "RenewCertificate");
+    action(router, "/dns-records/:id/check", "CheckDnsRecord");
     router.post(root ~ "/certificates/:id/upload-chain", (HTTPServerRequest req, HTTPServerResponse res) {
       handle(req, res, 200, (const RequestContext ctx) => engine.update(ctx, "Certificates", req.params["id"],
         Json(["certificatePem": Json(textOf(bodyOf(req), "certificatePem"))])));

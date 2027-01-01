@@ -14,5 +14,6 @@ public {
   import uim.platform.custom_domain.application.usecases.routing;
   import uim.platform.custom_domain.application.usecases.tenants;
   import uim.platform.custom_domain.application.usecases.backup;
+  import uim.platform.custom_domain.application.usecases.delivery;
   import uim.platform.custom_domain.application.usecases.exchange;
 }

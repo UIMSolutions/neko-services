@@ -75,7 +75,7 @@ C0  Managed Column Database
 │   └── C8.2  Guided assistance
 └── C9  Use in Different Settings
     ├── C9.1  Server, headless service, desktop, command line, library
-    └── C9.2  Languages: English, French, Japanese
+    └── C9.2  Languages: English, German, French, Japanese
 ```
 
 ### C2 – Enterprise Vision
@@ -279,7 +279,7 @@ erDiagram
 
 | From | To | Connection |
 |---|---|---|
-| Browser, applications, CLI | server | HTTP or HTTPS, port 8080 by default |
+| Browser, applications, CLI | server | HTTP (8080), HTTPS, or both (HTTPS then on 8443); each can be switched off |
 | Local processes | server | Unix socket, if configured (permissions 0600) |
 | Server | PostgreSQL, MongoDB | address in `HDB_POSTGRES_URL`, `HDB_MONGODB_URI`; one writer, secured by a lock in the storage |
 | Target server | source server | HTTP, replication |
@@ -393,7 +393,7 @@ HTTP/1.1, TLS, JSON, YAML 1.1, CSV (RFC 4180), OData 4.0, EDM types, WKT and Geo
 | Isolation of tenants | own storage scope, tenant from the login | `tests/server.d`, `tests/cli.sh` |
 | Durability | committed changes are in the storage before the answer | `tests/storages.d`, `tests/cli.sh` across a restart |
 | Exchangeable storage | the same tests for every adapter | `tests/storages.d` with `tests/databases.sh` |
-| Complete translations | every text in fr and ja | `tests/texts.py`, `tests/languages.d` |
+| Complete translations | every text in de, fr and ja | `tests/texts.py`, `tests/languages.d` |
 
 ---
 

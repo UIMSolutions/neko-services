@@ -27,18 +27,28 @@ import vibe.data.json : Json, parseJsonString;
 
 @safe:
 
+/// A setting that may be left open: then the program decides from the other settings.
+enum Switch {
+    automatic,
+    off,
+    on
+}
+
 /// Alle Einstellungen des Servers an einer Stelle.
 struct DatabaseConfig {
     // HTTP
     string host = "127.0.0.1"; // 0.0.0.0: reachable from outside, as containers need it
-    ushort port = 8080;
+    ushort port = 8080; // 0: any free one
+    Switch httpEnabled; // automatic: on without HTTPS
+    Switch httpsEnabled; // automatic: on with a certificate
+    ushort httpsPort; // 0: 8443 next to HTTP, otherwise `port`
     ulong maxRequestMb = 256;
     string mode; // multi, single, desktop, gateway (empty: multi)
     string trustedProxies;
     string frontendDir; // optional Fiori frontend, served at /ui5
     string unixSocket;
-    string tlsCertFile, tlsKeyFile; // both set: HTTPS
-    string defaultLanguage = "en"; // en, fr or ja
+    string tlsCertFile, tlsKeyFile; // PEM; needed for HTTPS
+    string defaultLanguage = "en"; // en, de, fr or ja
     long shutdownDelaySeconds = 0; // after SIGTERM: time for the load balancer to notice "not ready"
     long shutdownGraceSeconds = 10; // then: time for the running requests
 
@@ -101,8 +111,17 @@ struct DatabaseConfig {
         return exists(tenantsFile) || exists(tablesDir) || exists(dataFile) ? "file" : "memory";
     }
 
-    bool usesTls() const {
-        return tlsCertFile.length > 0;
+    bool usesHttps() const {
+        return httpsEnabled == Switch.automatic ? tlsCertFile.length > 0 : httpsEnabled == Switch.on;
+    }
+
+    bool usesHttp() const {
+        return httpEnabled == Switch.automatic ? !usesHttps : httpEnabled == Switch.on;
+    }
+
+    /// Where HTTPS listens. 0: any free port.
+    ushort httpsListenPort() const {
+        return httpsPort ? httpsPort : usesHttp && port ? 8443 : port;
     }
 
     /// Stops a start that would fail later; names the variable.
@@ -117,7 +136,12 @@ struct DatabaseConfig {
         check(storage != "postgres" || postgresUrl.length, "HDB_POSTGRES_URL is needed for the storage postgres");
         check(storage != "mongodb" || mongodbUri.length, "HDB_MONGODB_URI is needed for the storage mongodb");
         check((tlsCertFile.length > 0) == (tlsKeyFile.length > 0), "HDB_TLS_CERT_FILE and HDB_TLS_KEY_FILE belong together");
-        check(["en", "fr", "ja"].canFind(defaultLanguage), "HDB_DEFAULT_LANGUAGE: expected en, fr or ja");
+        check(!usesHttps || tlsCertFile.length, "HDB_HTTPS_ENABLED: HTTPS needs HDB_TLS_CERT_FILE and HDB_TLS_KEY_FILE");
+        check(usesHttp || usesHttps || (unixSocket.length && !["desktop", "gateway"].canFind(mode)),
+            "HDB_HTTP_ENABLED and HDB_HTTPS_ENABLED: both are off and there is no HDB_UNIX_SOCKET, so nobody could reach the server");
+        check(!usesHttp || !usesHttps || port == 0 || port != httpsListenPort,
+            "HDB_HTTPS_PORT: must differ from HDB_PORT, the port of HTTP");
+        check(["en", "de", "fr", "ja"].canFind(defaultLanguage), "HDB_DEFAULT_LANGUAGE: expected en, de, fr or ja");
         check(maxRequestMb >= 1 && maxRequestMb <= 4096, "HDB_MAX_REQUEST_MB: expected 1 to 4096");
         check(shutdownDelaySeconds >= 0 && shutdownDelaySeconds <= 600, "HDB_SHUTDOWN_DELAY_SECONDS: expected 0 to 600");
         check(shutdownGraceSeconds >= 0 && shutdownGraceSeconds <= 600, "HDB_SHUTDOWN_GRACE_SECONDS: expected 0 to 600");
@@ -135,7 +159,9 @@ struct DatabaseConfig {
 }
 
 /// Lädt die Konfiguration aus allen Quellen. `env` und `file` lassen sich für Tests ersetzen.
-DatabaseConfig loadConfig(string delegate(string) @safe env = null, string file = "") {
+/// `adjust`: what a program fixes itself, before the settings are checked.
+DatabaseConfig loadConfig(string delegate(string) @safe env = null, string file = "",
+    void function(ref DatabaseConfig) @safe adjust = null) {
     if (env is null)
         env = (string k) @safe => environment.get(k, null);
     DatabaseConfig c;
@@ -166,6 +192,8 @@ DatabaseConfig loadConfig(string delegate(string) @safe env = null, string file 
     }
     if (c.dataDir.length)
         c.moveData(c.dataDir);
+    if (adjust !is null)
+        adjust(c);
     c.validate();
     return c;
 }
@@ -233,7 +261,11 @@ private void apply(ref DatabaseConfig c, Json j) {
         auto v = j[key];
         if (v.type == Json.Type.undefined || v.type == Json.Type.null_)
             continue;
-        assign(field, v.type == Json.Type.string ? v.get!string : v.toString);
+        auto value = v.type == Json.Type.string ? v.get!string : v.toString;
+        try
+            assign(field, value);
+        catch (Exception)
+            throw new Exception(key ~ " (HDB_" ~ envName(key) ~ "): '" ~ value ~ "' is not a valid value");
     }
 }
 
@@ -242,8 +274,17 @@ private void assign(T)(ref T field, string value) {
         field = value;
     else static if (is(T == string[]))
         field = value.split(",").map!(s => s.strip).array;
-    else static if (is(T == bool))
-        field = ["1", "true", "yes", "on"].canFind(value.strip.toLower);
+    else static if (is(T == Switch)) {
+        immutable v = value.strip.toLower;
+        if (["1", "true", "yes", "on"].canFind(v))
+            field = Switch.on;
+        else if (["0", "false", "no", "off"].canFind(v))
+            field = Switch.off;
+        else if (v.length == 0 || v == "automatic")
+            field = Switch.automatic;
+        else
+            throw new Exception("expected true or false");
+    }
     else
         field = value.strip.to!T;
 }
@@ -281,4 +322,44 @@ unittest {
     assert(load(["VCAP_SERVICES": bound, "HDB_STORAGE": "memory"]).storageKind == "memory");
     c.moveData("/var/lib/hdb");
     assert(c.tenantsDir == "/var/lib/hdb/tenants" && c.sqliteFile == "/var/lib/hdb/hdb.db" && c.region == "local");
+}
+
+/// HTTP and HTTPS are separate switches.
+unittest {
+    import std.exception : collectExceptionMsg;
+
+    DatabaseConfig load(string[string] e, bool certificate = true) @safe {
+        if (certificate)
+            e["HDB_TLS_CERT_FILE"] = e["HDB_TLS_KEY_FILE"] = "x.pem";
+        return loadConfig((string k) @safe => e.get(k, null), "does-not-exist.json");
+    }
+
+    string refusal(string[string] e, bool certificate = true) @safe {
+        return collectExceptionMsg(load(e, certificate));
+    }
+
+    auto c = load(null, false);
+    assert(c.usesHttp && !c.usesHttps);
+    c = load(null);
+    assert(!c.usesHttp && c.usesHttps && c.httpsListenPort == 8080, "a certificate alone: HTTPS only, on the port");
+    c = load(["HDB_HTTP_ENABLED": "true"]);
+    assert(c.usesHttp && c.usesHttps && c.httpsListenPort == 8443);
+    c = load(["HDB_HTTP_ENABLED": "on", "HDB_HTTPS_PORT": "9443"]);
+    assert(c.httpsListenPort == 9443);
+    c = load(["HDB_HTTP_ENABLED": "on", "HDB_PORT": "0"]);
+    assert(c.httpsListenPort == 0);
+    c = load(["HDB_HTTPS_ENABLED": "true"]);
+    assert(!c.usesHttp && c.usesHttps, "HTTP is not opened without being asked for");
+    c = load(["HDB_HTTPS_ENABLED": "false"]);
+    assert(c.usesHttp && !c.usesHttps, "the certificate may stay");
+    c = load(["HDB_HTTP_ENABLED": "false", "HDB_HTTPS_ENABLED": "false", "HDB_UNIX_SOCKET": "/tmp/hdb.sock"]);
+    assert(!c.usesHttp && !c.usesHttps);
+    assert(refusal(["HDB_HTTP_ENABLED": "false"], false).canFind("HDB_HTTP_ENABLED"));
+    assert(refusal(["HDB_HTTP_ENABLED": "false", "HDB_HTTPS_ENABLED": "false"]).canFind("HDB_HTTPS_ENABLED"));
+    assert(refusal(["HDB_HTTPS_ENABLED": "true"], false).canFind("HDB_TLS_CERT_FILE"));
+    assert(refusal(["HDB_HTTP_ENABLED": "true", "HDB_HTTPS_PORT": "8080"]).canFind("HDB_HTTPS_PORT"));
+    assert(refusal(["HDB_HTTP_ENABLED": "maybe"]) == "HDB_HTTP_ENABLED: 'maybe' is not a valid value");
+    apply(c, parseJsonString(`{"httpEnabled": true, "httpsEnabled": ""}`));
+    assert(c.httpEnabled == Switch.on && c.httpsEnabled == Switch.automatic);
+    assert(collectExceptionMsg(apply(c, parseJsonString(`{"httpsEnabled": "x"}`))).canFind("HDB_HTTPS_ENABLED"));
 }

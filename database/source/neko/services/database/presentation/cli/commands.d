@@ -146,7 +146,7 @@ Options:
   -o, --output FILE    write to a file; an existing file is replaced only with --yes
       --json, --csv    output format of lists
   -y, --yes            confirm deleting, restoring and replacing
-Error messages of the server come in the language of HDB_LANGUAGE or LANG (en, fr, ja).
+Error messages of the server come in the language of HDB_LANGUAGE or LANG (en, de, fr, ja).
 Without a user, the session token in HDB_TOKEN is used. Passwords of new users come from HDB_NEW_PASSWORD or are
 asked for. Every command works in the tenant of the login only.
 `;

@@ -202,13 +202,19 @@ final class DatabaseContainer {
                     ~ "  Change it at /admin/account.");
         }
 
+        void create(string tenant, string name, string password, string variable) {
+            try
+                announce(tenant, name, sessions.bootstrap(tenant, name, password));
+            catch (Exception e)
+                throw new Exception(variable ~ ": " ~ e.msg, e);
+        }
+
         if (registry.has(defaultTenant))
-            announce(defaultTenant, config.adminUser, sessions.bootstrap(defaultTenant, config.adminUser, config.adminPassword));
+            create(defaultTenant, config.adminUser, config.adminPassword, "HDB_ADMIN_PASSWORD");
         if (single)
             sessions.restrictTo(defaultTenant);
         else
-            announce(systemTenant, config.systemAdminUser, sessions.bootstrap(systemTenant, config.systemAdminUser,
-                    config.systemAdminPassword));
+            create(systemTenant, config.systemAdminUser, config.systemAdminPassword, "HDB_SYSTEM_ADMIN_PASSWORD");
     }
 
     /// Past the logger: the logger also feeds the application log, and a password has no place there.

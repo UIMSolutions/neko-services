@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=NEKO Database
+Name[de]=NEKO-Datenbank
 Name[fr]=Base de données NEKO
 Name[ja]=NEKO データベース
 Comment=In-memory column database with SQL console
+Comment[de]=Spaltenorientierte In-Memory-Datenbank mit SQL-Konsole
 Comment[fr]=Base de données en colonnes, en mémoire, avec console SQL
 Comment[ja]=SQL コンソールを備えたインメモリのカラム型データベース
 Exec=neko-database-desktop

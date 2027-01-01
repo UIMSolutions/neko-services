@@ -174,7 +174,9 @@ unittest {
         assert(e.status == 404 && e.msg.canFind("introuvable"), e.msg);
         a.language = "ja";
         assert(collectException!RestException(a.tables.info("missing")).msg.canFind("見つかりません"));
-        a.language = "de"; // unknown: English
+        a.language = "de";
+        assert(collectException!RestException(a.tables.info("missing")).msg.canFind("nicht gefunden"));
+        a.language = "es"; // unknown: English
         assert(collectException!RestException(a.tables.info("missing")).msg.canFind("not found"));
 
         // The web console
@@ -200,6 +202,89 @@ unittest {
         assert(statusOf({ a.tables.list(); }) == 401);
         host.stop();
         assert(collectException(anonymous.health()) !is null);
+    });
+    if (failure !is null)
+        throw failure;
+}
+
+/// HTTP and HTTPS at the same time, only one of them, and none next to a Unix socket.
+unittest {
+    import core.time : seconds;
+    import std.file : exists, mkdirRecurse, rmdirRecurse, tempDir;
+    import std.path : buildPath;
+    import std.process : execute, thisProcessID;
+    import vibe.http.client : HTTPClientSettings;
+    import vibe.stream.tls : TLSPeerValidationMode;
+
+    auto dir = buildPath(tempDir, "hdb-tls-" ~ thisProcessID.to!string);
+    mkdirRecurse(dir);
+    scope (exit)
+        rmdirRecurse(dir);
+    DatabaseConfig config;
+    config.port = 0;
+    config.storage = "memory";
+    config.adminPassword = config.systemAdminPassword = password;
+    config.tlsCertFile = buildPath(dir, "cert.pem");
+    config.tlsKeyFile = buildPath(dir, "key.pem");
+    execute(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
+            "-keyout", config.tlsKeyFile, "-out", config.tlsCertFile]);
+    assert(config.tlsCertFile.exists, "this test needs the program openssl");
+
+    auto failure = runInEventLoop({
+        auto trusting = new HTTPClientSettings;
+        trusting.connectTimeout = trusting.readTimeout = 5.seconds;
+        trusting.tlsContextSetup = (scope context) @safe nothrow {
+            try
+                context.peerValidationMode = TLSPeerValidationMode.none;
+            catch (Exception) {
+            }
+        };
+        Reply login(string url) @safe {
+            Reply r;
+            requestHTTP(url ~ "/admin/login", (scope HTTPClientRequest req) {
+                req.method = HTTPMethod.POST;
+                req.writeBody(cast(const(ubyte)[]) ("user=admin&password=" ~ password), "application/x-www-form-urlencoded");
+            }, (scope HTTPClientResponse res) {
+                r.status = res.statusCode;
+                r.text = res.headers.get("Strict-Transport-Security", "");
+                foreach (c; res.cookies.byKeyValue)
+                    if (c.key.canFind("session"))
+                        r.cookie = c.key ~ (c.value.secure ? " secure" : "");
+                res.dropBody();
+            }, trusting);
+            return r;
+        }
+
+        void withHost(Switch http, Switch https, void delegate(DatabaseHost) @safe check) @safe {
+            config.httpEnabled = http;
+            config.httpsEnabled = https;
+            auto host = new DatabaseHost(config);
+            host.start();
+            scope (exit)
+                host.stop();
+            check(host);
+        }
+
+        withHost(Switch.on, Switch.automatic, (host) {
+            assert(host.port && host.httpsPort && host.port != host.httpsPort);
+            // Cookies know no ports: each protocol has a name of its own, and HTTP stays usable
+            auto plain = login("http://127.0.0.1:" ~ host.port.to!string);
+            assert(plain.status.among(302, 303) && plain.cookie == "hdb_session" && plain.text == "", plain.cookie);
+            auto secure = login("https://127.0.0.1:" ~ host.httpsPort.to!string);
+            assert(secure.cookie == "hdb_session_https secure" && secure.text == "max-age=0", secure.cookie);
+        });
+        withHost(Switch.automatic, Switch.automatic, (host) {
+            assert(host.port == host.httpsPort);
+            assert(login("https://127.0.0.1:" ~ host.port.to!string).text == "max-age=31536000");
+        });
+        withHost(Switch.automatic, Switch.off, (host) {
+            assert(host.httpsPort == 0 && login("http://127.0.0.1:" ~ host.port.to!string).status.among(302, 303));
+        });
+        config.unixSocket = buildPath(dir, "hdb.sock");
+        withHost(Switch.off, Switch.off, (host) { assert(host.port == 0 && host.httpsPort == 0 && config.unixSocket.exists); });
+        config.unixSocket = "";
+        config.httpEnabled = config.httpsEnabled = Switch.off;
+        assert(collectException(new DatabaseHost(config)).msg.canFind("HDB_HTTP_ENABLED"));
     });
     if (failure !is null)
         throw failure;

@@ -3,10 +3,10 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-/// Languages of the console, the error messages and the command line: en, fr and ja.
+/// Languages of the console, the error messages and the command line: en, de, fr and ja.
 ///
 /// The English text is the key (as with gettext), so a missing translation shows English and never a technical key. The
-/// catalogs are resources/messages/fr.json and ja.json; `{0}`, `{1}` stand for values.
+/// catalogs are resources/messages/de.json, fr.json and ja.json; `{0}`, `{1}` stand for values.
 /// Messages of the core are English as well. `message` translates them at the edge: it finds the template that fits.
 module neko.services.database.presentation.i18n;
 
@@ -22,7 +22,7 @@ struct Language {
     string code, name; /// name in the language itself
 }
 
-static immutable Language[] languages = [Language("en", "English"), Language("fr", "Français"), Language("ja", "日本語")];
+static immutable Language[] languages = [Language("en", "English"), Language("de", "Deutsch"), Language("fr", "Français"), Language("ja", "日本語")];
 
 bool isLanguage(string code) {
     return languages.canFind!(l => l.code == code);
@@ -100,7 +100,9 @@ ref Catalog catalogOf(string language) @trusted {
     if (auto known = language in catalogs)
         return *known;
     Catalog c;
-    if (language == "fr")
+    if (language == "de")
+        c = parse(import("messages/de.json"));
+    else if (language == "fr")
         c = parse(import("messages/fr.json"));
     else if (language == "ja")
         c = parse(import("messages/ja.json"));
@@ -197,8 +199,8 @@ string[] match(ref const Template t, string text) {
 }
 
 unittest {
-    assert(chooseLanguage("ja", "fr", "en") == "ja" && chooseLanguage("xx", "de, fr-CA;q=0.8, en;q=0.9", "fr") == "en");
-    assert(chooseLanguage("", "de", "fr") == "fr" && chooseLanguage("", "", "") == "en" && chooseLanguage("", "fr;q=0", "en") == "en");
+    assert(chooseLanguage("ja", "fr", "en") == "ja" && chooseLanguage("xx", "es, fr-CA;q=0.8, en;q=0.9", "fr") == "en");
+    assert(chooseLanguage("", "es", "fr") == "fr" && chooseLanguage("", "de-AT,en;q=0.5", "en") == "de" && chooseLanguage("", "", "") == "en" && chooseLanguage("", "fr;q=0", "en") == "en");
     assert(translate("en", "{0} of {1}", 1, "{0}") == "1 of {0}");
     assert(translate("fr", "no such text {0}", 3) == "no such text 3"); // clean fallback
     auto c = parse(`{"Table not found: {0}": "Table introuvable : {0}", "Table {0}, row {1}: {2}": "Table {0}, ligne {1} : {2}", "Not a number: {0}": "Pas un nombre : {0}"}`);

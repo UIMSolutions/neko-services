@@ -41,7 +41,7 @@ One `dub` configuration for each program, in [dub.sdl](dub.sdl):
       composition/              Composition root: container (wiring), host (start, drain, stop), desktop, gateway
     views/                      Diet templates of the console: layout.dt, pages, and parts of pages
     public/                     CSS, JavaScript, logo; vendor/ holds Tabler and htmx (all compiled into the program)
-    resources/messages/         Translations: fr.json, ja.json (English is in the code)
+    resources/messages/         Translations: de.json, fr.json, ja.json (English is in the code)
     tests/                      Storage, HTTP, client, language and architecture tests; scripts for whole programs
     config/default.json         Settings without secrets
     Containerfile, compose.yaml, k8s/, manifest.yml, mta.yaml, approuter/, packaging/flatpak/      Deployment
@@ -58,7 +58,7 @@ A full build with `dmd` needs about 12 GB of memory.
     HDB_ADMIN_PASSWORD=... HDB_SYSTEM_ADMIN_PASSWORD=... ./build/neko-database-server
 
 Open http://127.0.0.1:8080/ and sign in as `admin` in the tenant `default`, or as `sysadmin` in the tenant `system`.
-Passwords need at least 12 characters; without the two variables the first start generates them and prints them once.
+Passwords need at least 12 characters, otherwise the first start is refused; without the two variables the first start generates them and prints them once.
 Nothing is kept after the end unless you choose a storage, for example `HDB_STORAGE=file` (see [Storage](#storage)).
 
     TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
@@ -87,7 +87,10 @@ environment, not into the file.
 | Variable | Default | Meaning |
 |---|---|---|
 | `HDB_HOST`, `HDB_PORT` | `127.0.0.1`, `8080` | Listener. `0.0.0.0` makes it reachable from outside (container image, Cloud Foundry) |
-| `HDB_TLS_CERT_FILE`, `HDB_TLS_KEY_FILE` | – | Both set: HTTPS |
+| `HDB_HTTP_ENABLED` | on without HTTPS | `true` or `false`; on `HDB_PORT`, see [HTTP and HTTPS](#http-and-https) |
+| `HDB_HTTPS_ENABLED` | on with a certificate | `true` or `false`; needs the two TLS files |
+| `HDB_HTTPS_PORT` | `8443`; without HTTP: `HDB_PORT` | Port of HTTPS |
+| `HDB_TLS_CERT_FILE`, `HDB_TLS_KEY_FILE` | – | Certificate chain and private key for HTTPS (PEM) |
 | `HDB_MODE` | `multi` | `multi`, `single` or `gateway`, see [Operating modes](#operating-modes) |
 | `HDB_STORAGE` | see [Storage](#storage) | `memory`, `file`, `sqlite`, `postgres` or `mongodb` |
 | `HDB_SQLITE_FILE` | `data/hdb.db` | Database file of SQLite |
@@ -96,7 +99,7 @@ environment, not into the file.
 | `HDB_DATA_DIR` | `data` | Directory for everything that is a file |
 | `HDB_ADMIN_USER`, `HDB_ADMIN_PASSWORD` | `admin`, generated | First administrator of `default`; first start only |
 | `HDB_SYSTEM_ADMIN_USER`, `HDB_SYSTEM_ADMIN_PASSWORD` | `sysadmin`, generated | First system administrator; first start only |
-| `HDB_DEFAULT_LANGUAGE` | `en` | `en`, `fr` or `ja`, for browsers that ask for none of them |
+| `HDB_DEFAULT_LANGUAGE` | `en` | `en`, `de`, `fr` or `ja`, for browsers that ask for none of them |
 | `HDB_SHUTDOWN_DELAY_SECONDS` | `0` | After SIGTERM: time in which `/health/ready` already says no and requests still work |
 | `HDB_SHUTDOWN_GRACE_SECONDS` | `10` | Then: time for the running requests |
 | `HDB_TRUSTED_PROXIES` | – | Proxies whose `X-Forwarded-For` counts, see [Allowed networks](#allowed-networks) |
@@ -130,10 +133,31 @@ state), goes through one port, `IBlobStore`. A new technology needs one class.
 - Keys in SQLite, PostgreSQL and MongoDB do not depend on `HDB_DATA_DIR`.
 - There is no automatic move between storages: create a backup, start with the other storage, upload and restore it.
 
+## HTTP and HTTPS
+
+Both are switches of their own. What is not set is decided by the certificate:
+
+| Wanted | Settings |
+|---|---|
+| only HTTP | nothing; with TLS files: `HDB_HTTPS_ENABLED=false` |
+| only HTTPS | the two TLS files |
+| both | the two TLS files and `HDB_HTTP_ENABLED=true`; HTTP on 8080, HTTPS on 8443 |
+| neither, only the [Unix socket](#unix-domain-socket) | `HDB_HTTP_ENABLED=false` and `HDB_UNIX_SOCKET` |
+
+    HDB_TLS_CERT_FILE=cert.pem HDB_TLS_KEY_FILE=key.pem HDB_HTTP_ENABLED=true ./build/neko-database-server
+
+- In `config/default.json` the keys are `httpEnabled`, `httpsEnabled` and `httpsPort`. Changes take effect after a restart.
+- A start without any way in is refused, and so are HTTPS without a certificate and the same port for both.
+- With both, HTTP is not redirected to HTTPS, and a browser signs in to each of them separately. Passwords and tokens
+  travel readable over HTTP, so keep it to your own computer or a network you trust.
+- With HTTPS alone, browsers remember for a year to use HTTPS for this host name. Once HTTP is on as well, the next visit
+  over HTTPS ends that.
+- The desktop always uses HTTP inside the computer, whatever these settings say.
+
 ## Languages
 
 The console, its menus and error messages, the error messages of REST, and the messages that the command line gets from the
-server are available in English, French and Japanese. The console uses the choice in the user menu (a cookie), then the
+server are available in English, German, French and Japanese. The console uses the choice in the user menu (a cookie), then the
 language of the browser, then `HDB_DEFAULT_LANGUAGE`. REST follows `Accept-Language`.
 
 English texts are the keys, so a text without a translation appears in English and never as a technical key.
@@ -1189,7 +1213,8 @@ Common to all targets:
 - **One instance per storage**, and no rolling update: the new server starts when the old one has ended.
 - **SIGTERM** ends in order: `/health/ready` says no, `HDB_SHUTDOWN_DELAY_SECONDS` pass, the port closes, running requests get
   `HDB_SHUTDOWN_GRACE_SECONDS`, the storage is closed. Give the platform a longer limit than the sum of both.
-- **HTTPS:** use a proxy, or `HDB_TLS_CERT_FILE` and `HDB_TLS_KEY_FILE`. Behind a proxy set `HDB_TRUSTED_PROXIES`.
+- **HTTPS:** use a proxy, or a certificate (see [HTTP and HTTPS](#http-and-https)). Probes and published ports must
+  match the chosen protocol and port. Behind a proxy set `HDB_TRUSTED_PROXIES`.
 - First passwords come from `HDB_ADMIN_PASSWORD` and `HDB_SYSTEM_ADMIN_PASSWORD` (at least 12 characters).
 
 ### Podman and Docker
@@ -1199,7 +1224,7 @@ Common to all targets:
       -e HDB_ADMIN_PASSWORD=... -e HDB_SYSTEM_ADMIN_PASSWORD=... neko-platform/hdb
 
 The image holds the server (`./hdb`) and the command line (`./hdb-cli`), runs as user 10001 and keeps its data in the volume
-`/app/data`. `--build-arg PROGRAM=service` builds the headless service. The build needs about 12 GB of memory.
+`/app/data`. `--build-arg PROGRAM=service` builds the headless service. The build needs about 14 GB of memory.
 
 With PostgreSQL: copy `.env.example` to `.env`, fill it in, then `podman compose up -d --build` (or `docker compose`).
 
@@ -1248,7 +1273,7 @@ folder, where exports and backups go. After a change of dependencies, run `scrip
 | Listens on all addresses | Only on `127.0.0.1`, unless `HDB_HOST=0.0.0.0` is set; the image and Cloud Foundry set it |
 | Always files in `data/` | In memory, unless `data/` holds an earlier database or `HDB_STORAGE` is set |
 | `ADMIN_PASSWORD`, `TENANTS_DIR`, … | Still work; the names with `HDB_` win |
-| Messages in English and German | English, French and Japanese |
+| Messages in English and German | English, German, French and Japanese |
 | Fiori app at `/ui5/` | Web console at `/admin`; `HDB_FRONTEND_DIR` serves an OpenUI5 app of your own |
 
 Existing data directories, backups, users and REST clients keep working.

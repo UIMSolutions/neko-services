@@ -94,6 +94,8 @@ final class AccessService : IAccessUseCase, ITenantAccounts {
     string bootstrap(string tenant, string name, string password) {
         if (userCount(tenant))
             return "";
+        if (password.length)
+            validPassword(password);
         auto generated = password.length ? "" : crypto.randomSecret();
         auto normalized = validName(name);
         commit(HdbUser(normalized, crypto.hashPassword(password.length ? password : generated), "admin", true, tenant));
@@ -630,6 +632,7 @@ unittest {
     auto a = new AccessService(store, new FakeCrypto, () => clock);
 
     // Erster Start: Passwort erzeugen; danach ändert bootstrap nichts mehr
+    assertThrown(a.bootstrap("admin", "change-me")); // the placeholder in deployment files
     auto generated = a.bootstrap("Admin", "");
     assert(generated.length);
     assert(a.bootstrap("other", "x") == "");

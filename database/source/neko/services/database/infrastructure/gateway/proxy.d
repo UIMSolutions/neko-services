@@ -37,7 +37,9 @@ mixin(ShowModule!());
 @safe:
 
 /// Name des Sitzungscookies der Admin-Oberfläche, wie im Server (neko.services.database.presentation.http.gate).
-enum gatewaySessionCookie = "hdb_session";
+private string sessionCookieOf(HTTPServerRequest req) {
+    return req.tls ? "hdb_session_https" : "hdb_session"; // the server sees the same in X-Forwarded-Proto
+}
 
 /// Konfigurationsdatei des Gateways. Änderungen gelten ohne Neustart: die Datei wird höchstens einmal je Sekunde
 /// geprüft. Ist eine geänderte Datei fehlerhaft, bleibt die bisherige Konfiguration in Kraft.
@@ -110,7 +112,7 @@ final class GatewayProxy {
         // Wie im Server: die Admin-Oberfläche nutzt das Cookie, alles andere das Bearer-Token
         immutable admin = path == "/admin" || path.startsWith("/admin/");
         auto bearer = splitToken(bearerOf(req.headers.get("Authorization", "")));
-        auto cookie = splitToken(cookieValue(req.headers.get("Cookie", ""), gatewaySessionCookie));
+        auto cookie = splitToken(cookieValue(req.headers.get("Cookie", ""), sessionCookieOf(req)));
         auto session = admin ? cookie : bearer;
         auto backend = session.backend.length && table.urlOf(session.backend).length ? session.backend
             : table.publicBackend;
@@ -121,7 +123,7 @@ final class GatewayProxy {
             if (bearer.backend == backend)
                 up.headers["Authorization"] = "Bearer " ~ bearer.token;
             if (auto c = "Cookie" in up.headers) {
-                auto rewritten = replaceCookie(*c, gatewaySessionCookie, cookie.backend == backend ? cookie.token : "");
+                auto rewritten = replaceCookie(*c, sessionCookieOf(req), cookie.backend == backend ? cookie.token : "");
                 if (rewritten.length)
                     up.headers["Cookie"] = rewritten;
                 else
@@ -224,10 +226,11 @@ final class GatewayProxy {
                 res.statusCode = down.statusCode;
                 res.statusPhrase = down.statusPhrase;
                 foreach (key, value; down.headers.byKeyValue) {
-                    if (isHopByHop(key) || icmp(key, "Content-Length") == 0)
+                    if (isHopByHop(key) || icmp(key, "Content-Length") == 0
+                        || icmp(key, "Strict-Transport-Security") == 0) // the gateway has its own ports
                         continue;
                     res.headers.addField(key, icmp(key, "Set-Cookie") == 0
-                        ? prefixSetCookie(value, gatewaySessionCookie, backend) : value);
+                        ? prefixSetCookie(value, sessionCookieOf(req), backend) : value);
                 }
                 if (receive !is null)
                     return receive(down);

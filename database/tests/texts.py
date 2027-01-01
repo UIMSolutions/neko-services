@@ -116,7 +116,7 @@ if __name__ == "__main__":
     if "--list" in sys.argv:
         print("\n".join(f"{f.split('/')[-1]}\t{t!r}" for t, f in all_.items())); sys.exit()
     status = 0
-    for lang in ("fr", "ja"):
+    for lang in ("de", "fr", "ja"):
         cat = json.load(open(f"resources/messages/{lang}.json"))
         missing = [t for t in all_ if not cat.get(t)]
         broken = [k for k, v in cat.items() if sorted(set(re.findall(r"\{\d\}", k))) != sorted(set(re.findall(r"\{\d\}", v)))]

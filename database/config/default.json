@@ -1,6 +1,9 @@
 {
   "host": "127.0.0.1",
   "port": 8080,
+  "httpEnabled": "",
+  "httpsEnabled": "",
+  "httpsPort": 0,
   "mode": "multi",
   "maxRequestMb": 256,
   "storage": "",

@@ -12,7 +12,7 @@ import neko.services.database.presentation.rest.cloud : CloudUseCases;
 import neko.services.database.presentation.web.cloud : CloudUi;
 import neko.services.database.presentation.web.page;
 version (unittest) import neko.services.database;
-import neko.services.database.presentation.http.gate : currentClientAddress, currentPrincipal, sameSecret, sessionCookie;
+import neko.services.database.presentation.http.gate : currentClientAddress, currentPrincipal, isSecure, sameSecret, sessionCookieOf;
 import neko.services.database.domain.entities.user;
 import neko.services.database.domain.types.value;
 import core.time : MonoTime;
@@ -362,7 +362,7 @@ final class SqlAdminUi {
     private void enterLocal(HTTPServerRequest req, HTTPServerResponse res) {
         if (!sameSecret(req.params["key"], localKey))
             throw new HTTPStatusException(HTTPStatus.forbidden, "This address is not valid");
-        auto cookie = res.setCookie(sessionCookie, localKey, "/admin", Cookie.Encoding.none);
+        auto cookie = res.setCookie(sessionCookieOf(req), localKey, "/admin", Cookie.Encoding.none);
         cookie.httpOnly = true;
         cookie.sameSite = Cookie.SameSite.strict;
         res.redirect("/admin");
@@ -503,17 +503,17 @@ final class SqlAdminUi {
         remembered.httpOnly = true;
         remembered.sameSite = Cookie.SameSite.strict;
         remembered.maxAge = 365 * 24 * 3600;
-        auto cookie = res.setCookie(sessionCookie, session.token, "/admin", Cookie.Encoding.none);
+        auto cookie = res.setCookie(sessionCookieOf(req), session.token, "/admin", Cookie.Encoding.none);
         cookie.httpOnly = true;
         cookie.sameSite = Cookie.SameSite.strict;
         cookie.maxAge = session.expiresInSeconds;
-        cookie.secure = req.tls || req.headers.get("X-Forwarded-Proto", "") == "https";
+        cookie.secure = isSecure(req);
         res.redirect("/admin");
     }
 
     private void logout(HTTPServerRequest req, HTTPServerResponse res) {
-        access.logout(req.cookies.get(sessionCookie, ""));
-        res.setCookie(sessionCookie, null, "/admin");
+        access.logout(req.cookies.get(sessionCookieOf(req), ""));
+        res.setCookie(sessionCookieOf(req), null, "/admin");
         res.redirect("/admin/login");
     }
 
@@ -528,7 +528,7 @@ final class SqlAdminUi {
             access.changeOwnPassword(currentPrincipal(), req.form.get("current", ""), matchingPasswords(req));
         catch (Exception e)
             return res.redirect("/admin/account?err=" ~ urlEncode(e.msg));
-        res.setCookie(sessionCookie, null, "/admin");
+        res.setCookie(sessionCookieOf(req), null, "/admin");
         res.redirect("/admin/login?changed=1");
     }
 

@@ -87,7 +87,7 @@ The console is rendered on the server with Diet templates and Tabler; htmx repla
 wrote fits into one small file, for sidebars, dialogs and confirmations. Templates, styles, icons and scripts are compiled into
 the program. So deployment is a single file, and the console works in a network without internet access.
 
-The texts are available in English, French and Japanese. The English text itself is the key. A missing translation
+The texts are available in English, German, French and Japanese. The English text itself is the key. A missing translation
 therefore shows English, never `error.import.17`, and a script in the test run lists everything that lacks a translation.
 
 ## Leaving in good order

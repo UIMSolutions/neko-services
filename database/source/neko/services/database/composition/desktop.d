@@ -12,7 +12,7 @@ version (HdbDesktop):
 import core.thread : Thread;
 import neko.services.database.composition.host : DatabaseHost;
 import neko.services.database.domain.services.about : productName;
-import neko.services.database.infrastructure.configuration : DatabaseConfig, loadConfig;
+import neko.services.database.infrastructure.configuration : DatabaseConfig, loadConfig, Switch;
 import neko.services.database.presentation.webview.window : showWindow;
 import std.concurrency : receiveOnly, send, thisTid;
 import std.conv : to;
@@ -23,11 +23,7 @@ import vibe.core.sync : createSharedManualEvent;
 
 /// Settings of the current user: ~/.config/neko-database/config.json and HDB_* variables. Data: ~/.local/share/neko-database.
 DatabaseConfig desktopConfig() {
-    auto c = loadConfig(null, buildPath(directory("XDG_CONFIG_HOME", "~/.config"), "config.json"));
-    c.mode = "desktop";
-    c.host = "127.0.0.1";
-    c.port = 0;
-    c.tlsCertFile = c.tlsKeyFile = c.unixSocket = c.frontendDir = null;
+    auto c = loadConfig(null, buildPath(directory("XDG_CONFIG_HOME", "~/.config"), "config.json"), &fixed);
     if (c.dataDir.length == 0)
         c.moveData(directory("XDG_DATA_HOME", "~/.local/share"));
     if (c.storage.length == 0)
@@ -35,6 +31,16 @@ DatabaseConfig desktopConfig() {
     if (environment.get("HDB_DEFAULT_LANGUAGE", "").length == 0)
         c.defaultLanguage = systemLanguage();
     return c;
+}
+
+/// The window needs HTTP on the loopback, whatever the settings of a server on this computer say.
+private void fixed(ref DatabaseConfig c) @safe {
+    c.mode = "desktop";
+    c.host = "127.0.0.1";
+    c.port = c.httpsPort = 0;
+    c.httpEnabled = Switch.on;
+    c.httpsEnabled = Switch.off;
+    c.tlsCertFile = c.tlsKeyFile = c.unixSocket = c.frontendDir = null;
 }
 
 /// Runs until the user closes the window. Call it in the main thread: GTK needs that one.

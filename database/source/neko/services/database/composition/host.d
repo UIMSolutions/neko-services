@@ -25,9 +25,10 @@ import neko.services.database.ports;
 import neko.services.database.presentation;
 import neko.services.database.presentation.http.gate : SecurityGate, currentPrincipal;
 import neko.services.database.presentation.http.health : registerHealth;
-import neko.services.database.presentation.http.responses : withSecurityHeaders, writeErrorPage;
+import neko.services.database.presentation.http.responses : withSecurityHeaders, withTransportSecurity, writeErrorPage;
 import core.time : MonoTime, msecs, seconds;
 import std.exception : enforce;
+import std.format : format;
 import vibe.core.core : runTask, sleep;
 import vibe.core.log : logError, logInfo, logWarn;
 import vibe.http.fileserver : HTTPFileServerSettings, serveStaticFiles;
@@ -51,12 +52,13 @@ final class DatabaseHost {
     private DatabaseConfig config;
     private ServerMode mode;
     private IHealthUseCase health;
-    private HTTPListener listener;
+    private HTTPListener[] listeners; // HTTP, HTTPS, both, or none next to a Unix socket
     private UnixServer unixServer;
     private bool listening;
     private size_t active; // requests without an answer yet
 
     this(DatabaseConfig config) {
+        config.validate();
         this.config = config;
         mode = parseServerMode(config.mode);
         enforce(hasConsole || mode != ServerMode.desktop, "HDB_MODE: this program has no web console");
@@ -71,23 +73,18 @@ final class DatabaseHost {
     /// Listens for requests. They are answered when the event loop runs.
     void start() {
         scope (failure) // a port in use, a wrong certificate: give the storage back to the next server
+        {
+            closeListeners(); // not only one of the two
             if (container !is null)
                 container.stop();
-        auto settings = new HTTPServerSettings;
-        settings.port = config.port;
-        settings.bindAddresses = [config.host];
-        settings.maxRequestSize = config.maxRequestMb * 1024 * 1024; // uploaded backups; the gate limits anonymous requests
-        settings.options &= ~HTTPServerOption.errorStackTraces;
-        settings.errorPageHandler = (req, res, error) @safe => writeErrorPage(req, res, error);
-        settings.serverString = null;
-        if (config.usesTls) {
-            settings.tlsContext = createTLSContext(TLSContextKind.server);
-            settings.tlsContext.useCertificateChainFile(config.tlsCertFile);
-            settings.tlsContext.usePrivateKeyFile(config.tlsKeyFile);
         }
         auto router = mode == ServerMode.gateway ? gatewayRoutes(config, health) : routes();
+        router.rebuild(); // otherwise the first request waits for it, which can be longer than a health check does
         auto handler = mode == ServerMode.gateway ? &router.handleRequest : withSecurityHeaders(&router.handleRequest);
-        listener = listenHTTP(settings, counted(handler));
+        if (config.usesHttp)
+            listeners ~= listen(config.port, false, counted(handler));
+        if (config.usesHttps)
+            listeners ~= listen(config.httpsListenPort, true, counted(withTransportSecurity(handler, !config.usesHttp)));
         listening = true;
         if (container !is null)
             container.start();
@@ -96,13 +93,47 @@ final class DatabaseHost {
             unixServer = new UnixServer(config.unixSocket, [new UnixController(container.sql, container.access)]);
             unixServer.start();
         }
-        logInfo("Ready: mode %s, storage %s, %s://%s:%s", modeName(mode), container is null ? "none" : container.storage.kind,
-            config.usesTls ? "https" : "http", config.host, port);
+        string addresses;
+        if (config.usesHttp)
+            addresses ~= format(", http://%s:%s", config.host, port);
+        if (config.usesHttps)
+            addresses ~= format(", https://%s:%s", config.host, httpsPort);
+        if (unixServer !is null)
+            addresses ~= ", unix:" ~ config.unixSocket;
+        logInfo("Ready: mode %s, storage %s%s", modeName(mode), container is null ? "none" : container.storage.kind, addresses);
     }
 
-    /// The port in use; it differs from the configured one if that is 0.
+    /// The port in use, that of HTTP if it is on, otherwise that of HTTPS. It differs from the configured one if that is
+    /// 0. Without both: 0.
     ushort port() @trusted {
-        return listener.bindAddresses[0].port;
+        return listeners.length ? listeners[0].bindAddresses[0].port : 0;
+    }
+
+    /// The port of HTTPS in use; 0 if it is off.
+    ushort httpsPort() @trusted {
+        return config.usesHttps && listeners.length ? listeners[$ - 1].bindAddresses[0].port : 0;
+    }
+
+    private HTTPListener listen(ushort port, bool tls, HTTPServerRequestDelegate handler) {
+        auto settings = new HTTPServerSettings;
+        settings.port = port;
+        settings.bindAddresses = [config.host];
+        settings.maxRequestSize = config.maxRequestMb * 1024 * 1024; // uploaded backups; the gate limits anonymous requests
+        settings.options &= ~HTTPServerOption.errorStackTraces;
+        settings.errorPageHandler = (req, res, error) @safe => writeErrorPage(req, res, error);
+        settings.serverString = null;
+        if (tls) {
+            settings.tlsContext = createTLSContext(TLSContextKind.server);
+            settings.tlsContext.useCertificateChainFile(config.tlsCertFile);
+            settings.tlsContext.usePrivateKeyFile(config.tlsKeyFile);
+        }
+        return listenHTTP(settings, handler);
+    }
+
+    private void closeListeners() {
+        foreach (l; listeners)
+            l.stopListening();
+        listeners = null;
     }
 
     /// Ends in an orderly way: says "not ready", takes no new connections, finishes the running requests, closes the storage.
@@ -113,7 +144,7 @@ final class DatabaseHost {
         health.drain();
         if (config.shutdownDelaySeconds > 0)
             sleep(config.shutdownDelaySeconds.seconds);
-        listener.stopListening();
+        closeListeners();
         if (unixServer !is null)
             unixServer.stop();
         immutable end = MonoTime.currTime + config.shutdownGraceSeconds.seconds;

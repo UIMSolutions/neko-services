@@ -1,4 +1,4 @@
-# Built by scripts/install-flatpak.sh, see README.md. The compiler needs about 12 GB of memory.
+# Built by scripts/install-flatpak.sh, see README.md. The compiler needs about 14 GB of memory.
 id: io.github.UIMSolutions.NekoDatabase
 runtime: org.gnome.Platform
 runtime-version: '51'

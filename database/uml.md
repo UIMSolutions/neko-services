@@ -21,7 +21,7 @@ flowchart LR
         REST[rest<br/>I...RestApi, services]
         OD[odata<br/>tables and cloud]
         UNIX[unix]
-        I18N[i18n<br/>en, fr, ja]
+        I18N[i18n<br/>en, de, fr, ja]
     end
 
     subgraph Application

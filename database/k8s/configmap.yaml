@@ -6,6 +6,9 @@ metadata:
 data:
   HDB_MODE: "multi"
   HDB_PORT: "8080"
+  # HTTPS in the container: mount the certificate, name it in HDB_TLS_CERT_FILE and HDB_TLS_KEY_FILE. That switches HTTP
+  # off and HTTPS on, on the same port; the probes in deployment.yaml then need "scheme: HTTPS". For both:
+  # HDB_HTTP_ENABLED: "true"      HTTPS is then on HDB_HTTPS_PORT, 8443 by default
   # file (volume below), sqlite (the same), postgres or mongodb (address in the secret)
   HDB_STORAGE: "file"
   HDB_REGION: "k8s"

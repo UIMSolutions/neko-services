@@ -18,7 +18,18 @@ mixin(ShowModule!());
 
 @safe:
 
-enum sessionCookie = "hdb_session";
+private enum sessionCookie = "hdb_session";
+
+/// Does the browser use HTTPS? A proxy knows better than the connection to it.
+bool isSecure(HTTPServerRequest req) @safe {
+    return req.headers.get("X-Forwarded-Proto", req.tls ? "https" : "http") == "https";
+}
+
+/// Name of the session cookie. Cookies do not know ports, and browsers do not let HTTP replace those of HTTPS: with one
+/// name, nobody could sign in with HTTP after HTTPS.
+string sessionCookieOf(HTTPServerRequest req) @safe {
+    return isSecure(req) ? sessionCookie ~ "_https" : sessionCookie;
+}
 
 // Eine Verbindung bedient mehrere Anfragen im selben Task: das Gate setzt den Wert deshalb bei jeder Anfrage neu.
 private TaskLocal!Principal requestPrincipal;
@@ -70,7 +81,7 @@ final class SecurityGate {
     private void gate(HTTPServerRequest req, HTTPServerResponse res) {
         bindLanguage(req, defaultLanguage);
         immutable admin = isAdminPath(req.requestPath.toString);
-        auto token = admin ? req.cookies.get(sessionCookie, "") : bearerToken(req.headers.get("Authorization", ""));
+        auto token = admin ? req.cookies.get(sessionCookieOf(req), "") : bearerToken(req.headers.get("Authorization", ""));
         auto address = clientAddressOf(req.clientAddress.toAddressString, req.headers.get("X-Forwarded-For", ""),
             trustedProxies);
         requestAddress = address;

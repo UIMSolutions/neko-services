@@ -34,7 +34,7 @@ import vibe.web.rest : RestInterfaceClient;
 
 final class HdbClient {
     private string _url, _token;
-    /// Language of the error messages (en, fr, ja); empty: the server decides.
+    /// Language of the error messages (en, de, fr, ja); empty: the server decides.
     string language;
     private ISystemRestApi _system;
     private ISqlRestApi _sql;

@@ -28,8 +28,15 @@ HTTPServerRequestDelegate withSecurityHeaders(HTTPServerRequestDelegate handler)
         }
         if (req.requestPath.toString.startsWith("/admin"))
             res.headers["Cache-Control"] = "no-store";
-        if (req.tls)
-            res.headers["Strict-Transport-Security"] = "max-age=31536000";
+        handler(req, res);
+    };
+}
+
+/// For answers over HTTPS. Where HTTPS is the only way, browsers remember that. Where HTTP is on as well they must forget
+/// it: the rule holds for all ports of a host, so they would try HTTPS on the port of HTTP.
+HTTPServerRequestDelegate withTransportSecurity(HTTPServerRequestDelegate handler, bool httpsOnly) {
+    return (HTTPServerRequest req, HTTPServerResponse res) @safe {
+        res.headers["Strict-Transport-Security"] = httpsOnly ? "max-age=31536000" : "max-age=0";
         handler(req, res);
     };
 }

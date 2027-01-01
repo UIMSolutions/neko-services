@@ -22,6 +22,19 @@ struct GraphSnapshot {
         return result;
     }
 
+    void clearOutgoing(string id) {
+        enforce(id in adjacent, "Unknown node");
+        adjacent[id] = null;
+    }
+
+    /// Reject deletion when another node still points here.
+    bool removeNode(string id) {
+        import std.algorithm : canFind;
+        foreach (source, edges; adjacent)
+            if (source != id && edges.canFind(id)) return false;
+        return adjacent.remove(id);
+    }
+
     void addNode(string id) {
         enforce(id.length > 0, "Empty node identifier");
         if (id !in adjacent) adjacent[id] = null;

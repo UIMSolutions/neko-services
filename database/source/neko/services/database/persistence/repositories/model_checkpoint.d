@@ -12,8 +12,8 @@ import std.utf : validate;
 
 final class ModelCheckpoint {
     private ScopedBlobStore storage;
-    private enum path = "models/checkpoint.json";
-    private enum maxBytes = 16 * 1024 * 1024;
+    package(neko.services.database) enum path = "models/checkpoint.json";
+    package(neko.services.database) enum maxBytes = 16 * 1024 * 1024;
 
     this(ScopedBlobStore storage) {
         enforce(storage !is null && storage.scopeName.length, "Missing model scope");
@@ -36,7 +36,10 @@ final class ModelCheckpoint {
     }
 
     JSONValue read() {
-        auto text = storage.getText(path, maxBytes + 1);
+        return decode(storage.getText(path, maxBytes + 1));
+    }
+
+    package(neko.services.database) JSONValue decode(string text) {
         checkEnvelope(text);
         auto root = parseJSON(text);
         enforce(root["format"].str == "neko.local-models" && root["revision"].integer == 1,

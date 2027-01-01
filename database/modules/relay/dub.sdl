@@ -1,0 +1,6 @@
+name "neko-offline-key-relay"
+license "Apache-2.0"
+targetType "library"
+dependency "neko-database-modules:offline-keys" path=".."
+dependency "neko-integration-foundation" path="../../../../neko-integration-foundation"
+dependency "neko-edge-foundation" path="../../../../neko-edge-foundation"

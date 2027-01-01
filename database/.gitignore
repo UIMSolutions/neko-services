@@ -1,11 +1,18 @@
-backend/build/
-backend/dist/
-backend/.dub/
-backend/data/
+# local secrets: never commit
+.env
+k8s/secret.local.yaml
+approuter/default-env.json
+
 approuter/node_modules/
 approuter/resources/
-approuter/default-env.json
+build/
+build-flatpak/
+.flatpak-builder/
+.dub/
+/data/
+mta_archives/
+.mta/
+*.mtar
 *.hdbbak
-nafv4.md
-UML.md
-dub.selections.json
+# the same versions everywhere, also in the images
+!dub.selections.json

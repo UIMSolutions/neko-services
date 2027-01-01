@@ -1,0 +1,45 @@
+extends layout
+
+block actions
+  a.btn(href="/admin/views")
+    i.ti.ti-arrow-left.me-2
+    | #{page.t("Calculation views")}
+  - if (page.canManageViews)
+    a.btn(href="/admin/views/#{data.view.name}/edit")
+      i.ti.ti-edit.me-2
+      | #{page.t("Edit")}
+    form(action="/admin/views/#{data.view.name}/delete", method="post", data-confirm=page.t("Delete calculation view {0}?", data.view.name))
+      button.btn.btn-outline-danger(type="submit") #{page.t("Delete")}
+
+block content
+  .card
+    .card-header
+      h2.card-title.font-monospace #{data.view.name}
+      span.text-secondary.ms-3 #{data.view.label}
+    .card-body.border-bottom
+      form.row.g-2(method="get")
+        .col-12.col-md
+          input.form-control.font-monospace(type="text", name="filter", value=data.filter, placeholder=page.t("WHERE condition"), aria-label=page.t("WHERE condition"))
+        .col-auto
+          input.form-control.font-monospace(type="text", name="orderby", value=data.orderBy, placeholder=page.t("Sort by column"), aria-label=page.t("Sort by column"))
+        .col-auto
+          button.btn(type="submit") #{page.t("Run")}
+      - if (data.error.length)
+        .alert.alert-danger.break.mt-3.mb-0(role="alert") #{data.error}
+    .scroll
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            - foreach (c; data.columns)
+              th #{c}
+        tbody
+          - foreach (row; data.rows)
+            tr
+              - foreach (c; row)
+                td.font-monospace.break #{c}
+    .card-footer.text-secondary #{page.t("{0} rows", data.rows.length)}
+
+block inspector
+  details.p-3.border-bottom(open=true)
+    summary.subheader SQL
+    code.d-block.mt-2.break #{data.sql}

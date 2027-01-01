@@ -1,0 +1,23 @@
+.table-responsive
+  table.table.table-vcenter.card-table
+    thead
+      tr
+        th #{page.t("Column")}
+        th #{page.t("Type")}
+        th.text-end #{page.t("Main rows")}
+        th.text-end #{page.t("Delta rows")}
+        th.text-end #{page.t("Main distinct")}
+        th.text-end #{page.t("Delta distinct")}
+        th.text-end #{page.t("Bits per value")}
+        th.text-end #{page.t("Main store codes")}
+    tbody
+      - foreach (c; storageColumns)
+        tr
+          td.font-monospace #{c.name}
+          td #{c.type}
+          td.text-end #{c.stats.mainRows}
+          td.text-end #{c.stats.deltaRows}
+          td.text-end #{c.stats.mainDistinct}
+          td.text-end #{c.stats.deltaDistinct}
+          td.text-end #{c.stats.mainBits}
+          td.text-end #{c.codeSize}

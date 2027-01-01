@@ -1,0 +1,33 @@
+extends layout
+
+block actions
+  - if (page.canManageViews)
+    a.btn.btn-primary(href="/admin/views/-/edit")
+      i.ti.ti-plus.me-2
+      | #{page.t("New calculation view")}
+
+block content
+  .card
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Name")}
+            th #{page.t("Type")}
+            th #{page.t("Base table")}
+            th.text-end #{page.t("Attributes")}
+            th.text-end #{page.t("Measures")}
+        tbody
+          - foreach (v; rows)
+            tr
+              td
+                a.font-monospace(href="/admin/views/#{v.name}") #{v.name}
+                .text-secondary #{v.label}
+              td
+                span.badge #{page.t(v.viewType.to!string)}
+              td.font-monospace #{v.baseTable}
+              td.text-end #{v.attributes.length}
+              td.text-end #{v.measures.length}
+          - if (rows.length == 0)
+            tr
+              td.text-secondary(colspan="5") #{page.t("No calculation views yet")}

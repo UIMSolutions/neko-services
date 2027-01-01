@@ -1,0 +1,19 @@
+.col-md-4
+  label.form-label #{page.t("Performance class")}
+    select.form-select.mt-1(name="performanceClass")
+      option(value="memory") #{page.t("memory")} (16 GB/vCPU)
+      option(value="compute") #{page.t("compute")} (8 GB/vCPU)
+      option(value="highMemory") #{page.t("highMemory")} (32 GB/vCPU)
+.col-md-4
+  label.form-label #{page.t("Memory")} (GB)
+    input.form-control.mt-1(type="number", name="memoryGb", min="1", value="32", required=true)
+.col-md-4
+  label.form-label #{page.t("Storage")} (GB)
+    input.form-control.mt-1(type="number", name="storageGb", min="1", value="120", required=true)
+.col-md-4
+  label.form-label #{page.t("Elastic Compute Nodes")}
+    input.form-control.mt-1(type="number", name="ecnNodes", min="0", value="0")
+.col-md-8.d-flex.align-items-end
+  label.form-check.form-switch
+    input.form-check-input(type="checkbox", name="nseEnabled", value="1")
+    span.form-check-label #{page.t("Native Storage Extension: load rarely used data page by page")}

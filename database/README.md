@@ -1,44 +1,65 @@
-# neko.services.database (hdb)
+# neko.services.database (NEKO Database, hdb)
 
-HANA-Cloud-like in-memory column database: a D / vibe.d backend in hexagonal (Clean) architecture with SQL, REST
-and OData v4, a SAP Fiori 3 frontend, an approuter for SAP BTP, a command line interface (`hdb-cli`) and a webview desktop
-client (`hdb-admin`, htmx + Tabler). On top of the column store it offers the cloud functions of a managed database service:
-instances, workload management, monitoring and tracing, intelligent advisors, calculation views, application bindings,
-data products and a virtual assistant (see [Cloud functions](#cloud-functions-hana-cloud-feature-scope)).
+An in-memory column database in the style of SAP HANA Cloud, written in D with vibe.d in a hexagonal (clean) architecture.
+It speaks SQL, REST and OData v4, separates tenants completely, keeps its data in memory, files, SQLite, PostgreSQL or
+MongoDB, and comes as a server with a web console, a headless service, a desktop program, a command line client and a D
+library. On top of the column store it offers the cloud functions of a managed database service: instances, workload
+management, monitoring and tracing, advisors, calculation views, application bindings, data products and a virtual
+assistant (see [Cloud functions](#cloud-functions-hana-cloud-feature-scope)).
 
-Architecture documents: [UML.md](UML.md) (class, component and sequence diagrams) and [NAFv4.md](NAFv4.md) (NATO
-Architecture Framework v4 views).
+This is not SAP HANA and contains no SAP software; it offers a comparable set of functions.
+
+More documents: [uml.md](uml.md) (class, component and sequence diagrams), [nafv41.md](nafv41.md) (NATO Architecture
+Framework 4.1 views) and [docs/article.md](docs/article.md) (an article about the solution).
+
+## Programs
+
+One `dub` configuration for each program, in [dub.sdl](dub.sdl):
+
+| Configuration | Result in `build/` | Contents |
+|---|---|---|
+| `server` (default) | `neko-database-server` | Web console, REST, OData, health; login, tenants, roles |
+| `service` | `neko-database-service` | The same without the web console |
+| `desktop` | `neko-database-desktop` | The console in its own window for the current user, without login |
+| `library` | `libneko-database.a` | No entry point. Other `dub` projects get this configuration by default |
+| `cli` | `neko-database-cli` | Client of a running `server` or `service` over REST; also a local SQL shell |
+| `test` | – | Unit, integration and architecture tests |
+| `gui`, `gui-browser` | `hdb-admin`, `hdb-admin-browser` | Admin client for a remote server, see [Admin client](#admin-client-for-a-remote-server) |
 
 ## Project layout
 
-    mta.yaml                  MTA descriptor: backend + approuter + XSUAA on SAP BTP Cloud Foundry
-    Containerfile, Dockerfile Container image (Podman / Docker), k8s/ Kubernetes manifests
-    backend/                  D & vibe.d 0.10 service (dub.sdl, config/, views/, public/, tests/, source/)
-      source/app.d            Composition root of the server (hdb)
-      source/cli.d            hdb-cli: SQL shell and cloud administration
-      source/gui.d            hdb-admin: webview desktop client (htmx + Tabler)
-      source/neko/database/
-        domain/               entities, types, enumerations, services (advisors, diagnosis, assistant), exceptions
-        ports/                usecases (driving), repositories, storages, gateways, messaging, services (driven)
-        application/          services (SQL engine, tenants, access, backups, audit, logs, cloud/*), use cases, DTOs
-        persistence/          repositories (tables, backups, cloud), storages (files), records, mappers
-        infrastructure/       configuration, logging, security, clients, workers, gateway
-        presentation/         http, rest, odata, web (admin), cli, gui (models/views/controllers), unix
-    frontend/                 SAP Fiori 3 / OpenUI5 app (view/, controller/, model/, i18n/, localService/, test/)
-    approuter/                @sap/approuter: xs-app.json, xs-security.json, default-env.json (local only, ignored)
+    dub.sdl                     Programs and dependencies
+    source/app.d, desktop.d, cli.d, gui.d      Entry points, a few lines each
+    source/neko/services/database/
+      domain/                   Entities, types, enumerations, rules (advisors, diagnosis, assistant), exceptions
+      ports/                    usecases (driving); repositories, storages, gateways, messaging, services (driven)
+      application/              Services (SQL engine, tenants, access, backups, exchange, health, logs, cloud/*), DTOs
+      persistence/              storages/blobs (memory, file, sqlite, postgres, mongo), repositories, records, mappers
+      infrastructure/           Configuration, logging, crypto, clients, workers, gateway
+      presentation/             http (gate, health), rest (server and client), odata, web (console), i18n, cli, unix,
+                                webview, gui
+      composition/              Composition root: container (wiring), host (start, drain, stop), desktop, gateway
+    views/                      Diet templates of the console: layout.dt, pages, and parts of pages
+    public/                     CSS, JavaScript, logo; vendor/ holds Tabler and htmx (all compiled into the program)
+    resources/messages/         Translations: fr.json, ja.json (English is in the code)
+    tests/                      Storage, HTTP, client, language and architecture tests; scripts for whole programs
+    config/default.json         Settings without secrets
+    Containerfile, compose.yaml, k8s/, manifest.yml, mta.yaml, approuter/, packaging/flatpak/      Deployment
+
+`domain`, `ports` and `application` know nothing of HTTP, templates or a database driver; `tests/architecture.d` checks
+the imports of every module.
 
 ## Quick start
 
-    cd backend
-    dub build                       # server            → build/hdb
-    dub build --config=cli          # command line      → build/hdb-cli
-    dub build --config=gui          # desktop client    → build/hdb-admin (needs libwebkit2gtk-4.1-dev, libcurl)
-    dub build --config=gui-browser  # same, no webview  → build/hdb-admin-browser (prints a URL for a browser)
-    dub test --config=library       # unit and integration tests
-    ADMIN_PASSWORD=... SYSTEM_ADMIN_PASSWORD=... ./build/hdb
-    tests/smoke.sh                  # end-to-end check against a running server
+Needs `dub`, `dmd` or `ldc2`, OpenSSL and SQLite (Debian/Ubuntu: `libssl-dev libsqlite3-dev zlib1g-dev`).
+A full build with `dmd` needs about 12 GB of memory.
 
-Open http://localhost:8080/ui5/ (Fiori), http://localhost:8080/admin (admin console) or use the APIs:
+    dub build                                              # server
+    HDB_ADMIN_PASSWORD=... HDB_SYSTEM_ADMIN_PASSWORD=... ./build/neko-database-server
+
+Open http://127.0.0.1:8080/ and sign in as `admin` in the tenant `default`, or as `sysadmin` in the tenant `system`.
+Passwords need at least 12 characters; without the two variables the first start generates them and prints them once.
+Nothing is kept after the end unless you choose a storage, for example `HDB_STORAGE=file` (see [Storage](#storage)).
 
     TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
       -d '{"user":"admin","password":"..."}' | jq -r .token)
@@ -47,29 +68,77 @@ Open http://localhost:8080/ui5/ (Fiori), http://localhost:8080/admin (admin cons
     curl -X POST localhost:8080/api/v1/sql -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
       -d '{"statement":"SELECT SUM(amount) FROM orders WHERE id >= 1"}'
 
+Coming from an earlier version, see [Changes for existing installations](#changes-for-existing-installations).
+
 ## Configuration
 
-Type-safe settings (`infrastructure/configuration`, struct `DatabaseConfig`) are read in this order; later sources win:
+Typed settings (`infrastructure/configuration`, struct `DatabaseConfig`); later sources win:
 
 1. defaults in the code,
-2. `backend/config/default.json` (or the file named in `HDB_CONFIG`),
-3. environment variables (`PORT`, `HDB_MODE`, `TENANTS_DIR`, …: the key in upper snake case),
-4. `VCAP_SERVICES`: credentials of the user-provided service named or tagged `hdb-config` (keys in camelCase).
+2. `config/default.json` (or the file named in `HDB_CONFIG`),
+3. environment variables: `HDB_` and the key in upper snake case, so `tenantsDir` is `HDB_TENANTS_DIR`. The name without
+   `HDB_` works as well (`PORT`, `TENANTS_DIR`) and is used in some sections below; the one with `HDB_` wins,
+4. `VCAP_SERVICES` on Cloud Foundry: the user-provided service named or tagged `hdb-config` (keys in camelCase), and the
+   address of a bound PostgreSQL or MongoDB service.
 
-| Key / variable | Default | Meaning |
+An invalid value stops the start with a message that names the variable. Passwords and database addresses belong into the
+environment, not into the file.
+
+| Variable | Default | Meaning |
 |---|---|---|
-| `port` / `PORT`, `host` / `HOST` | `8080`, `0.0.0.0` | HTTP listener |
-| `mode` / `HDB_MODE` | `multi` | `multi`, `single` or `gateway` |
-| `tenantsDir`, `tenantsFile`, `usersFile`, `rolesFile` | `data/…` | Data and account files |
-| `logDir`, `logSettingsFile` | `data/logs`, `data/hdb-logs.json` | Logs |
-| `cloudFile` / `CLOUD_FILE` | `data/hdb-cloud.json` | Instances, workload classes, views, bindings, installed data products, trace settings |
-| `dataProductsDir` / `DATA_PRODUCTS_DIR` | `data/dataproducts` | Shared data products (`*.json`) in addition to the built-in samples |
-| `frontendDir` / `FRONTEND_DIR` | `../frontend` | Fiori app served at `/ui5/`; on BTP the approuter serves it |
-| `publicUrl` / `PUBLIC_URL` | from the request | Public address written into binding credentials |
-| `region` / `REGION` | `local` | Region shown on instances |
-| `monitorTickSeconds` / `MONITOR_TICK_SECONDS` | `60` | Interval of metric samples (24 h are kept) |
-| `backupTickSeconds`, `replicationRetain`, `trustedProxies`, `unixSocket`, `maxRequestMb` | | See the sections below |
-| `adminUser`/`adminPassword`, `systemAdminUser`/`systemAdminPassword` | `admin`, `sysadmin` | First start only |
+| `HDB_HOST`, `HDB_PORT` | `127.0.0.1`, `8080` | Listener. `0.0.0.0` makes it reachable from outside (container image, Cloud Foundry) |
+| `HDB_TLS_CERT_FILE`, `HDB_TLS_KEY_FILE` | – | Both set: HTTPS |
+| `HDB_MODE` | `multi` | `multi`, `single` or `gateway`, see [Operating modes](#operating-modes) |
+| `HDB_STORAGE` | see [Storage](#storage) | `memory`, `file`, `sqlite`, `postgres` or `mongodb` |
+| `HDB_SQLITE_FILE` | `data/hdb.db` | Database file of SQLite |
+| `HDB_POSTGRES_URL` | – | `postgresql://user:password@host/database` |
+| `HDB_MONGODB_URI`, `HDB_MONGODB_DATABASE` | –, `neko_database` | Server and database of MongoDB |
+| `HDB_DATA_DIR` | `data` | Directory for everything that is a file |
+| `HDB_ADMIN_USER`, `HDB_ADMIN_PASSWORD` | `admin`, generated | First administrator of `default`; first start only |
+| `HDB_SYSTEM_ADMIN_USER`, `HDB_SYSTEM_ADMIN_PASSWORD` | `sysadmin`, generated | First system administrator; first start only |
+| `HDB_DEFAULT_LANGUAGE` | `en` | `en`, `fr` or `ja`, for browsers that ask for none of them |
+| `HDB_SHUTDOWN_DELAY_SECONDS` | `0` | After SIGTERM: time in which `/health/ready` already says no and requests still work |
+| `HDB_SHUTDOWN_GRACE_SECONDS` | `10` | Then: time for the running requests |
+| `HDB_TRUSTED_PROXIES` | – | Proxies whose `X-Forwarded-For` counts, see [Allowed networks](#allowed-networks) |
+| `HDB_MAX_REQUEST_MB` | `256` | Largest request |
+| `HDB_UNIX_SOCKET` | – | See [Unix Domain Socket](#unix-domain-socket) |
+| `HDB_BACKUP_TICK_SECONDS`, `HDB_MONITOR_TICK_SECONDS` | `60`, `60` | How often due backups are looked for and metrics are sampled |
+| `HDB_DATA_PRODUCTS_DIR` | `data/dataproducts` | Data products (`*.json`) in addition to the built-in samples |
+| `HDB_PUBLIC_URL`, `HDB_REGION` | from the request, `local` | Shown in binding credentials and on instances |
+| `HDB_FRONTEND_DIR` | – | Directory of an OpenUI5 frontend of your own, served at `/ui5/` |
+
+## Storage
+
+Every repository, and everything else that is kept (tables, statement logs, backups, users, roles, tenants, logs, cloud
+state), goes through one port, `IBlobStore`. A new technology needs one class.
+
+| `HDB_STORAGE` | Keeps data in | Notes |
+|---|---|---|
+| `memory` | nothing | Default for trying things out: gone after the end |
+| `file` | `data/` | Default when an earlier run left data there |
+| `sqlite` | one file, `HDB_SQLITE_FILE` | |
+| `postgres` | the database in `HDB_POSTGRES_URL` | Loads `libpq` at run time (`libpq5`) |
+| `mongodb` | `HDB_MONGODB_DATABASE` at `HDB_MONGODB_URI` | |
+
+- **One server per storage.** The tables live in the memory of the server; the storage only makes them durable. Two
+  servers on one storage would overwrite each other, so the second one refuses to start. With MongoDB the lock is a lease of
+  20 seconds: after a crash, the next server waits until it has expired. For more read capacity use
+  [Replication](#replication), for more tenants the [gateway](#distributed-gateway).
+- A committed change is in the storage before the client gets its answer.
+- While a storage does not answer, `/health/ready` says no and changes fail with a message. The server connects again by itself.
+  Log entries wait in memory (up to 10,000 for each log) and are written afterwards.
+- Keys in SQLite, PostgreSQL and MongoDB do not depend on `HDB_DATA_DIR`.
+- There is no automatic move between storages: create a backup, start with the other storage, upload and restore it.
+
+## Languages
+
+The console, its menus and error messages, the error messages of REST, and the messages that the command line gets from the
+server are available in English, French and Japanese. The console uses the choice in the user menu (a cookie), then the
+language of the browser, then `HDB_DEFAULT_LANGUAGE`. REST follows `Accept-Language`.
+
+English texts are the keys, so a text without a translation appears in English and never as a technical key.
+`python3 tests/texts.py` lists texts that lack a translation; `tests/run.sh` fails on them. Always English are the
+help texts of the command line, the descriptions of data products, and the answers of the assistant and the advisors.
 
 ## Data types
 
@@ -99,7 +168,7 @@ a synonym or the EDM name may be used, regardless of case: `CREATE TABLE t (a Ed
 | `LINK` | `URL` | `Edm.String` | `'https://example.org/a'` |
 
 `LINK` is the only addition: EDM has no URL type, so it is exposed as `Edm.String`. `http`,
-`https`, `ftp` and `mailto` are allowed; the admin interface displays values as clickable links.
+`https`, `ftp` and `mailto` are allowed; the web console displays values as clickable links.
 
 Be careful with `DECIMAL`: the name is retained for compatibility with existing data, but the type is a double. Use
 `NUMERIC` for exact decimal values, such as monetary amounts.
@@ -144,6 +213,8 @@ Typed vibe.d interfaces in `presentation/rest` (`interfaces.d`, `models.d`, `ser
 | `DELETE /api/v1/tables/:name` | Delete a table |
 | `GET /api/v1/tables/:name/rows` | Rows; parameters `where`, `sort`, `desc`, `limit` (1 to 1000, default 100), `offset` |
 | `POST /api/v1/tables/:name/rows` | `{"values": [1, "a", null]}`, one value per column |
+| `GET /api/v1/export`, `POST /api/v1/import` | Tables as JSON, YAML or CSV, see [Import and export](#import-and-export) |
+| `GET /api/v1/backups/:name/export`, `POST /api/v1/backups/upload` | A backup as Base64 in JSON, for typed clients; raw bytes with `/content` and `/import` |
 
 Errors: `{"statusMessage": "..."}` with 400 (invalid SQL, locked database) or 404 (unknown table).
 Also available: `GET|PUT /api/v1/network`, `PUT /api/v1/tenants/:name/networks` (see Allowed networks),
@@ -154,6 +225,20 @@ Also available: `GET|PUT /api/v1/network`, `PUT /api/v1/tenants/:name/networks` 
 insufficient permissions return 403. Errors of the cloud functions add 404 (unknown object), 409 (exists or wrong state) and 429 (workload limit). The
 endpoints without `/api/v1` (`presentation/http/sqlapi.d`) remain available
 and also require a bearer token.
+
+## Health
+
+| Path | Answers 200 when | Use |
+|---|---|---|
+| `GET /health/live` | the process answers | Liveness: otherwise restart |
+| `GET /health/ready` | the storage answers and the service is not shutting down; otherwise 503 | Readiness: otherwise send no requests |
+| `GET /health` | as `/health/ready` | Overview |
+
+    {"status":"UP","mode":"multi","storage":"postgres","version":"1.0.0","uptimeSeconds":42,
+     "checks":[{"name":"lifecycle","status":"UP","milliseconds":0},{"name":"storage","status":"UP","milliseconds":1}]}
+
+No login is needed. The storage is asked at most once in two seconds. The details of an error are in the log, not in the
+answer. `GET /api/v1/health` remains for existing clients.
 
 ## OData v4
 
@@ -194,7 +279,7 @@ Tables or columns whose names are not valid OData identifiers (such as `1a`) do 
 
 The functions below follow the feature scope of a managed cloud database (SAP HANA Cloud feature scope description).
 They are implemented in `application/services/cloud/` on pure domain logic in `domain/` and are available through REST,
-OData v4 (`/odata/v4/cloud`), the Fiori app, `hdb-cli cloud` and `hdb-admin`. Every action is checked against the
+OData v4 (`/odata/v4/cloud`), the web console, `neko-database-cli cloud` and `hdb-admin`. Every action is checked against the
 caller's permissions and recorded in the audit log (categories `instances`, `workloads`, `monitoring`, `views`,
 `bindings`, `dataproducts`, `assistant`).
 
@@ -208,7 +293,7 @@ caller's permissions and recorded in the audit log (categories `instances`, `wor
 | Tracing and diagnosis | SQL trace (all statements), expensive statement trace (threshold in ms), error trace, workload violations | Statements are stored without literal values (`id = ?`). In memory only; cleared on restart. |
 | Develop applications, expose data with OData, SQL/SQLScript procedures | OData v4 for tables and calculation views, REST, SQL with stored procedures (`CREATE PROCEDURE`, `CALL`) | See [OData v4](#odata-v4) and [Stored procedures](#stored-procedures). |
 | Bind applications | Bindings | Creates a technical user `app_<name>` with a role (default `editor`) and returns VCAP-style credentials (host, port, URLs, user, password, JDBC/ODBC-style strings). The password is shown only once. |
-| Access with many languages and operating systems | REST/JSON and OData v4 over HTTP (any language), Unix socket, `hdb-cli` on Linux/macOS, the embedded D library | There are no native JDBC/ODBC drivers; the connection strings in bindings are informational. |
+| Access with many languages and operating systems | REST/JSON and OData v4 over HTTP (any language), Unix socket, `neko-database-cli`, the embedded D library | There are no native JDBC/ODBC drivers; the connection strings in bindings are informational. |
 | Calculation views | Calculation views (cube or dimension) | Base table, inner/left joins, attributes (group-by columns with labels), measures (sum, count, avg, min, max, countDistinct), fixed filter. Saved only after a successful trial run. Queried with the caller's table permissions via REST (`/api/v1/views/{name}/data`) or as OData entity set `CV_<name>` with `Core.Description` annotations. |
 | Virtual assistant for administration (single and batch tasks, guided assistance, instance status) | Assistant | Rule-based intent recognition in English and German, no external AI service. Tasks are chained with `;`, line breaks, `then` or `dann` (at most 10). Guides for backup, restore, instance, scale, workload, view, binding, data product, monitoring, advisor. |
 | Automated issue summaries with root cause and resolution | Issue summary | Groups failed statements and violations by normalized message, assigns a suspected cause and a resolution from documented rules (permissions, missing tables or columns, syntax, locks, workload limits, replica writes, duplicates) and writes a readable text. |
@@ -258,7 +343,7 @@ New permissions: `viewInstances`, `manageInstances` (system scope), `monitor` (b
 
 ### Cloud OData v4
 
-`/odata/v4/cloud` is a second OData 4.0 service for Fiori. Its `$metadata` depends on the login:
+`/odata/v4/cloud` is a second OData 4.0 service, for example for OpenUI5 clients. Its `$metadata` depends on the login:
 
 - system administrators: entity set `Instances` (read, `POST` to create, `PATCH`, `DELETE`), actions `StartInstance`,
   `StopInstance`;
@@ -277,143 +362,115 @@ table service, so a table named `cloud` is hidden from `/odata/v4`.
     curl -X POST localhost:8080/odata/v4/cloud/Ask -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
       -d '{"message":"summarize issues"}'
 
-## Fiori frontend
+## Web console
 
-OpenUI5 application using the Fiori 3 design (`sap_fiori_3`) at `http://localhost:8080/ui5/`, with sources in `frontend/`
-(served from `frontendDir`; on BTP by the approuter). Tables use `/odata/v4`, the cloud pages bind their lists to the
-OData V4 model `cloud` (`/odata/v4/cloud`) and run actions through REST (`/api/v1`). No build step is needed.
+`/admin` in the configurations `server` and `desktop` (adapter `presentation/web`, templates in `views/`). Server-rendered
+Diet templates with [Tabler](https://tabler.io) and [htmx](https://htmx.org). Both are compiled into the program, so the
+console needs no internet connection; `scripts/fetch-vendor.sh` fetches new versions into `public/vendor/`.
 
-- Tenant users see Tables, Statistics, Backups, Monitoring, Advisors, Workloads, Calculation views, Data products,
-  Bindings and the Assistant, each only with the matching permission. System administrators (tenant `system`) see
-  Instances and the Assistant.
-- `frontend/model/formatter.js` holds the formatters, `frontend/localService/` a snapshot of the cloud `$metadata`
-  with mock data, `frontend/test/testsuite.qunit.html` the QUnit tests.
+- **Left sidebar:** navigation with the pages that the rights of the user allow. It collapses to icons.
+- **Right sidebar:** context of the page, storage and connection status, quick settings. It can be hidden.
+- **Help menu:** usage, SQL and data types; *About* shows version, mode, storage and architecture.
+- **User menu:** user, active tenant, language, light or dark, account, and *Sign out* (not in the desktop program).
 
-- `FlexibleColumnLayout`: tables, rows, details. Links such as `#/tables/orders/rows/1` can be shared and reloaded.
-- Side navigation (`sap.tnt.ToolPage`) with a hamburger button in the ShellBar: tables, statistics, backups (administrators
-  only), help and admin console. It collapses to a toolbar and closes after selection on narrow screens.
-- Language in the profile menu: English or German, stored in `localStorage`. Without a selection, the browser language
-  is used. This does not affect the admin interface or server error messages.
-- Search, sorting, a progressively loaded list, and row creation, editing and deletion. Columns come from `$metadata`, so
-  new tables require no client changes. Creating tables and managing users remain in the admin interface.
-- The model uses the `$direct` group because the service does not support `$batch`: each change is a separate request.
-  When saving, each changed field is sent as a separate `PATCH`, so changes to multiple fields in a row are not atomic.
-- The token is stored in `sessionStorage` and expires with the browser tab. OpenUI5 is loaded at a fixed version (1.148.10,
-  maintained until Q3/2027) from the `sdk.openui5.org` CDN. This script has access to the token; to operate without an
-  external CDN, serve the library yourself and change the URL in `frontend/index.html`.
-- `frontend/` is accessible without authentication and must therefore contain no data or secrets.
+Pages: dashboard, tables with filter, paging, editing and CSV export, SQL console (`BEGIN` persists across executions),
+statistics, import and export, backups, replication, logs, users, roles, networks; the
+[cloud functions](#cloud-functions-hana-cloud-feature-scope); tenants and instances for system administrators.
 
-## Administration interface
+- `hx-boost` on `<body>`: links and forms load only the page content; the post/redirect/get flow also works without
+  JavaScript. `public/console.js` holds what HTML cannot do: sidebars, confirmations, dialogs.
+- Tables have no primary key. Editing or deleting a row therefore affects all rows with identical values; the console
+  reports how many.
+- The console hides what the role does not permit, but the server decides on every request.
+- Changing requests from another site are refused (`Sec-Fetch-Site`, `Origin`). A Content-Security-Policy allows only
+  scripts and styles of the server itself, no inline scripts. Cookies are `HttpOnly` and `SameSite`.
 
-`http://localhost:8080/admin` (adapter `presentation/web/admin.d`, templates in `backend/views/`, script in `backend/public/admin.js`).
+## Desktop program
 
-Built with server-side Diet templates, [Tabler](https://tabler.io) Core 1.7.5 and Tabler Icons 3.52.0, plus
-[htmx](https://htmx.org) 2.0.11, pinned and loaded from jsDelivr. `backend/public/admin.css` adapts the shared
-server-rendered templates to Tabler's dark theme.
+    sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev      # to build on Linux
+    dub build --config=desktop && ./build/neko-database-desktop
 
-- `hx-boost` on `<body>`: links and forms load only the page content; the server keeps its post/redirect/get flow
-  and still works without JavaScript. Error pages (4xx/5xx) are swapped in too (`htmx-config` `responseHandling`).
-- Downloads (CSV export, backups), the Fiori link and sign-out are not boosted. A thin progress bar shows running
-  requests; dialogs and the mobile navigation close on every page change.
-- Confirmations (`data-confirm`, `data-confirm-name`) run in the capture phase, before htmx sends anything.
-- The backup page also sets the backup retention (0–215 days).
+The console in a native window ([webview](https://github.com/webview/webview)), without login: the user of the computer is
+the administrator. Data is in `~/.local/share/neko-database` (storage `file`), settings are in
+`~/.config/neko-database/config.json` and the `HDB_` variables.
 
-- Dashboard: metrics per table, trigger delta merges and checkpoints, create tables.
-- Table view: filtering (WHERE), sorting, pagination, creating, editing and deleting rows, CSV export,
-  emptying or deleting a table, storage statistics per column.
-- SQL console: multiple statements separated by `;`, stopping at the first error; `BEGIN` persists across executions.
-- Statistics (`/admin/stats`): storage metrics per column for all tables. Help (`/admin/help`): usage, SQL, data types.
+The program serves the window on a free port of 127.0.0.1. Only the window knows the random key that opens the console;
+without it, every request of another local user or program gets 401 or 403. For the Flatpak see [Deployment](#flatpak).
 
-Tables have no primary key. Editing or deleting a row therefore affects all rows with identical values; the interface
-reports the number affected.
+## Admin client for a remote server
 
-The interface hides actions not permitted by the role, but authorization is always decided on the server.
+`hdb-admin` (`dub build --config=gui`) shows a local interface in a window and talks to a server only through REST, with
+the same login and rights as any other client. It contains no server code. `--config=gui-browser` builds
+`hdb-admin-browser`, which needs no WebKitGTK and prints an address for a browser; it contains the session key, so don't
+share it.
 
-## Admin client (desktop)
+    ./build/hdb-admin --server=http://localhost:8080      # or HDB_URL=...
+    dub test --config=gui-browser
 
-A standalone desktop program `hdb-admin`, with sources in `backend/source/neko/database/presentation/gui`. It shows a
-[webview](https://github.com/webview/webview) window (WebKitGTK 4.1 on Linux, WebKit on macOS, WebView2 on Windows)
-with a server-rendered [Tabler](https://tabler.io) 1.7.5 interface driven by [htmx](https://htmx.org) 2.0.11. It
-communicates with the server only through the REST API, using the same authentication and permissions as any other
-client, and contains no server code. Tabler CSS, htmx and the Tabler icons are compiled into the binary
-(`backend/desktop/vendor/`), so the client needs no CDN.
+Options: `--server=URL`, `--port=N` (fixed local port), `--debug` (developer tools). It runs on Linux with GTK 3,
+WebKitGTK 4.1 and libcurl. Roles, table grants, networks, replication and the backup schedule are available only in the
+web console. This client exists in English only.
 
-    sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev   # Linux build requirements (webviewd package)
-    dub build --config=gui                      # produces ./build/hdb-admin
-    ./build/hdb-admin --server=http://localhost:8080      # or HDB_URL=... ./build/hdb-admin
-    dub test --config=gui-browser               # API client, HTTP and page tests (no webview needed)
+## Command line
 
-Options: `--server=URL`, `--port=N` (fixed local port instead of a free one), `--debug` (webview developer tools).
-Runtime requirements on Linux: GTK 3, WebKitGTK 4.1 and libcurl.
+`dub build --config=cli` builds `neko-database-cli`. It talks to a running server or service through the typed REST client:
 
-Without a webview (no WebKitGTK development packages, a remote session, a browser of your choice), build
-`dub build --config=gui-browser`. `./build/hdb-admin-browser` prints the address of the interface, and `--open` opens
-it in the default browser. The address contains the session key; don't share it.
+    export HDB_SERVER=https://db.example.com HDB_USER=ada HDB_TENANT=acme      # the password is asked for
+    neko-database-cli health ready                       # no login; exit status 1 if not ready
+    neko-database-cli sql -c "SELECT COUNT(*) FROM orders"
+    neko-database-cli sql                                # SQL shell
+    neko-database-cli export orders --format yaml -o orders.yaml
+    neko-database-cli import customers.csv --table customers --mode replace --dry-run
+    neko-database-cli backup create --label before-update
+    neko-database-cli restore NAME --yes
+    neko-database-cli --tenant system --user sysadmin tenants create acme --admin ada
 
-After sign-in (server, tenant, user, password), the sidebar shows only what the user's permissions allow:
+`neko-database-cli help` lists all commands and options. For scripts: `HDB_PASSWORD`, or `HDB_TOKEN` with the output of
+`login`; `--json` and `--csv` for lists. Deleting, restoring and replacing a file need `--yes`. Exit status: 0 success,
+1 error (message of the server), 2 wrong usage.
 
-| Page | Permission | Contents |
-|---|---|---|
-| Tables | Table permissions | Tables and rows, WHERE filter, pages of 100 rows |
-| SQL console | Same as SQL | Statements separated by `;`, stopping at the first error; Ctrl+Enter runs; `BEGIN` holds the transaction until `COMMIT`/`ROLLBACK` |
-| Statistics | – | Storage type and rows per visible table |
-| Backups | `manageBackups` | Create, restore, delete, retention |
-| Audit log, Event log | `viewLogs` (settings: `manageLogs`) | Filter and page through entries, open the full entry; Settings |
-| Application log | As above, only in the server scope | Technical server messages |
-| Users | `manageAccess` | Create, change role, enable/disable, reset passwords, delete |
-| Tenants | `viewTenants`/`manageTenants` | Only in the `system` scope: create, change and delete tenants |
-| Instances | `viewInstances`/`manageInstances` | Only in the `system` scope: create, resize, start, stop, delete, advisors |
-| Monitoring | `monitor` (settings: `manageWorkloads`) | Key figures, trace, issue summary, trace settings |
-| Advisors | `monitor` | Run all advisors, recommendations with details |
-| Workloads | `monitor`/`manageWorkloads` | Workload classes and user/role mappings |
-| Calculation views | – (changes: `manageViews`) | Definitions, preview, generated SQL, simple creation |
-| Bindings | `manageBindings` | Bind and unbind applications, credentials shown once |
-| Data products | – (changes: `manageDataProducts`) | Catalog, install, uninstall |
-| Assistant | – | Conversational tasks with the permissions of the login |
+**Cloud functions**, with the same server options:
 
-- Links and forms are boosted by htmx (post/redirect/get); dialogs, the SQL result and assistant answers are loaded
-  as fragments. Confirmations use `hx-confirm`. Light or dark theme follows the system and can be switched.
-- The local interface listens only on `127.0.0.1` (a free port). The window opens it once with a random 256-bit
-  key, which becomes an `HttpOnly`, `SameSite=Strict` cookie; every other request without it gets 403. The `Host`
-  header must be `127.0.0.1` or `localhost`, and POST requests from another origin are refused.
-- REST requests run in the local server's threads, so the window stays responsive; a progress bar shows them.
-- When the session ends (expired, password changed, network not allowed), the client returns to the sign-in page.
-- Roles, table grants, allowed networks, replication and the backup schedule are currently available only in the
-  browser administration interface.
+    neko-database-cli cloud --tenant system --user sysadmin instances list
+    HDB_ADMIN_PASSWORD=... neko-database-cli cloud --tenant system --user sysadmin instances create acme --memory 64 --class compute --nse
+    neko-database-cli cloud --tenant system --user sysadmin instances resize acme --memory 128
+    neko-database-cli cloud --user admin monitor
+    neko-database-cli cloud --user admin traces --kind error
+    neko-database-cli cloud --user admin trace-settings --sql-trace --expensive-ms 200
+    neko-database-cli cloud --user admin issues
+    neko-database-cli cloud --user admin advisors run --advisors index,nse
+    neko-database-cli cloud --user admin workloads class REPORTING --priority 3 --limit 4 --memory-limit 256
+    neko-database-cli cloud --user admin workloads map viewers --class REPORTING --role viewer
+    neko-database-cli cloud --user admin products install bdc.sales.orders
+    neko-database-cli cloud --user admin views create revenue.json
+    neko-database-cli cloud --user admin views data REVENUE --orderby "REVENUE desc" --top 10
+    neko-database-cli cloud --user admin bindings create shop --application "Web Shop" --role viewer
+    neko-database-cli cloud --user admin ask "merge delta; checkpoint; summarize issues"
 
-Structure (MVC): `models/api.d` is the @safe REST API client behind the `IHttpTransport` port (tested with a fake),
-`models/transport.d` the libcurl transport; `views/html.d` holds the Tabler building blocks (layout, tables, forms,
-dialogs, embedded assets), `views/pages.d` and `views/cloud.d` render the pages as HTML; `controllers/http.d` is the
-small loopback HTTP server, `controllers/app.d` the routes and session, `controllers/window.d` the webview window.
+**Without a server**, `neko-database-cli DIRECTORY` opens the directory of one tenant as a SQL shell (stop the server
+first), and without a directory a database in memory. `--socket PATH` uses the Unix socket of a server.
 
-## Command line (hdb-cli)
+## Library
 
-`hdb-cli` (`dub build --config=cli`) has two parts:
+Another `dub` project gets the configuration `library`. It offers three things: the embedded database (next section), the
+typed REST client, and `DatabaseHost`, the whole service inside your program.
 
-- **SQL shell** (`presentation/cli`): local on a database directory or in memory, or as a client of a running server
-  over its Unix socket (`--socket`). `hdb-cli --help` lists the options.
-- **Cloud administration** (`hdb-cli cloud …`, `presentation/cli/cloud.d`): talks to the REST API of a running server.
-  Sign in with `--user` and `--tenant` (password from `HDB_PASSWORD` or a prompt) or pass a token in `HDB_TOKEN`; the
-  server is `--server` or `HDB_SERVER` (default `http://localhost:8080`). Output as table, `--json` or `--csv`.
+    dependency "database" path="../database"
 
-      export HDB_PASSWORD=...
-      hdb-cli cloud --tenant system --user sysadmin instances list
-      HDB_ADMIN_PASSWORD=... hdb-cli cloud --tenant system --user sysadmin instances create acme --memory 64 --class compute --nse
-      hdb-cli cloud --tenant system --user sysadmin instances resize acme --memory 128
-      hdb-cli cloud --user admin monitor
-      hdb-cli cloud --user admin traces --kind error
-      hdb-cli cloud --user admin trace-settings --sql-trace --expensive-ms 200
-      hdb-cli cloud --user admin issues
-      hdb-cli cloud --user admin advisors run --advisors index,nse
-      hdb-cli cloud --user admin workloads class REPORTING --priority 3 --limit 4 --memory-limit 256
-      hdb-cli cloud --user admin workloads map viewers --class REPORTING --role viewer
-      hdb-cli cloud --user admin products install bdc.sales.orders
-      hdb-cli cloud --user admin views create revenue.json
-      hdb-cli cloud --user admin views data REVENUE --orderby "REVENUE desc" --top 10
-      hdb-cli cloud --user admin bindings create shop --application "Web Shop" --role viewer
-      hdb-cli cloud --user admin ask "merge delta; checkpoint; summarize issues"
+```d
+import neko.services.database.presentation.rest : HdbClient;
 
-  `hdb-cli cloud --help` lists all commands. Exit code 0 on success, 1 on errors (message of the server), 2 on usage errors.
+HdbClient.run({                                   // only for programs without a vibe.d event loop
+    auto db = new HdbClient("https://db.example.com");
+    db.login("acme", "ada", password);
+    scope (exit) db.logout();
+    auto result = db.sql.execute("SELECT * FROM orders");
+    auto backup = db.backups.create("nightly");
+});
+```
+
+The calls are generated by `vibe.web.rest` from the interfaces that the server implements (`presentation/rest/interfaces.d`),
+so client and server cannot drift apart.
 
 ## Unix Domain Socket
 
@@ -440,12 +497,13 @@ Response: a `STATUS 200` line, headers including `Content-Length`, a blank line 
 | Mode | Start | Purpose |
 |---|---|---|
 | Embedded | Library, `dub build --config=library` | Database in your own D program, without networking or authentication |
-| Single tenant | `HDB_MODE=single ./hdb` | One server with exactly one database, without a tenant login field or system scope |
-| Multi-tenant | `./hdb` (default, `HDB_MODE=multi`) | One server with multiple isolated tenants, see [Tenants](#tenants) |
-| Distributed (gateway) | `HDB_MODE=gateway ./hdb` | One entry point in front of multiple hdb servers, each tenant on one server |
+| Single tenant | `HDB_MODE=single ./build/neko-database-server` | One server with exactly one database, without a tenant login field or system scope |
+| Multi-tenant | `./build/neko-database-server` (default, `HDB_MODE=multi`) | One server with multiple isolated tenants, see [Tenants](#tenants) |
+| Desktop | `./build/neko-database-desktop` | One database for the current user in a window, see [Desktop program](#desktop-program) |
+| Distributed (gateway) | `HDB_MODE=gateway ./build/neko-database-server` | One entry point in front of multiple hdb servers, each tenant on one server |
 
 `GET /api/v1/info` (no authentication) reports the operating mode, for example `{"mode":"single","tenantLogin":false}`.
-The Fiori client, admin interface and desktop client use it to hide the tenant login field. An invalid `HDB_MODE` value
+The console and the admin client use it to hide the tenant login field. An invalid `HDB_MODE` value
 or incompatible configuration aborts startup with exit code 1.
 
 ### Embedded
@@ -454,8 +512,7 @@ The database runs in the application's process: no HTTP, users or roles; anyone 
 No vibe.d event loop is needed; as on the server, delta merges run in a separate thread.
 
     // Application's dub.sdl
-    dependency "hdb" path="../hdb"
-    subConfiguration "hdb" "library"
+    dependency "database" path="../database"
 
 ```d
 import neko.services.database.embedded;
@@ -472,7 +529,7 @@ auto backup = db.backup("vor-umbau");               // also backups(), restore(n
 ```
 
 The directory has the same layout as a server tenant (`tables/`, `hdb.log`, `backups/`): once copied to
-`TENANTS_DIR/<mandant>` and created as a tenant, it belongs to the server, and vice versa. Only one process may open a
+`TENANTS_DIR/<tenant>` and created as a tenant, it belongs to the server, and vice versa. Only one process may open a
 directory at a time. `inMemory()` supports only in-memory tables and requires a directory for backups
 (`inMemory("backups")`). The library contains all server code and therefore depends on vibe.d, but does not start it.
 
@@ -492,7 +549,7 @@ directory at a time. `inMemory()` supports only in-memory tables and requires a 
 The gateway has no data or users of its own. It accepts each request and forwards it to the tenant's hdb server
 (backend); the backend checks permissions as it would for direct access.
 
-    HDB_MODE=gateway GATEWAY_CONFIG=data/hdb-gateway.json PORT=8080 ./hdb
+    HDB_MODE=gateway HDB_GATEWAY_CONFIG=data/hdb-gateway.json ./build/neko-database-server
 
 ```json
 {
@@ -503,10 +560,10 @@ The gateway has no data or users of its own. It accepts each request and forward
 ```
 
 - **Login:** The gateway forwards it to the tenant's backend and returns its token with a prefixed identifier
-  (`us.<token>`, likewise in the admin interface cookie). Subsequent requests use the identifier to reach the same
+  (`us.<token>`, likewise in the cookie of the console). Subsequent requests use the identifier to reach the same
   backend, without the identifier. A token never goes to another backend: an incorrect identifier results in 401.
 - **Tenants without an entry** go to `fallback`. Without `fallback`, their login fails. Public pages, including the login
-  form and Fiori client, also come from `fallback` (or the first backend by name if there is no fallback).
+  form, also come from `fallback` (or the first backend by name if there is no fallback).
 - **System administrators:** Each backend has its own system scope. Log in through the gateway with tenant
   `system@<backend>`, for example `system@us`; `system` alone goes to the backend specified by `tenants` or `fallback`.
 - **New tenant:** A system administrator creates it on a backend; then it must be added to `tenants` unless it is on
@@ -514,7 +571,7 @@ The gateway has no data or users of its own. It accepts each request and forward
   remains active and the log explains why.
 - **Client address:** The gateway appends it to `X-Forwarded-For`. Backends must include the gateway in
   `TRUSTED_PROXIES`, otherwise they check allowed networks against the gateway's address. The client's Host header
-  is preserved so that the admin interface recognizes forms as same-origin.
+  is preserved so that the console recognizes forms as same-origin.
 - **Moving a tenant:** Create the tenant on the new backend and configure it as a replication target of the old one
   (see [Replication](#replication)), let it catch up, stop replication (making the target writable) and change the
   entry in `tenants`. Replication transfers only data: the tenant's users and roles must be created on the new backend.
@@ -535,9 +592,11 @@ supports HTTP only; Unix sockets and replication continue directly between serve
 Each tenant has its own database: tables, statement log, backups, schedule and users. None of these are shared, nor is
 an open transaction. Two tenants can have the same table and user names.
 
+With the storage `file`; the databases use the same names as keys:
+
     data/hdb-tenants.json          List of tenants (TENANTS_FILE)
     data/hdb-users.json            Users of all tenants (USERS_FILE)
-    data/tenants/<mandant>/        Tenant data (TENANTS_DIR)
+    data/tenants/<tenant>/        Tenant data (TENANTS_DIR)
         hdb.log                    Statement log
         tables/file, tables/json   Tables using FILE and JSON storage
         backups/                   Backups and schedule.json
@@ -550,7 +609,7 @@ so existing scripts continue to work unchanged.
 
 Only system administrators, i.e. administrators in the `system` scope, manage tenants. They log in with the `system`
 tenant, create tenants with their first administrator, change display names, and deactivate or delete tenants. They
-cannot access tenant data: SQL, OData, tables and backups return 403, and the administration interface shows them only
+cannot access tenant data: SQL, OData, tables and backups return 403, and the console shows them only
 tenants, system users and their account. Tenant administrators manage everything else themselves, only within their tenant.
 
     curl localhost:8080/api/v1/tenants -H "Authorization: Bearer $SYSTOKEN" -H 'Content-Type: application/json' \
@@ -705,7 +764,7 @@ Storage cannot be changed later; instead, recreate the table and copy the data.
 | `BINARY` | `BinaryTableRepository` | `tables/binary/<name>.bin` (compact, with SHA-256) | Entire file rewritten |
 | `BSON` | `BsonTableRepository` | `tables/bson/<name>.bson` (one BSON document) | Entire file rewritten |
 
-Paths are inside the tenant directory (`TENANTS_DIR/<mandant>`, see Tenants). `RoutingTableRepository` distributes
+Paths are inside the tenant directory (`TENANTS_DIR/<tenant>`, see Tenants). `RoutingTableRepository` distributes
 tables; names are unique across all storage types. `GET /stats` and `GET /api/v1/stats` show `storage`.
 
 - `FILE`, `JSON`, `BINARY` and `BSON` tables never appear in the statement log: each table has exactly one durable source.
@@ -727,7 +786,7 @@ tables; names are unique across all storage types. `GET /stats` and `GET /api/v1
 
 ## Backup and restore
 
-Only for the `admin` role, in the administration interface (`/admin/backups`), the Fiori frontend and through REST:
+Only for the `admin` role, in the web console (`/admin/backups`), with the command line and through REST:
 
     curl -X POST localhost:8080/api/v1/backups -H "Authorization: Bearer $TOKEN" \
       -H 'Content-Type: application/json' -d '{"label": "vor dem Update"}'
@@ -739,7 +798,7 @@ Only for the `admin` role, in the administration interface (`/admin/backups`), t
 
 - Backups belong to tenants: administrators see and create only their tenant's backups, restore replaces only its tables,
   and each tenant has its own schedule.
-- A backup is a file (`*.hdbbak`, permissions 0600) in `TENANTS_DIR/<mandant>/backups`. It contains all tables from all
+- A backup is a file (`*.hdbbak`, permissions 0600) in `TENANTS_DIR/<tenant>/backups`. It contains all tables from all
   storage types with schema, storage type and exact values, and ends with a SHA-256 checksum. It is not encrypted.
 - Backup requires a quiescent state: it is rejected if a transaction is open. The database otherwise remains usable,
   but is locked during copying. A backup is held entirely in memory, including during upload and download.
@@ -755,7 +814,7 @@ Only for the `admin` role, in the administration interface (`/admin/backups`), t
 - Backups are on the same disk as the data: copy them elsewhere as well to protect against disk failure.
 
 Scheduling and retention are enabled by default: one backup every 24 hours, retaining 7 scheduled and 5 safety backups.
-They can be configured in both interfaces and through `GET|PUT /api/v1/backups/schedule`, and are stored in the tenant's
+They can be configured in the web console and through `GET|PUT /api/v1/backups/schedule`, and are stored in the tenant's
 `backups/schedule.json`.
 
     curl -X PUT localhost:8080/api/v1/backups/schedule -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
@@ -778,7 +837,24 @@ uploaded backups are never deleted. Schedules written before this setting existe
 
     curl -X PUT localhost:8080/api/v1/backups/retention -H "Authorization: Bearer $TOKEN" \
       -H 'Content-Type: application/json' -d '{"retentionDays": 215}'
-    hdb-cli cloud --user admin backups retention 215
+    neko-database-cli cloud --user admin backups retention 215
+
+## Import and export
+
+Tables as JSON, YAML or CSV, in the console (*Import and export*), with REST and with the command line.
+
+    curl "localhost:8080/api/v1/export?format=yaml&tables=orders,customers" -H "Authorization: Bearer $TOKEN"
+    curl -X POST localhost:8080/api/v1/import -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+      -d '{"format":"csv","table":"orders","mode":"append","content":"id,amount\n1,9.5\n","dryRun":true}'
+
+- Everything runs as SQL of the caller. So it reaches only the tables of the caller's tenant that the caller may use, and
+  audit, workload limits and replication apply.
+- An import is one transaction: all or nothing. `dryRun` checks everything and changes nothing. `mode` is `append` or
+  `replace` (empties the table first).
+- Missing tables are created. JSON and YAML carry the types; for CSV they are guessed from the values, unless the table
+  exists.
+- CSV holds one table: RFC 4180 with a header line. An empty field is NULL, `""` is the empty text.
+- For moving a whole tenant, use a [backup](#backup-and-restore): exact and with a checksum.
 
 ## Replication
 
@@ -806,7 +882,7 @@ the source, a user with the `viewer` role is sufficient:
   retained changes (`REPLICATION_RETAIN`, default 10000 per tenant), or if a change cannot be applied.
 - The target reports source failures once in the log and `lastError`, then retries at the configured interval
   (at least 5 seconds) and catches up. It renews expired sessions itself.
-- The source password is stored in plaintext in `TENANTS_DIR/<mandant>/replication.json` (permissions 0600) so the target
+- The source password is stored in plaintext in `TENANTS_DIR/<tenant>/replication.json` (permissions 0600) so the target
   can log in again. The API never returns it; an empty password when editing retains it, but only for the same source
   and user.
 - The source is queried with the server's permissions. `REPLICATION_ALLOWED_HOSTS` (comma-separated) restricts allowed
@@ -816,7 +892,7 @@ the source, a user with the `viewer` role is sufficient:
 
 ## Logs
 
-Three logs, each with its own settings, which administrators can change in `hdb-admin` (the *Audit log*,
+Three logs, each with its own settings, which administrators can change in the web console and in `hdb-admin` (the *Audit log*,
 *Application log* and *Event log* pages, *Settings…* button) or through the REST API:
 
 | Log | Contents | Categories |
@@ -861,10 +937,10 @@ threads and emitting them on the main thread).
 
 ## Persistence
 
-Command log (write-ahead log) through the `IStatementLog` port, `FileStatementLog` adapter.
-Every successful change to `MEMORY` tables (`CREATE`, `DROP`, `INSERT`, `UPDATE`, `DELETE`) is appended; `recover()` replays the log at startup.
-After 1000 statements or via `POST /checkpoint`, the log is rewritten compactly.
-File: `TENANTS_DIR/<mandant>/hdb.log`, one per tenant (see Tenants). `DATA_FILE` now specifies only the old location for migration.
+Changes to `MEMORY` tables (`CREATE`, `DROP`, `INSERT`, `UPDATE`, `DELETE`) are appended to a statement log (write-ahead log,
+port `IStatementLog`, adapter `BlobStatementLog`); `recover()` replays it at startup. After 1000 statements or with
+`POST /checkpoint` the log is rewritten compactly. Key: `tenants/<tenant>/hdb.log`, one per tenant.
+Tables with the other storage types are written as a whole. Where the keys end up is decided by [Storage](#storage).
 
 ## Column storage: dictionary + delta merge
 
@@ -1108,16 +1184,71 @@ Removing deleted rows changes row numbers. This also runs in three phases (`doma
 
 ## Deployment
 
-- **Local:** `cd backend && ./build/hdb` serves the API, the admin console and the Fiori app (`/ui5/`).
-- **Container:** `podman build -t hdb -f Containerfile .` (or `docker build`), then
-  `podman run -p 8080:8080 -v hdb-data:/app/data -e ADMIN_PASSWORD=… -e SYSTEM_ADMIN_PASSWORD=… hdb`. The image contains
-  `hdb`, `hdb-cli` and the Fiori app, runs as a non-root user and keeps data in the volume `/app/data`.
-- **Kubernetes:** `kubectl apply -f k8s/` (ConfigMap, Secret for the first administrator passwords, Deployment with a
-  PersistentVolumeClaim, Service). One replica per data volume; scale reads with [Replication](#replication).
-- **SAP BTP Cloud Foundry:** `mbt build && cf deploy mta_archives/hdb_1.0.0.mtar`. The approuter is the single entry point:
-  XSUAA protects the Fiori app and the admin console, `/api/v1` and `/odata/v4` are forwarded without XSUAA because the
-  database authenticates every request with its own users and tokens (the Fiori app signs in at `/api/v1/auth/login`).
-  Runtime overrides come from the user-provided service `hdb-config`. The container disk of Cloud Foundry is
-  ephemeral: keep backups elsewhere or use replication for real data. For local approuter tests copy
-  `approuter/default-env.json` values from a service key (the file is git-ignored).
+Common to all targets:
 
+- **One instance per storage**, and no rolling update: the new server starts when the old one has ended.
+- **SIGTERM** ends in order: `/health/ready` says no, `HDB_SHUTDOWN_DELAY_SECONDS` pass, the port closes, running requests get
+  `HDB_SHUTDOWN_GRACE_SECONDS`, the storage is closed. Give the platform a longer limit than the sum of both.
+- **HTTPS:** use a proxy, or `HDB_TLS_CERT_FILE` and `HDB_TLS_KEY_FILE`. Behind a proxy set `HDB_TRUSTED_PROXIES`.
+- First passwords come from `HDB_ADMIN_PASSWORD` and `HDB_SYSTEM_ADMIN_PASSWORD` (at least 12 characters).
+
+### Podman and Docker
+
+    podman build --format docker -t neko-platform/hdb .       # or: docker build -f Containerfile -t neko-platform/hdb .
+    podman run -p 127.0.0.1:8080:8080 -v hdb-data:/app/data \
+      -e HDB_ADMIN_PASSWORD=... -e HDB_SYSTEM_ADMIN_PASSWORD=... neko-platform/hdb
+
+The image holds the server (`./hdb`) and the command line (`./hdb-cli`), runs as user 10001 and keeps its data in the volume
+`/app/data`. `--build-arg PROGRAM=service` builds the headless service. The build needs about 12 GB of memory.
+
+With PostgreSQL: copy `.env.example` to `.env`, fill it in, then `podman compose up -d --build` (or `docker compose`).
+
+### Kubernetes
+
+    kubectl create secret generic hdb-admin --from-literal=HDB_ADMIN_PASSWORD=... --from-literal=HDB_SYSTEM_ADMIN_PASSWORD=...
+    kubectl apply -f k8s/configmap.yaml -f k8s/deployment.yaml -f k8s/service.yaml
+
+First put the image in a registry that the cluster can reach, and its address into `k8s/deployment.yaml`. The default is
+storage `file` on a volume; for PostgreSQL or MongoDB set `HDB_STORAGE` in the ConfigMap and the address in the secret.
+Probes, read-only file system, resource limits and one replica with `Recreate` are set.
+
+### SAP BTP, Cloud Foundry
+
+The disk of an app is emptied at each restart, so the storage must be a bound database.
+
+- **Server alone** (`manifest.yml`): push the image to a registry, `cf create-service postgresql-db trial hdb-db`, then
+  `cf push --var image=... --var domain=...`. The names of the PostgreSQL offering differ: see `cf marketplace`.
+- **With approuter and XSUAA** (`mta.yaml`): enter the image, then `mbt build && cf deploy mta_archives/hdb_1.0.0.mtar`.
+  XSUAA protects the console; `/api/v1` and `/odata/v4` pass, because the database checks its own users
+  ([approuter/README.md](approuter/README.md)). Users sign in to the database as well.
+
+Settings can also come from the user-provided service `hdb-config`.
+
+### Flatpak
+
+    scripts/install-flatpak.sh                          # builds the desktop program and installs it for the current user
+    flatpak run io.github.UIMSolutions.NekoDatabase
+
+Needs `flatpak-builder`; runtime and SDK come from Flathub. Of the user's files the program sees only the download
+folder, where exports and backups go. After a change of dependencies, run `scripts/flatpak-sources.py`, because the build has no network.
+
+## Tests
+
+    tests/run.sh                          # builds once, then runs all modules in parallel; includes the check of the translations
+    tests/databases.sh tests/run.sh       # the same with a temporary PostgreSQL and MongoDB (must be installed)
+    dub test --config=test                # the same tests, one after the other
+    tests/cli.sh                          # command line against a running server, see the head of the file
+    tests/smoke.sh                        # end to end against a running server
+
+## Changes for existing installations
+
+| Before | Now |
+|---|---|
+| `hdb`, `hdb-cli` | `neko-database-server`, `neko-database-cli` (in the container image still `hdb` and `hdb-cli`) |
+| Listens on all addresses | Only on `127.0.0.1`, unless `HDB_HOST=0.0.0.0` is set; the image and Cloud Foundry set it |
+| Always files in `data/` | In memory, unless `data/` holds an earlier database or `HDB_STORAGE` is set |
+| `ADMIN_PASSWORD`, `TENANTS_DIR`, … | Still work; the names with `HDB_` win |
+| Messages in English and German | English, French and Japanese |
+| Fiori app at `/ui5/` | Web console at `/admin`; `HDB_FRONTEND_DIR` serves an OpenUI5 app of your own |
+
+Existing data directories, backups, users and REST clients keep working.

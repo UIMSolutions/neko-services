@@ -1,0 +1,23 @@
+.table-responsive
+  table.table.table-vcenter.card-table
+    thead
+      tr
+        th #{page.t("Severity")}
+        th #{page.t("Advisor")}
+        th #{page.t("Object")}
+        th #{page.t("Recommendation")}
+    tbody
+      - foreach (a; adviceRows)
+        tr
+          td
+            span(class="badge bg-#{a.color}-lt") #{page.t(a.severity)}
+          td #{page.t(a.advisor)}
+          td.font-monospace.break #{a.r.target}
+          td.break
+            .fw-bold #{a.r.title}
+            .text-secondary #{a.r.detail}
+            - if (a.r.action.length)
+              code.d-block.mt-1 #{a.r.action}
+      - if (adviceRows.length == 0)
+        tr
+          td.text-secondary(colspan="4") #{page.t("No recommendations")}

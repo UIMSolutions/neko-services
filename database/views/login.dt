@@ -1,0 +1,35 @@
+doctype html
+html(lang=page.lang)
+  head
+    include head
+  //- no hx-boost: after the login the console loads with its own frame
+  body.d-flex.flex-column
+    main.page.page-center
+      .container.container-tight.py-4
+        .text-center.mb-4
+          img(src="/assets/logo.svg", width="48", height="48", alt="")
+          h1.h2.mt-2 #{page.product}
+        .card.card-md
+          .card-body
+            h2.h3.text-center.mb-4 #{page.t("Sign in")}
+            - if (view.notice.length)
+              .alert.alert-success(role="status") #{page.t(view.notice)}
+            - if (view.error.length)
+              .alert.alert-danger(role="alert") #{page.msg(view.error)}
+            form(action="/admin/login", method="post")
+              - if (!view.single)
+                .mb-3
+                  label.form-label(for="tenant") #{page.t("Tenant")}
+                  input#tenant.form-control(type="text", name="tenant", value=view.tenant, autocomplete="organization", autocapitalize="none", spellcheck="false")
+                  .form-hint #{page.t("Leave empty for the default tenant. System administrators use \"system\".")}
+              .mb-3
+                label.form-label(for="user") #{page.t("User name")}
+                input#user.form-control(type="text", name="user", required=true, autofocus=true, autocomplete="username")
+              .mb-3
+                label.form-label(for="password") #{page.t("Password")}
+                input#password.form-control(type="password", name="password", required=true, autocomplete="current-password")
+              button.btn.btn-primary.w-100(type="submit")
+                i.ti.ti-login-2.me-2
+                | #{page.t("Sign in")}
+        .mt-3
+          include language

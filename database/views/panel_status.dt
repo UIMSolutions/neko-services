@@ -1,0 +1,19 @@
+.d-flex.align-items-center
+  .subheader.me-auto #{page.t("Server")}
+  - if (report.up)
+    span.badge.bg-green-lt #{page.t("Ready")}
+  - else
+    span.badge.bg-red-lt #{page.t("Not ready")}
+dl.info.mt-2
+  dt #{page.t("Storage")}
+  dd #{report.storage}
+  - if (report.storage == "memory")
+    dt
+    dd.text-warning.small #{page.t("All data ends with the server.")}
+  dt #{page.t("Running for")}
+  dd #{page.t("{0} min", report.uptimeSeconds / 60)}
+  - if (!page.isSystem)
+    dt #{page.t("Delta merge")}
+    dd #{page.t(merge.running ? "Running" : "Idle")}
+    dt #{page.t("Tables")}
+    dd #{page.tables.length}

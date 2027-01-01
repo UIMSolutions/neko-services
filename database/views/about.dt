@@ -1,0 +1,13 @@
+dl.info
+  dt #{page.t("Version")}
+  dd #{page.version_}
+  dt #{page.t("Architecture")}
+  dd #{page.architecture}
+  - if (page.mode.length)
+    dt #{page.t("Operating mode")}
+    dd #{page.t(page.mode)}
+  - if (page.storage.length)
+    dt #{page.t("Storage")}
+    dd #{page.storage}
+  dt #{page.t("License")}
+  dd Apache-2.0

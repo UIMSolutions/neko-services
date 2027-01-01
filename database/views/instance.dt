@@ -1,0 +1,64 @@
+extends layout
+
+block actions
+  - if (page.canManageInstances)
+    button.btn(type="button", data-dialog="edit-instance", data-fill=row.fill)
+      i.ti.ti-adjustments.me-2
+      | #{page.t("Change size")}
+    - if (row.status == "running")
+      form(action="/admin/instances/#{row.info.instance.name}/stop", method="post", data-confirm=page.t("Stop instance {0}? Its users are signed out.", row.info.instance.name))
+        button.btn(type="submit")
+          i.ti.ti-player-stop.me-2
+          | #{page.t("Stop")}
+    - else
+      form(action="/admin/instances/#{row.info.instance.name}/start", method="post")
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-player-play.me-2
+          | #{page.t("Start")}
+    form(action="/admin/instances/#{row.info.instance.name}/delete", method="post", data-confirm-name=row.info.instance.name, data-confirm-prompt=page.t("This permanently removes the instance with all its users, tables and backups. Type \"{0}\" to confirm.", row.info.instance.name))
+      button.btn.btn-outline-danger(type="submit") #{page.t("Delete")}
+
+block content
+  .card.mb-3
+    .card-body
+      h2.card-title.font-monospace #{row.info.instance.name}
+      p.text-secondary #{row.info.instance.description}
+      dl.info.m-0
+        dt #{page.t("Status")}
+        dd
+          span.badge(class=row.status == "running" ? "bg-green-lt" : "") #{page.t(row.status)}
+        dt #{page.t("Performance class")}
+        dd #{page.t(row.performanceClass)} · #{row.info.instance.memoryGb} GB · #{row.info.vcpus} vCPU · #{row.info.instance.storageGb} GB
+        dt #{page.t("Elastic Compute Nodes")}
+        dd #{row.info.instance.ecnNodes}
+        dt Native Storage Extension
+        dd #{page.t(row.info.instance.nseEnabled ? "On" : "Off")}
+        dt #{page.t("Region")}
+        dd #{row.info.instance.region}
+        dt #{page.t("Users")}
+        dd #{row.info.users}
+        dt #{page.t("Created")}
+        dd
+          time(datetime=row.info.instance.createdAt) #{row.info.instance.createdAt}
+  include sparks
+  .card
+    .card-header
+      h2.card-title #{page.t("Recommendations")}
+    - auto adviceRows = advice;
+    include advice
+  - if (page.canManageInstances)
+    #edit-instance.modal.fade(tabindex="-1", role="dialog")
+      .modal-dialog.modal-lg
+        form.modal-content(action="/admin/instances/#{row.info.instance.name}/update", method="post")
+          .modal-header
+            h2.modal-title.h3 #{page.t("Change size")}
+            button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+          .modal-body
+            .row.g-3
+              .col-12
+                label.form-label(for="ei-description") #{page.t("Description (optional)")}
+                input#ei-description.form-control(type="text", name="description", autocomplete="off")
+              include instance_size
+          .modal-footer
+            button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+            button.btn.btn-primary(type="submit") #{page.t("Save")}

@@ -1,0 +1,35 @@
+extends layout
+
+block content
+  .row.row-cards
+    .col-lg-6
+      .card
+        .card-body
+          h2.card-title #{page.t("My account")}
+          dl.info
+            dt #{page.t("User name")}
+            dd #{page.userName}
+            dt #{page.t("Role")}
+            dd #{page.local ? page.t("Local user") : page.roleLabel}
+            - if (!page.local)
+              dt #{page.t("Tenant")}
+              dd #{page.tenant}
+    - if (!page.local)
+      .col-lg-6
+        .card
+          .card-body
+            h2.card-title #{page.t("Change password")}
+            p.text-secondary #{page.t("At least 12 characters. All your sessions end, so you sign in again afterwards.")}
+            form(action="/admin/account/password", method="post", hx-boost="false")
+              .mb-3
+                label.form-label(for="current") #{page.t("Current password")}
+                input#current.form-control(type="password", name="current", required=true, autocomplete="current-password")
+              .mb-3
+                label.form-label(for="password") #{page.t("New password")}
+                input#password.form-control(type="password", name="password", required=true, minlength="12", autocomplete="new-password")
+              .mb-3
+                label.form-label(for="confirm") #{page.t("Repeat password")}
+                input#confirm.form-control(type="password", name="confirm", required=true, minlength="12", autocomplete="new-password")
+              button.btn.btn-primary(type="submit")
+                i.ti.ti-key.me-2
+                | #{page.t("Change password")}

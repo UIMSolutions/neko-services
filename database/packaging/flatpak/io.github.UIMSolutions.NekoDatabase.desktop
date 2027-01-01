@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=NEKO Database
+Name[fr]=Base de données NEKO
+Name[ja]=NEKO データベース
+Comment=In-memory column database with SQL console
+Comment[fr]=Base de données en colonnes, en mémoire, avec console SQL
+Comment[ja]=SQL コンソールを備えたインメモリのカラム型データベース
+Exec=neko-database-desktop
+Icon=io.github.UIMSolutions.NekoDatabase
+Categories=Development;Database;
+Terminal=false

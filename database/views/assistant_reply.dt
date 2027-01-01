@@ -1,0 +1,17 @@
+.mt-3
+  .d-flex.justify-content-end
+    .bubble.bg-primary-lt.rounded.p-2 #{question}
+  .d-flex.mt-2
+    - if (error.length)
+      .bubble.alert.alert-danger.m-0 #{error}
+    - else
+      .bubble.bg-surface-secondary.rounded.p-2
+        - if (reply.steps.length)
+          - foreach (s; reply.steps)
+            .mb-2(class=s.ok ? "" : "text-danger") #{page.msg(s.text)}
+        - else
+          | #{page.msg(reply.text)}
+  - if (reply.suggestions.length)
+    .btn-list.mt-2
+      - foreach (s; reply.suggestions)
+        button.btn.btn-sm(type="button", data-ask=s) #{s}

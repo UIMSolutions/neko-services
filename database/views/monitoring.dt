@@ -1,0 +1,99 @@
+extends layout
+
+block content
+  - import std.array : join;
+  - import std.format : format;
+  include sparks
+  .row.row-cards
+    .col-lg-5
+      .card
+        .card-header
+          h2.card-title #{page.t("Diagnosis")}
+        .card-body
+          - if (issues.groups.length == 0)
+            p.text-secondary.m-0 #{page.t("No errors were recorded.")}
+          - foreach (i, g; issues.groups)
+            - if (i < 5)
+              .mb-3
+                .fw-bold.break
+                  span.badge.bg-red-lt.me-2 #{g.count}
+                  | #{page.msg(g.pattern)}
+                .text-secondary #{page.t(g.cause)}
+                div #{page.t(g.resolution)}
+    .col-lg-7
+      .card
+        .card-header
+          h2.card-title #{page.t("Access to tables")}
+        .scroll
+          table.table.table-vcenter.card-table
+            thead
+              tr
+                th #{page.t("Table")}
+                th.text-end #{page.t("Reads")}
+                th.text-end #{page.t("Writes")}
+                th #{page.t("Filtered columns")}
+            tbody
+              - foreach (a; access)
+                tr
+                  td.font-monospace #{a.table}
+                  td.text-end #{a.reads}
+                  td.text-end #{a.writes}
+                  td.font-monospace.break #{a.filterColumns.join(", ")}
+              - if (access.length == 0)
+                tr
+                  td.text-secondary(colspan="4") #{page.t("No entries")}
+    .col-12
+      .card
+        .card-header
+          h2.card-title.me-auto #{page.t("Traces")}
+          form.d-flex.gap-2(method="get")
+            select.form-select(name="kind", aria-label=page.t("Type"), data-autosubmit=true)
+              option(value="") #{page.t("All")}
+              - foreach (k; ["sql", "expensive", "error", "violation"])
+                option(value=k, selected=k == q.kind) #{page.t(k)}
+            input.form-control(type="search", name="text", value=q.text, placeholder=page.t("Search"), aria-label=page.t("Search"))
+            button.btn(type="submit") #{page.t("Filter")}
+        .table-responsive
+          table.table.table-vcenter.card-table
+            thead
+              tr
+                th #{page.t("Time")}
+                th #{page.t("Type")}
+                th #{page.t("User")}
+                th.text-end ms
+                th #{page.t("Statement")}
+            tbody
+              - foreach (e; traces)
+                tr
+                  td.text-nowrap
+                    time(datetime=e.time) #{e.time}
+                  td
+                    span.badge(class=e.error.length ? "bg-red-lt" : "") #{page.t(e.kind)}
+                  td.font-monospace #{e.user}
+                  td.text-end #{format("%.1f", e.durationMs)}
+                  td.break
+                    code #{e.statement}
+                    - if (e.error.length)
+                      .text-danger #{page.msg(e.error)}
+              - if (traces.length == 0)
+                tr
+                  td.text-secondary(colspan="5") #{page.t("No entries")}
+
+block inspector
+  - if (page.canManageWorkloads)
+    details.p-3.border-bottom(open=true)
+      summary.subheader #{page.t("Recording")}
+      form.mt-2(action="/admin/monitoring/settings", method="post")
+        label.form-check.form-switch
+          input.form-check-input(type="checkbox", name="sqlTrace", value="1", checked=overview.settings.sqlTrace)
+          span.form-check-label #{page.t("All statements")}
+        label.form-check.form-switch
+          input.form-check-input(type="checkbox", name="traceErrors", value="1", checked=overview.settings.traceErrors)
+          span.form-check-label #{page.t("Errors")}
+        label.form-label(for="m-ms") #{page.t("Expensive from (ms, 0: off)")}
+        input#m-ms.form-control.form-control-sm.mb-2(type="number", min="0", name="expensiveThresholdMs", value="#{overview.settings.expensiveThresholdMs}")
+        label.form-label(for="m-max") #{page.t("Keep at most entries")}
+        input#m-max.form-control.form-control-sm.mb-2(type="number", min="1", name="maxEntries", value="#{overview.settings.maxEntries}")
+        button.btn.btn-sm.btn-primary(type="submit") #{page.t("Save")}
+      form.mt-2(action="/admin/monitoring/clear", method="post", data-confirm=page.t("Delete all traces?"))
+        button.btn.btn-sm(type="submit") #{page.t("Clear traces")}

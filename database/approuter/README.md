@@ -1,8 +1,10 @@
 # hdb approuter
 
-Single entry point on SAP BTP Cloud Foundry. XSUAA protects the Fiori app (`/`) and the admin console (`/admin`);
-`/api/v1` and `/odata/v4` are passed through to the backend without XSUAA, because the database authenticates every
-request with its own users, roles and Bearer tokens (the Fiori app signs in against `/api/v1/auth/login`).
+Optional single entry point on SAP BTP, Cloud Foundry (`mta.yaml`). XSUAA protects the web console (`/admin`); `/api/v1`
+and `/odata/v4` pass through without XSUAA, because the database authenticates every request with its own users, roles and
+Bearer tokens. Without an approuter, `manifest.yml` deploys the server alone with the same login.
 
-Local: `npm install`, fill `default-env.json` (never committed), start the backend on port 8080, then
-`npm run start:local` and open http://localhost:5000.
+`csrfProtection` is off for `/admin`: the server itself refuses changes that come from another site.
+
+Local: `npm install`, fill `default-env.json` (never committed), start the server on port 8080, then `npm start` and open
+http://localhost:5000.

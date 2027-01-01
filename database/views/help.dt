@@ -1,0 +1,113 @@
+extends layout
+
+block content
+  .row.row-cards
+    #start.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Getting started")}
+          ul
+            li #{page.t("Dashboard: key figures for every table, and new tables.")}
+            li #{page.t("SQL Console: several statements separated by semicolons. It stops at the first error.")}
+            li #{page.t("Tables: filter, sort, page through rows, edit rows and export CSV.")}
+            li #{page.t("Import and export: tables as JSON, YAML or CSV.")}
+            li #{page.t("Cloud: monitoring, advisors, workload classes, calculation views, data products and service bindings.")}
+    #tenants.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Tenants and roles")}
+          ul
+            li #{page.t("Each tenant has its own tables, users, sessions, settings and backups. Nothing is shared between tenants.")}
+            li #{page.t("Users sign in with the tenant name. Leave the field empty for the default tenant.")}
+            li #{page.t("System administrators sign in to the tenant system. They manage tenants, but can't see tenant data.")}
+            li
+              | #{page.t("Built-in roles")}: 
+              code viewer
+              | , 
+              code editor
+              | , 
+              code admin
+              | . #{page.t("Define your own under Roles.")}
+    #sql.col-12
+      .card
+        .card-body
+          h2.card-title SQL
+          pre.code
+            | CREATE TABLE orders (id INTEGER, customer VARCHAR, amount NUMERIC, emb REAL_VECTOR(3)) USING JSON
+            | INSERT INTO orders VALUES (1, 'ACME', 99.50, '[1,0,0]'), (2, 'Neko', 12, NULL)
+            | SELECT customer, COUNT(*), SUM(amount) AS total FROM orders WHERE amount >= 10
+            |   GROUP BY customer HAVING COUNT(*) >= 1 ORDER BY total DESC LIMIT 10 OFFSET 0
+            | SELECT c.name, o.amount FROM customers c LEFT JOIN orders o ON c.id = o.customer_id
+            | SELECT id, COSINE_SIMILARITY(emb, TO_REAL_VECTOR('[1,0.1,0]')) AS score FROM orders ORDER BY score DESC LIMIT 5
+            | UPDATE orders SET amount = 120.5 WHERE id = 1
+            | DELETE FROM orders WHERE customer = 'ACME'
+          ul
+            li #{page.t("WHERE supports AND, OR, parentheses, IN, BETWEEN and LIKE, each also with NOT.")}
+            li #{page.t("JOIN: INNER and LEFT, equality conditions only. A self join needs two different aliases.")}
+            li #{page.t("Comparisons with NULL are never true, and that includes NOT IN, NOT BETWEEN and NOT LIKE.")}
+            li #{page.t("Vectors: COSINE_SIMILARITY and L2DISTANCE compare values of the type REAL_VECTOR.")}
+    #types.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Data types")}
+          .badges-list
+            - foreach (type; ["BOOLEAN", "TINYINT", "SBYTE", "SMALLINT", "INT32", "INTEGER", "REAL", "DECIMAL", "NUMERIC", "VARCHAR", "BLOB", "DATE", "TIMESTAMP", "TIME", "DURATION", "GUID", "GEO", "GEOGRAPHY", "LINK", "REAL_VECTOR"])
+              span.badge.badge-outline.font-monospace #{type}
+          p.mt-3.mb-0 #{page.t("DECIMAL is a floating-point number. Use NUMERIC for exact values such as money.")}
+    #transactions.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Transactions")}
+          ul
+            li #{page.t("BEGIN stays open across runs until COMMIT or ROLLBACK.")}
+            li #{page.t("An open transaction locks the database of its tenant for everyone else. Their requests fail at once instead of waiting.")}
+            li #{page.t("After 30 seconds without activity, a transaction rolls back.")}
+    #procedures.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Stored procedures")}
+          pre.code
+            | CREATE OR REPLACE PROCEDURE mark_paid (order_id INTEGER) AS BEGIN
+            |   UPDATE orders SET paid = TRUE WHERE id = :order_id;
+            |   SELECT id, paid FROM orders WHERE id = :order_id;
+            | END
+            | CALL mark_paid(1)
+            | SHOW PROCEDURES
+          p.mb-0 #{page.t("Each statement runs with the caller's own rights. Outside a transaction, a CALL is all or nothing.")}
+    #storage.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Storage and backups")}
+          ul
+            li #{page.t("Queries always run in memory. The server keeps its data in memory, files, SQLite, PostgreSQL or MongoDB.")}
+            li #{page.t("A delta merge moves new rows into the compressed main store. It runs by itself from 1000 rows on.")}
+            li #{page.t("Restoring a backup replaces all tables. The current state is saved first.")}
+            li #{page.t("Backups are in the same storage as the data and aren't encrypted, so copy them somewhere else too.")}
+    #shortcuts.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Keyboard shortcuts")}
+          dl.info
+            dt
+              kbd Ctrl+Enter
+            dd #{page.t("Run the statements in the SQL console")}
+            dt
+              kbd Alt+[
+            dd #{page.t("Collapse or expand the navigation")}
+            dt
+              kbd Alt+]
+            dd #{page.t("Show or hide the context")}
+    #api.col-lg-6
+      .card.h-100
+        .card-body
+          h2.card-title #{page.t("Interfaces")}
+          - if (page.local)
+            p.m-0 #{page.t("The desktop offers no network interfaces. Run a server to use REST and OData.")}
+          - else
+            dl.info
+              dt REST
+              dd.font-monospace /api/v1
+              dt OData v4
+              dd.font-monospace /odata/v4 · /odata/v4/cloud
+              dt #{page.t("Health")}
+              dd.font-monospace /health · /health/live · /health/ready

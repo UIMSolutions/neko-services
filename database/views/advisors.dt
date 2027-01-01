@@ -1,0 +1,12 @@
+extends layout
+
+block actions
+  form(action="/admin/advisors/run", method="post")
+    button.btn.btn-primary(type="submit")
+      i.ti.ti-player-play.me-2
+      | #{page.t("Run advisors")}
+
+block content
+  .card
+    - auto adviceRows = rows;
+    include advice

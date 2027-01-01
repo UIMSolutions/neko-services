@@ -5,8 +5,11 @@ metadata:
   labels: { app: hdb, part-of: neko-platform }
 data:
   HDB_MODE: "multi"
-  PORT: "8080"
-  REGION: "k8s"
-  MONITOR_TICK_SECONDS: "60"
-  BACKUP_TICK_SECONDS: "60"
-  FRONTEND_DIR: "/app/frontend"
+  HDB_PORT: "8080"
+  # file (volume below), sqlite (the same), postgres or mongodb (address in the secret)
+  HDB_STORAGE: "file"
+  HDB_REGION: "k8s"
+  HDB_DEFAULT_LANGUAGE: "en"
+  # /health/ready says no for this long before the port closes, so that the service sends no more requests
+  HDB_SHUTDOWN_DELAY_SECONDS: "5"
+  HDB_SHUTDOWN_GRACE_SECONDS: "20"

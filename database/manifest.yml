@@ -1,0 +1,29 @@
+# SAP BTP, Cloud Foundry. The server has its own login, so an approuter is optional (approuter/README.md, mta.yaml).
+# Once per space (the names of the PostgreSQL offering differ per landscape: cf marketplace):
+#   cf create-service postgresql-db trial hdb-db
+# Then, with an image in a registry that Cloud Foundry can reach:
+#   cf push --var image=registry.example.com/neko-platform/hdb:1.0.0 --var domain=cfapps.eu10.hana.ondemand.com
+#   cf logs hdb-srv --recent      shows the generated passwords of the first start; change them after the first login
+# The disk of an app is emptied at each restart, so the storage must be a database: a bound PostgreSQL or MongoDB
+# service is used by itself. One instance only, and no "--strategy rolling": the tables live in the memory of one server.
+applications:
+  - name: hdb-srv
+    docker:
+      image: ((image))
+    memory: 1G
+    disk_quota: 1G
+    instances: 1
+    health-check-type: http
+    health-check-http-endpoint: /health/live
+    # No requests while the storage does not answer
+    readiness-health-check-type: http
+    readiness-health-check-http-endpoint: /health/ready
+    routes:
+      - route: hdb-srv.((domain))
+    env:
+      HDB_MODE: multi
+      HDB_STORAGE: postgres
+      HDB_REGION: cf
+      HDB_SHUTDOWN_GRACE_SECONDS: "8" # Cloud Foundry ends the process after 10 seconds
+    services:
+      - hdb-db

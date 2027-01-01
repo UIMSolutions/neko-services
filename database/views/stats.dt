@@ -1,0 +1,34 @@
+extends layout
+
+block content
+  .tiles.mb-3
+    - foreach (tile; [[page.t("Tables"), view.tables.length.to!string], [page.t("Columns"), view.totalColumns.to!string], [page.t("Live rows"), view.overview.totalRows.to!string], [page.t("Rows in delta"), view.overview.totalDelta.to!string], [page.t("Deleted rows"), view.overview.totalDeleted.to!string], [page.t("Main store codes"), view.overview.totalSize]])
+      .card.card-sm
+        .card-body
+          .subheader #{tile[0]}
+          .h1.m-0 #{tile[1]}
+  - foreach (t; view.tables)
+    .card.mb-3
+      .card-header
+        h2.card-title.me-2
+          a.font-monospace(href="/admin/tables/#{t.summary.name}") #{t.summary.name}
+        span.badge.me-3 #{t.summary.storage}
+        span.text-secondary #{page.t("{0} live, {1} in delta, {2} deleted, {3} codes", t.summary.rows, t.summary.deltaRows, t.summary.deletedRows, t.summary.codeSize)}
+      - auto storageColumns = t.columns;
+      include column_storage
+  - if (view.tables.length == 0 && page.err.length == 0)
+    .empty
+      p.empty-title #{page.t("No tables yet")}
+
+block inspector
+  details.p-3.border-bottom(open=true)
+    summary.subheader #{page.t("What the figures mean")}
+    dl.mt-2.mb-0
+      dt #{page.t("Rows in delta")}
+      dd.text-secondary #{page.t("New or updated rows that aren't merged into the main store yet.")}
+      dt #{page.t("Main distinct")}
+      dd.text-secondary #{page.t("Number of different values. Fewer values compress better.")}
+      dt #{page.t("Bits per value")}
+      dd.text-secondary #{page.t("Size of each value's code in the main store.")}
+      dt #{page.t("Main store codes")}
+      dd.text-secondary #{page.t("Memory of the codes without dictionaries, not the total memory of the table.")}

@@ -1,0 +1,145 @@
+//- Shell of every page: the collapsible left sidebar holds the navigation, the collapsible right sidebar the context of the
+//- page, the state of the server and quick settings. hx-boost loads links and forms with htmx; everything works without it.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+  body(hx-boost="true", hx-indicator="#busy", data-offline=page.t("The server can't be reached. Your change was not saved."))
+    #busy(aria-hidden="true")
+    .page
+      aside#left-sidebar.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("Navigation"))
+        .container-fluid
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#left-menu", aria-controls="left-menu", aria-expanded="false", aria-label=page.t("Navigation"))
+            span.navbar-toggler-icon
+          .navbar-brand
+            a.d-flex.align-items-center(href="/admin", aria-label=page.product)
+              img(src="/assets/logo.svg", width="28", height="28", alt="")
+              span.brand-text.ms-2 #{page.product}
+          #left-menu.collapse.navbar-collapse
+            ul.navbar-nav
+              - foreach (g; page.nav)
+                - if (g.label.length)
+                  li.nav-group-label
+                    span #{page.t(g.label)}
+                - foreach (i; g.items)
+                  li.nav-item(class=i.key == page.active ? "active" : "")
+                    a.nav-link(href=i.href, title=i.literal ? i.label : page.t(i.label), aria-current=i.key == page.active ? "page" : "false", hx-boost=i.key == "fiori" ? "false" : "true")
+                      span.nav-link-icon
+                        i(class="ti ti-#{i.icon}")
+                      span.nav-link-title #{i.literal ? i.label : page.t(i.label)}
+          .sidebar-footer.d-none.d-lg-block
+            button.nav-link.w-100.py-2(type="button", data-toggle-sidebar="left", title=page.t("Collapse or expand the navigation") ~ " (Alt+[)", aria-label=page.t("Collapse or expand the navigation"), aria-controls="left-sidebar")
+              span.nav-link-icon.toggle-icon
+                i.ti.ti-layout-sidebar-left-collapse
+              span.nav-link-title #{page.t("Collapse")}
+      .page-wrapper
+        header.navbar.navbar-expand.d-print-none.sticky-top
+          .container-fluid
+            .navbar-nav.flex-row.align-items-center.ms-auto
+              .nav-item.dropdown
+                a.nav-link.px-2(href="/admin/help", data-bs-toggle="dropdown", hx-boost="false", role="button", aria-expanded="false", title=page.t("Help"), aria-label=page.t("Help"))
+                  i.ti.ti-help-circle.fs-2
+                .dropdown-menu.dropdown-menu-end
+                  a.dropdown-item(href="/admin/help")
+                    i.ti.ti-book.dropdown-item-icon
+                    | #{page.t("Help")}
+                  a.dropdown-item(href="/admin/help#shortcuts")
+                    i.ti.ti-keyboard.dropdown-item-icon
+                    | #{page.t("Keyboard shortcuts")}
+                  .dropdown-divider
+                  button.dropdown-item(type="button", data-bs-toggle="modal", data-bs-target="#about")
+                    i.ti.ti-info-circle.dropdown-item-icon
+                    | #{page.t("About this application")}
+              .nav-item.dropdown
+                a.nav-link.px-2(href="/admin/account", data-bs-toggle="dropdown", data-bs-auto-close="outside", hx-boost="false", role="button", aria-expanded="false", aria-label=page.t("User menu"))
+                  span.avatar.avatar-sm.bg-primary-lt #{page.initial}
+                  span.d-none.d-md-block.ps-2 #{page.userName}
+                .dropdown-menu.dropdown-menu-end.user-menu
+                  .px-3.py-2
+                    .fw-bold.break #{page.userName}
+                    .small.text-secondary #{page.local ? page.t("Local user") : page.roleLabel}
+                    - if (!page.local)
+                      .small.text-secondary
+                        i.ti.ti-building.me-1
+                        | #{page.t("Tenant")}: #{page.tenant}
+                  .dropdown-divider
+                  a.dropdown-item(href="/admin/account")
+                    i.ti.ti-user.dropdown-item-icon
+                    | #{page.t("My account")}
+                  .px-3.py-2
+                    include language
+                  - if (!page.local)
+                    .dropdown-divider
+                    form(method="post", action="/admin/logout", hx-boost="false")
+                      button.dropdown-item(type="submit")
+                        i.ti.ti-logout.dropdown-item-icon
+                        | #{page.t("Sign out")}
+              button.nav-link.px-2(type="button", data-toggle-sidebar="right", title=page.t("Show or hide the context") ~ " (Alt+])", aria-label=page.t("Show or hide the context"), aria-controls="right-sidebar")
+                i.ti.ti-layout-sidebar-right.fs-2
+        main.page-body
+          .container-fluid
+            .d-flex.flex-wrap.align-items-center.gap-2.mb-3
+              h1.page-title.me-auto.break #{page.title}
+              block actions
+            - if (page.locked)
+              .alert.alert-warning(role="alert")
+                i.ti.ti-lock.me-2
+                | #{page.t("An open transaction is locking the database. It rolls back after 30 seconds without activity.")}
+            - if (page.replicaOf.length)
+              .alert.alert-info(role="status")
+                i.ti.ti-refresh.me-2
+                | #{page.t("This tenant is a read-only replica of {0}. Stop the replication to change data here.", page.replicaOf)}
+            - if (page.ok.length)
+              .alert.alert-success.break(role="status")
+                i.ti.ti-circle-check.me-2
+                | #{page.ok}
+            - if (page.err.length)
+              .alert.alert-danger.break(role="alert")
+                i.ti.ti-alert-circle.me-2
+                | #{page.err}
+            block content
+      aside#right-sidebar(aria-label=page.t("Context"))
+        .d-flex.align-items-center.justify-content-between.p-3.border-bottom
+          h2.h3.m-0 #{page.t("Context")}
+          button.btn-close(type="button", data-toggle-sidebar="right", aria-label=page.t("Close"), aria-controls="right-sidebar")
+        - if (page.help.length)
+          details.p-3.border-bottom(open=true)
+            summary.subheader #{page.t("About this page")}
+            p.text-secondary.mt-2.mb-0 #{page.t(page.help)}
+        block inspector
+        #panel-status.p-3.border-bottom(hx-get="/admin/status", hx-trigger="load, every 30s", hx-indicator="this")
+          .subheader #{page.t("Server")}
+        details.p-3.border-bottom(open=true)
+          summary.subheader #{page.t("Quick settings")}
+          .mt-2.mb-3
+            .form-label.small.mb-1 #{page.t("Appearance")}
+            .btn-group.w-100(role="group", aria-label=page.t("Appearance"))
+              button.btn.btn-sm(type="button", data-theme-choice="light")
+                i.ti.ti-sun.me-1
+                | #{page.t("Light")}
+              button.btn.btn-sm(type="button", data-theme-choice="dark")
+                i.ti.ti-moon.me-1
+                | #{page.t("Dark")}
+              button.btn.btn-sm(type="button", data-theme-choice="auto")
+                i.ti.ti-device-desktop.me-1
+                | #{page.t("System")}
+          include language
+        details.p-3
+          summary.subheader #{page.t("About this application")}
+          .mt-2
+            include about
+    #about.modal.fade(tabindex="-1", role="dialog", aria-labelledby="about-title")
+      .modal-dialog.modal-dialog-centered
+        .modal-content
+          .modal-header
+            h2#about-title.modal-title.h3
+              img.me-2(src="/assets/logo.svg", width="24", height="24", alt="")
+              | #{page.product}
+            button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+          .modal-body
+            p.text-secondary #{page.t("In-memory column database with SQL, REST and OData.")}
+            include about
+          .modal-footer
+            a.btn.me-auto(href="/admin/help") #{page.t("Help")}
+            button.btn.btn-primary(type="button", data-bs-dismiss="modal") #{page.t("Close")}
+    #toasts(aria-live="polite")

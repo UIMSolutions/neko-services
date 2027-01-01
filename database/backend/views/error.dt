@@ -1,6 +1,0 @@
-extends layout
-
-block content
-  a.button.border(href="/admin")
-    i.ti.ti-arrow-left
-    span Back to dashboard

@@ -1,0 +1,132 @@
+extends layout
+
+block actions
+  - if (page.canCreate)
+    button.btn.btn-primary(type="button", data-bs-toggle="modal", data-bs-target="#create-table")
+      i.ti.ti-plus.me-2
+      | #{page.t("New table")}
+
+block content
+  .row.row-cards
+    .col-12
+      .tiles
+        .card.card-sm
+          .card-body
+            .subheader #{page.t("Tables")}
+            .h1.m-0 #{view.tables.length}
+        .card.card-sm
+          .card-body
+            .subheader #{page.t("Live rows")}
+            .h1.m-0 #{view.totalRows}
+        .card.card-sm(title=page.t("Not yet merged into the main store"))
+          .card-body
+            .subheader #{page.t("Rows in delta")}
+            .h1.m-0 #{view.totalDelta}
+        .card.card-sm(title=page.t("Removed at the next merge"))
+          .card-body
+            .subheader #{page.t("Deleted rows")}
+            .h1.m-0 #{view.totalDeleted}
+        .card.card-sm(title=page.t("Bit-packed, without dictionaries"))
+          .card-body
+            .subheader #{page.t("Main store codes")}
+            .h1.m-0 #{view.totalSize}
+    .col-xxl-8
+      .card
+        .card-header
+          h2.card-title #{page.t("Tables")}
+        - if (view.tables.length)
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.t("Name")}
+                  th #{page.t("Storage")}
+                  th.text-end #{page.t("Columns")}
+                  th.text-end #{page.t("Live rows")}
+                  th.text-end #{page.t("Rows in delta")}
+                  th.text-end #{page.t("Deleted rows")}
+                  th.text-end #{page.t("Main store codes")}
+              tbody
+                - foreach (t; view.tables)
+                  tr
+                    td
+                      a.font-monospace(href="/admin/tables/#{t.name}") #{t.name}
+                    td
+                      span.badge #{t.storage}
+                    td.text-end #{t.columns}
+                    td.text-end #{t.rows}
+                    td.text-end #{t.deltaRows}
+                    td.text-end #{t.deletedRows}
+                    td.text-end #{t.codeSize}
+        - else
+          .card-body
+            .empty
+              .empty-icon
+                i.ti.ti-table-plus.fs-1
+              p.empty-title #{page.t("No tables yet")}
+              p.empty-subtitle.text-secondary #{page.t("Create a table, import a file or install a data product.")}
+              .empty-action.btn-list.justify-content-center
+                a.btn(href="/admin/data") #{page.t("Import and export")}
+                a.btn(href="/admin/dataproducts") #{page.t("Data products")}
+    .col-xxl-4
+      .card
+        .card-header
+          h2.card-title #{page.t("Maintenance")}
+        .card-body
+          dl.info.mb-3
+            dt #{page.t("Delta merge")}
+            dd
+              span.badge(class=view.merge.running ? "bg-blue-lt" : "") #{page.t(view.merge.running ? "Running" : "Idle")}
+            dt #{page.t("Completed since the start")}
+            dd #{view.merge.completed}
+          - if (view.merge.lastError.length)
+            .alert.alert-danger.break #{page.msg(view.merge.lastError)}
+          - if (page.canMaintain)
+            form.mb-3(action="/admin/merge", method="post")
+              button.btn.w-100(type="submit")
+                i.ti.ti-git-merge.me-2
+                | #{page.t("Run delta merge")}
+              .form-hint #{page.t("Moves new rows into the compressed main store and removes deleted rows.")}
+            form(action="/admin/checkpoint", method="post")
+              button.btn.w-100(type="submit")
+                i.ti.ti-device-floppy.me-2
+                | #{page.t("Write checkpoint")}
+              .form-hint #{page.t("Rewrites the statement log as a compact snapshot.")}
+  - if (page.canCreate)
+    #create-table.modal.fade(tabindex="-1", role="dialog", aria-labelledby="create-table-title")
+      .modal-dialog.modal-lg
+        form.modal-content(action="/admin/tables", method="post")
+          .modal-header
+            h2#create-table-title.modal-title.h3 #{page.t("New table")}
+            button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+          .modal-body
+            .mb-3
+              label.form-label(for="table-name") #{page.t("Table name")}
+              input#table-name.form-control.font-monospace(type="text", name="table", required=true, pattern="\\w+", autocomplete="off")
+            .mb-3
+              label.form-label(for="table-storage") #{page.t("Storage")}
+              select#table-storage.form-select(name="storage")
+                option(value="MEMORY", selected=true) MEMORY: #{page.t("restored from the statement log")}
+                option(value="FILE") FILE: #{page.t("one text file for each table")}
+                option(value="JSON") JSON: #{page.t("one JSON file for each table")}
+                option(value="BINARY") BINARY: #{page.t("one binary file with a checksum for each table")}
+                option(value="BSON") BSON: #{page.t("one BSON document for each table")}
+              .form-hint #{page.t("All but MEMORY rewrite the whole file on every change, so they suit small tables. The storage can't be changed later.")}
+            .form-label #{page.t("Columns")}
+            #column-list
+              .row.g-2.mb-2(data-row="1")
+                .col
+                  input.form-control.font-monospace(type="text", name="col_name", placeholder="column_name", aria-label=page.t("Column name"), required=true, pattern="\\w+", autocomplete="off")
+                .col
+                  select.form-select(name="col_type", aria-label=page.t("Column type"))
+                    - foreach (type; ["INTEGER", "VARCHAR", "NUMERIC", "DECIMAL", "BOOLEAN", "DATE", "TIMESTAMP", "TIME", "DURATION", "TINYINT", "SBYTE", "SMALLINT", "INT32", "REAL", "BLOB", "GUID", "GEO", "GEOGRAPHY", "LINK", "REAL_VECTOR"])
+                      option(value=type) #{type}
+                .col-auto
+                  button.btn.btn-icon.btn-ghost-danger(type="button", data-remove-row="1", aria-label=page.t("Remove column"))
+                    i.ti.ti-x
+            button.btn.btn-sm(type="button", data-add-row="column-list")
+              i.ti.ti-plus.me-1
+              | #{page.t("Add column")}
+          .modal-footer
+            button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+            button.btn.btn-primary(type="submit") #{page.t("Create table")}

@@ -1,0 +1,81 @@
+extends layout
+
+block actions
+  a.btn(href="/admin/users")
+    i.ti.ti-arrow-left.me-2
+    | #{page.t("Users")}
+
+block content
+  .card.mb-3
+    .card-header
+      h2.card-title
+        span.font-monospace #{view.user}
+      span.text-secondary.ms-3 #{view.role.length ? page.t("Main role: {0}", view.role) : page.t("No main role: only the permissions below apply.")}
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            - if (view.tenantArea)
+              th #{page.t("Table")}
+            th #{page.t("Role")}
+            th #{page.t("From (UTC)")}
+            th #{page.t("Until (UTC)")}
+            th #{page.t("Status")}
+            th.w-1
+        tbody
+          - foreach (row; view.grants)
+            tr
+              - if (view.tenantArea)
+                td.font-monospace #{row.grant.table.length ? row.grant.table : page.t("(whole tenant)")}
+              td.font-monospace #{row.grant.role}
+              td #{row.grant.from}
+              td #{row.grant.until}
+              td
+                - if (row.state == "active")
+                  span.badge.bg-green-lt #{page.t(row.grant.temporary ? "Active" : "Permanent")}
+                - else
+                  span.badge #{page.t(row.state == "scheduled" ? "Scheduled" : "Expired")}
+              td
+                form(action="/admin/users/#{view.user}/grants", method="post")
+                  input(type="hidden", name="action", value="remove")
+                  input(type="hidden", name="table", value=row.grant.table)
+                  input(type="hidden", name="role", value=row.grant.role)
+                  input(type="hidden", name="from", value=row.grant.from)
+                  input(type="hidden", name="until", value=row.grant.until)
+                  button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Remove")}
+          - if (view.grants.length == 0)
+            tr
+              td.text-secondary(colspan="6") #{page.t("No additional roles yet")}
+    - if (view.hasExpired)
+      .card-footer
+        form(action="/admin/users/#{view.user}/grants", method="post")
+          input(type="hidden", name="action", value="purge")
+          button.btn.btn-sm(type="submit") #{page.t("Remove expired roles")}
+  form.card(action="/admin/users/#{view.user}/grants", method="post")
+    .card-header
+      h2.card-title #{page.t("Add a role")}
+    .card-body
+      input(type="hidden", name="action", value="add")
+      .row.g-3
+        - if (view.tenantArea)
+          .col-md-3
+            label.form-label(for="g-table") #{page.t("Table (empty: whole tenant)")}
+            input#g-table.form-control.font-monospace(type="text", name="table", pattern="\\w*", list="known-tables", autocomplete="off")
+            datalist#known-tables
+              - foreach (t; view.tables)
+                option(value=t)
+        .col-md-3
+          label.form-label(for="g-role") #{page.t("Role")}
+          select#g-role.form-select(name="role", required=true)
+            - foreach (r; view.roles)
+              option(value=r) #{r}
+        .col-md-3
+          label.form-label(for="g-from") #{page.t("From (UTC, optional)")}
+          input#g-from.form-control(type="datetime-local", name="from")
+        .col-md-3
+          label.form-label(for="g-until") #{page.t("Until (UTC, optional)")}
+          input#g-until.form-control(type="datetime-local", name="until")
+      - if (view.tenantArea)
+        .form-hint.mt-2 #{page.t("With a table, only the table permissions of a role count (select, insert, update, delete, drop).")}
+    .card-footer.text-end
+      button.btn.btn-primary(type="submit") #{page.t("Add")}

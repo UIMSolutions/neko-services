@@ -1,0 +1,38 @@
+extends layout
+
+block content
+  - import std.algorithm : map;
+  - import std.array : join;
+  .row.row-cards
+    - foreach (p; rows)
+      .col-md-6.col-xl-4
+        .card.h-100
+          .card-body
+            .d-flex.align-items-start
+              h2.card-title.me-auto #{p.product.title}
+              - if (p.installed)
+                span.badge.bg-green-lt #{page.t("Installed")}
+            p.text-secondary #{p.product.description}
+            dl.info
+              dt #{page.t("Identifier")}
+              dd.font-monospace #{p.product.id}
+              dt #{page.t("Provider")}
+              dd #{p.product.provider}
+              dt #{page.t("Version")}
+              dd #{p.product.version_}
+              dt #{page.t("Tables")}
+              dd #{p.product.tables.map!(t => t.name).join(", ")}
+              dt #{page.t("Rows")}
+              dd #{p.rows}
+          - if (page.canManageProducts)
+            .card-footer
+              - if (p.installed)
+                form(action="/admin/dataproducts/#{p.product.id}/uninstall", method="post", data-confirm=page.t("Remove this data product? Its tables are deleted."))
+                  button.btn.btn-sm.btn-outline-danger(type="submit") #{page.t("Remove")}
+              - else
+                form(action="/admin/dataproducts/#{p.product.id}/install", method="post")
+                  button.btn.btn-sm.btn-primary(type="submit") #{page.t("Install")}
+    - if (rows.length == 0)
+      .col-12
+        .empty
+          p.empty-title #{page.t("The catalog is empty")}

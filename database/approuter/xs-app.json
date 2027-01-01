@@ -1,9 +1,8 @@
 {
-  "welcomeFile": "/index.html",
+  "welcomeFile": "/admin",
   "authenticationMethod": "route",
   "logout": {
-    "logoutEndpoint": "/do/logout",
-    "logoutPage": "/index.html"
+    "logoutEndpoint": "/do/logout"
   },
   "routes": [
     {
@@ -25,14 +24,23 @@
       "target": "/admin$1",
       "destination": "hdb-srv",
       "authenticationType": "xsuaa",
-      "scope": ["$XSAPPNAME.DatabaseUser", "$XSAPPNAME.DatabaseAdmin"]
+      "scope": [
+        "$XSAPPNAME.DatabaseUser",
+        "$XSAPPNAME.DatabaseAdmin"
+      ],
+      "csrfProtection": false
     },
     {
-      "source": "^/(.*)$",
-      "target": "$1",
-      "localDir": "resources",
-      "authenticationType": "xsuaa",
-      "scope": ["$XSAPPNAME.DatabaseUser", "$XSAPPNAME.DatabaseAdmin"]
+      "source": "^/assets/(.*)$",
+      "target": "/assets/$1",
+      "destination": "hdb-srv",
+      "authenticationType": "none"
+    },
+    {
+      "source": "^/health(.*)$",
+      "target": "/health$1",
+      "destination": "hdb-srv",
+      "authenticationType": "none"
     }
   ]
 }

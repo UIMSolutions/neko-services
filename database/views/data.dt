@@ -1,0 +1,62 @@
+extends layout
+
+block content
+  .row.row-cards
+    .col-lg-6
+      form.card(action="/admin/data/export", method="get", hx-boost="false")
+        .card-header
+          h2.card-title #{page.t("Export")}
+        .card-body
+          .mb-3
+            label.form-label(for="x-format") #{page.t("Format")}
+            select#x-format.form-select(name="format")
+              - foreach (f; formats)
+                option(value=f) #{f == "json" ? "JSON" : f == "yaml" ? "YAML" : "CSV"}
+            .form-hint #{page.t("CSV holds exactly one table and no types.")}
+          .form-label #{page.t("Tables (none selected: all)")}
+          - foreach (t; page.tables)
+            label.form-check
+              input.form-check-input(type="checkbox", name="table", value=t)
+              span.form-check-label.font-monospace #{t}
+          - if (page.tables.length == 0)
+            p.text-secondary #{page.t("No tables yet")}
+        .card-footer.text-end
+          button.btn.btn-primary(type="submit", disabled=page.tables.length == 0)
+            i.ti.ti-download.me-2
+            | #{page.t("Export")}
+    - if (page.canTransact)
+      .col-lg-6
+        form.card(action="/admin/data/import", method="post", enctype="multipart/form-data", hx-encoding="multipart/form-data")
+          .card-header
+            h2.card-title #{page.t("Import")}
+          .card-body
+            .mb-3
+              label.form-label(for="i-file") #{page.t("File")}
+              input#i-file.form-control(type="file", name="file", required=true, accept=".json,.yaml,.yml,.csv")
+            .mb-3
+              label.form-label(for="i-format") #{page.t("Format")}
+              select#i-format.form-select(name="format")
+                option(value="") #{page.t("By the file name")}
+                - foreach (f; formats)
+                  option(value=f) #{f == "json" ? "JSON" : f == "yaml" ? "YAML" : "CSV"}
+            .mb-3
+              label.form-label(for="i-table") #{page.t("Table")}
+              input#i-table.form-control.font-monospace(type="text", name="table", pattern="\\w*", list="tables", autocomplete="off")
+              datalist#tables
+                - foreach (t; page.tables)
+                  option(value=t)
+              .form-hint #{page.t("Needed for CSV. With JSON and YAML, only this table of the file is imported.")}
+            .form-label #{page.t("If the table exists")}
+            label.form-check
+              input.form-check-input(type="radio", name="mode", value="append", checked=true)
+              span.form-check-label #{page.t("Add the rows")}
+            label.form-check.mb-3
+              input.form-check-input(type="radio", name="mode", value="replace")
+              span.form-check-label #{page.t("Delete its rows first")}
+            label.form-check.form-switch
+              input.form-check-input(type="checkbox", name="dryRun", value="1")
+              span.form-check-label #{page.t("Only check the file, change nothing")}
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-upload.me-2
+              | #{page.t("Import")}

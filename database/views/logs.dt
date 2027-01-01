@@ -1,0 +1,67 @@
+extends layout
+
+block content
+  .card
+    .card-header
+      ul.nav.nav-tabs.card-header-tabs
+        - foreach (k; kinds)
+          li.nav-item
+            a.nav-link(href="/admin/logs?kind=#{k}", class=k == kind ? "active" : "") #{page.t(k)}
+    .card-body.border-bottom
+      form.row.g-2(method="get")
+        input(type="hidden", name="kind", value=kind)
+        .col-12.col-md
+          input.form-control(type="search", name="text", value=q.text, placeholder=page.t("Search"), aria-label=page.t("Search"))
+        .col-auto
+          select.form-select(name="severity", aria-label=page.t("Severity"), data-autosubmit=true)
+            option(value="") #{page.t("All")}
+            - foreach (s; ["debug", "info", "warning", "error"])
+              option(value=s, selected=s == severity) #{page.t(s)}
+        .col-auto
+          button.btn(type="submit") #{page.t("Filter")}
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Time")}
+            th #{page.t("Severity")}
+            th #{page.t("User")}
+            th #{page.t("Action")}
+            th #{page.t("Message")}
+        tbody
+          - foreach (e; entries.entries)
+            tr
+              td.text-nowrap
+                time(datetime=e.time) #{e.time}
+              td
+                span.badge(class=!e.success ? "bg-red-lt" : "") #{page.t(e.severity.to!string)}
+              td.font-monospace #{e.actor}
+              td.break
+                span.font-monospace.text-nowrap #{e.action}
+                .text-secondary #{e.target}
+              td.break #{page.msg(e.message)}
+          - if (entries.entries.length == 0)
+            tr
+              td.text-secondary(colspan="5") #{page.t("No entries")}
+    - if (nextQuery.length)
+      .card-footer.text-end
+        a.btn.btn-sm(href="/admin/logs?#{nextQuery}") #{page.t("Older entries")}
+
+block inspector
+  - if (current.editable)
+    details.p-3.border-bottom(open=true)
+      summary.subheader #{page.t("Settings")}
+      form.mt-2(action="/admin/logs/#{kind}/settings", method="post")
+        input(type="hidden", name="back", value="kind=#{kind}")
+        label.form-check.form-switch
+          input.form-check-input(type="checkbox", name="enabled", value="1", checked=current.settings.enabled)
+          span.form-check-label #{page.t("Record entries")}
+        label.form-label(for="l-min") #{page.t("Severity at least")}
+        select#l-min.form-select.form-select-sm.mb-2(name="minSeverity")
+          - foreach (s; ["debug", "info", "warning", "error"])
+            option(value=s, selected=s == current.settings.minSeverity.to!string) #{page.t(s)}
+        label.form-label(for="l-days") #{page.t("Keep for days (0: no limit)")}
+        input#l-days.form-control.form-control-sm.mb-2(type="number", min="0", name="retentionDays", value="#{current.settings.retentionDays}")
+        label.form-label(for="l-max") #{page.t("Keep at most entries (0: no limit)")}
+        input#l-max.form-control.form-control-sm.mb-2(type="number", min="0", name="maxEntries", value="#{current.settings.maxEntries}")
+        button.btn.btn-sm.btn-primary(type="submit") #{page.t("Save")}

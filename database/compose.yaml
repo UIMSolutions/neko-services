@@ -1,0 +1,42 @@
+# Server with PostgreSQL:  cp .env.example .env, fill it in, then
+#   docker compose up -d --build        or: podman compose up -d --build
+services:
+  hdb:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: neko-platform/hdb
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Only this computer. Put a proxy with HTTPS in front before others use it.
+      - "127.0.0.1:8080:8080"
+    environment:
+      HDB_STORAGE: postgres
+      HDB_POSTGRES_URL: postgresql://hdb:${POSTGRES_PASSWORD:?see .env.example}@db:5432/hdb
+      HDB_ADMIN_PASSWORD: ${HDB_ADMIN_PASSWORD:?see .env.example}
+      HDB_SYSTEM_ADMIN_PASSWORD: ${HDB_SYSTEM_ADMIN_PASSWORD:?see .env.example}
+      HDB_DEFAULT_LANGUAGE: ${HDB_DEFAULT_LANGUAGE:-en}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 40s
+    restart: unless-stopped
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_USER: hdb
+      POSTGRES_DB: hdb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U hdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  db:

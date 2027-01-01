@@ -1,0 +1,12 @@
+meta(charset="utf-8")
+meta(name="viewport", content="width=device-width, initial-scale=1")
+//- error pages replace the content too, otherwise a refused form would stay silent
+meta(name="htmx-config", content=`{"responseHandling":[{"code":"204","swap":false},{"code":".*","swap":true}],"scrollIntoViewOnBoost":false,"includeIndicatorStyles":false,"allowEval":false,"attributesToSettle":["class"],"historyCacheSize":0,"refreshOnHistoryMiss":true}`)
+title #{page.title} · #{page.product}
+link(rel="icon", href="/assets/logo.svg", type="image/svg+xml")
+link(rel="stylesheet", href="/assets/tabler.min.css")
+link(rel="stylesheet", href="/assets/tabler-icons.min.css")
+link(rel="stylesheet", href="/assets/console.css")
+script(src="/assets/console.js")
+script(src="/assets/htmx.min.js", defer=true)
+script(src="/assets/tabler.min.js", defer=true)

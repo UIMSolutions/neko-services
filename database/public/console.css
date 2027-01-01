@@ -1,0 +1,55 @@
+/* NEKO Database console: the two collapsible sidebars and a few additions to tabler.io */
+:root { --left-width: 16rem; --left-collapsed: 4.5rem; --right-width: 20rem; }
+.nav-group-label { padding: 1rem 1rem .25rem; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .65; }
+.toggle-icon { transition: transform .2s ease; }
+#left-sidebar .nav-link-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#left-sidebar .sidebar-footer { padding: .5rem; }
+
+@media (min-width: 992px) {
+  #left-sidebar.navbar-vertical { width: var(--left-width); transition: width .2s ease; overflow: hidden; }
+  #left-sidebar > .container-fluid { display: flex; flex-direction: column; flex-wrap: nowrap; height: 100vh; min-height: 0; }
+  #left-sidebar .navbar-collapse { flex: 1 1 auto; min-height: 0; overflow: hidden auto; align-items: stretch; }
+  #left-sidebar .sidebar-footer { flex: 0 0 auto; border-top: 1px solid rgba(255, 255, 255, .1); }
+  #left-sidebar.navbar-vertical ~ .page-wrapper { margin-left: var(--left-width); transition: margin .2s ease; }
+  html.left-collapsed #left-sidebar.navbar-vertical { width: var(--left-collapsed); }
+  html.left-collapsed #left-sidebar.navbar-vertical ~ .page-wrapper { margin-left: var(--left-collapsed); }
+  html.left-collapsed #left-sidebar .nav-link-title,
+  html.left-collapsed #left-sidebar .brand-text,
+  html.left-collapsed #left-sidebar .nav-group-label span { display: none; }
+  html.left-collapsed #left-sidebar .nav-group-label { margin: .5rem .75rem; padding: 0; border-top: 1px solid rgba(255, 255, 255, .15); }
+  html.left-collapsed #left-sidebar .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  html.left-collapsed #left-sidebar .nav-link-icon { margin: 0; }
+  html.left-collapsed #left-sidebar .toggle-icon { transform: rotate(180deg); }
+}
+
+#right-sidebar {
+  position: fixed; inset: 0 0 0 auto; width: min(var(--right-width), 100vw); z-index: 1035; overflow-y: auto;
+  background: var(--tblr-bg-surface); border-left: 1px solid var(--tblr-border-color); transition: transform .2s ease, visibility .2s;
+}
+html.right-collapsed #right-sidebar { transform: translateX(100%); visibility: hidden; }
+@media (min-width: 1200px) { html:not(.right-collapsed) .page-wrapper { margin-right: var(--right-width); } }
+@media (max-width: 1199.98px) { #right-sidebar { box-shadow: -.5rem 0 1.5rem rgba(0, 0, 0, .15); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--tblr-gutter-y, 1rem); }
+.tiles > .card { min-width: 0; }
+.table select.form-select { min-width: 7.5rem; }
+.break { overflow-wrap: anywhere; }
+.cell { max-width: 22rem; }
+.scroll { max-height: 70vh; overflow: auto; }
+.scroll thead th { position: sticky; top: 0; z-index: 1; }
+.info { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; margin: 0; }
+.info dt { font-weight: 400; color: var(--tblr-secondary); }
+.info dd { margin: 0; overflow-wrap: anywhere; }
+.user-menu { min-width: 16rem; }
+.inline { display: inline-block; }
+.perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .25rem 1rem; }
+.sql-input { font-family: var(--tblr-font-monospace); font-size: .875rem; tab-size: 2; }
+.bubble { max-width: 48rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.code { max-height: 28rem; overflow: auto; margin-bottom: 1rem; }
+.meter { width: 100%; height: .5rem; accent-color: var(--tblr-primary); }
+#busy { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1100; background: var(--tblr-primary); opacity: 0; transform-origin: left; }
+#busy.htmx-request { opacity: 1; animation: busy 1.2s ease-in-out infinite; }
+@keyframes busy { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+#toasts { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); z-index: 1100; }
+summary.subheader { cursor: pointer; }

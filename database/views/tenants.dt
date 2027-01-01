@@ -1,0 +1,81 @@
+extends layout
+
+block actions
+  button.btn.btn-primary(type="button", data-bs-toggle="modal", data-bs-target="#new-tenant")
+    i.ti.ti-building-plus.me-2
+    | #{page.t("New tenant")}
+
+block content
+  .card
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Tenant")}
+            th #{page.t("Label")}
+            th.text-end #{page.t("Users")}
+            th #{page.t("Allowed networks")}
+            th #{page.t("Status")}
+            th.w-1
+        tbody
+          - foreach (t; rows)
+            tr
+              td.font-monospace #{t.name}
+              td
+                form.d-flex.gap-1(action="/admin/tenants/#{t.name}/update", method="post")
+                  - if (t.active)
+                    input(type="hidden", name="active", value="1")
+                  input.form-control.form-control-sm(type="text", name="label", value=t.label, maxlength="100", aria-label=page.t("Label of {0}", t.name))
+                  button.btn.btn-sm.btn-ghost-secondary(type="submit") #{page.t("Save")}
+              td.text-end #{t.users}
+              td
+                details
+                  summary #{t.networkCount == 0 ? page.t("All") : t.networkCount.to!string}
+                  form.mt-2(action="/admin/tenants/#{t.name}/networks", method="post")
+                    textarea.form-control.font-monospace(name="networks", rows="4", spellcheck="false", aria-label=page.t("Allowed networks of {0}", t.name)) #{t.networksText}
+                    button.btn.btn-sm.mt-1(type="submit") #{page.t("Save")}
+              td
+                span.badge(class=t.active ? "bg-green-lt" : "") #{page.t(t.active ? "Active" : "Disabled")}
+              td.text-nowrap
+                - if (t.active)
+                  form.inline(action="/admin/tenants/#{t.name}/update", method="post", data-confirm=page.t("Disable tenant {0}? Its users are signed out and can't sign in until you enable it again.", t.name))
+                    input(type="hidden", name="label", value=t.label)
+                    button.btn.btn-sm.btn-ghost-secondary(type="submit") #{page.t("Disable")}
+                - else
+                  form.inline(action="/admin/tenants/#{t.name}/update", method="post")
+                    input(type="hidden", name="label", value=t.label)
+                    input(type="hidden", name="active", value="1")
+                    button.btn.btn-sm.btn-ghost-secondary(type="submit") #{page.t("Enable")}
+                  form.inline(action="/admin/tenants/#{t.name}/delete", method="post", data-confirm-name=t.name, data-confirm-prompt=page.t("This permanently removes the tenant with all its users, tables and backups. Type \"{0}\" to confirm.", t.name))
+                    button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Delete")}
+          - if (rows.length == 0)
+            tr
+              td.text-secondary(colspan="6") #{page.t("No tenants yet")}
+    .card-footer.text-secondary #{page.t("Disable a tenant before you delete it. Deleting removes its users, tables and backups for good.")}
+  #new-tenant.modal.fade(tabindex="-1", role="dialog", aria-labelledby="new-tenant-title")
+    .modal-dialog
+      form.modal-content(action="/admin/tenants", method="post")
+        .modal-header
+          h2#new-tenant-title.modal-title.h3 #{page.t("New tenant")}
+          button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+        .modal-body
+          .mb-3
+            label.form-label(for="nt-name") #{page.t("Tenant name")}
+            input#nt-name.form-control.font-monospace(type="text", name="tenant", required=true, maxlength="32", pattern="[a-z0-9][a-z0-9_\\-]*", autocomplete="off", autocapitalize="none", spellcheck="false")
+            .form-hint #{page.t("Lowercase letters, digits, '_' and '-'. Users type it when they sign in, and it can't be changed later.")}
+          .mb-3
+            label.form-label(for="nt-label") #{page.t("Label (optional)")}
+            input#nt-label.form-control(type="text", name="label", maxlength="100", autocomplete="off")
+          h3.h4 #{page.t("First administrator")}
+          .mb-3
+            label.form-label(for="nt-user") #{page.t("User name")}
+            input#nt-user.form-control.font-monospace(type="text", name="user", required=true, value="admin", autocomplete="off")
+          .mb-3
+            label.form-label(for="nt-password") #{page.t("Password (at least 12 characters)")}
+            input#nt-password.form-control(type="password", name="password", required=true, minlength="12", autocomplete="new-password")
+          .mb-3
+            label.form-label(for="nt-confirm") #{page.t("Repeat password")}
+            input#nt-confirm.form-control(type="password", name="confirm", required=true, minlength="12", autocomplete="new-password")
+        .modal-footer
+          button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+          button.btn.btn-primary(type="submit") #{page.t("Create tenant")}

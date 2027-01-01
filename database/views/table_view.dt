@@ -1,0 +1,144 @@
+extends layout
+
+block actions
+  - if (view.canInsert)
+    button.btn.btn-primary(type="button", data-row-insert="1")
+      i.ti.ti-plus.me-2
+      | #{page.t("Add row")}
+  a.btn(href=view.consoleUrl)
+    i.ti.ti-terminal-2.me-2
+    | #{page.t("Open in console")}
+  .dropdown
+    button.btn.dropdown-toggle(type="button", data-bs-toggle="dropdown", aria-expanded="false") #{page.t("More")}
+    .dropdown-menu.dropdown-menu-end
+      a.dropdown-item(href=view.exportUrl, hx-boost="false")
+        i.ti.ti-download.dropdown-item-icon
+        | #{page.t("Export this view as CSV")}
+      - if (view.canDelete)
+        form(action="/admin/tables/#{view.name}/truncate", method="post", data-confirm=page.t("Delete all rows in {0}?", view.name))
+          button.dropdown-item.text-danger(type="submit")
+            i.ti.ti-eraser.dropdown-item-icon
+            | #{page.t("Delete all rows")}
+      - if (view.canDrop)
+        form(action="/admin/tables/#{view.name}/drop", method="post", data-confirm-name=view.name, data-confirm-prompt=page.t("This permanently removes the table. Type \"{0}\" to confirm.", view.name))
+          button.dropdown-item.text-danger(type="submit")
+            i.ti.ti-trash.dropdown-item-icon
+            | #{page.t("Drop table")}
+
+block content
+  .card
+    .card-body.border-bottom
+      form.row.g-2(method="get")
+        - if (view.sort.length)
+          input(type="hidden", name="sort", value=view.sort)
+          input(type="hidden", name="dir", value=view.desc ? "desc" : "asc")
+        .col-12.col-md
+          input.form-control.font-monospace(type="text", name="where", value=view.where, placeholder=page.t("WHERE condition, e.g. {0}", "amount >= 10 AND name LIKE 'A%'"), aria-label=page.t("WHERE condition"))
+        .col-auto
+          select.form-select(name="size", aria-label=page.t("Rows per page"), data-autosubmit=true)
+            - foreach (n; [25, 50, 100, 250, 500])
+              option(value="#{n}", selected=view.pageSize == n) #{page.t("{0} rows", n)}
+        .col-auto
+          button.btn(type="submit")
+            i.ti.ti-filter.me-2
+            | #{page.t("Filter")}
+        - if (view.where.length)
+          .col-auto
+            a.btn.btn-ghost-secondary(href="/admin/tables/#{view.name}") #{page.t("Clear")}
+      - if (view.queryError.length)
+        .alert.alert-danger.break.mt-3.mb-0(role="alert") #{page.msg(view.queryError)}
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            - foreach (c; view.columns)
+              th
+                a.text-reset(href=view.sortUrl(c.name)) #{c.name}#{view.sortMark(c.name)}
+                .text-secondary.fw-normal #{c.type}
+            - if (view.canUpdate || view.canDelete)
+              th.w-1
+        tbody
+          - foreach (row; view.rows)
+            tr(data-values=row.match)
+              - foreach (i, c; row.cells)
+                - if (c.isNull)
+                  td
+                    span.badge NULL
+                - else if (view.columns[i].type == "LINK")
+                  td.cell.text-truncate(title=c.text)
+                    a(href=c.text, target="_blank", rel="noopener noreferrer", hx-boost="false") #{c.text}
+                - else
+                  td.cell.text-truncate.font-monospace(title=c.text) #{c.text}
+              - if (view.canUpdate || view.canDelete)
+                td.text-nowrap
+                  - if (view.canUpdate)
+                    button.btn.btn-icon.btn-sm.btn-ghost-secondary(type="button", data-row-edit="1", title=page.t("Edit row"), aria-label=page.t("Edit row"))
+                      i.ti.ti-edit
+                  - if (view.canDelete)
+                    form.inline(action="/admin/tables/#{view.name}/rows/delete", method="post", data-confirm=page.t("Delete this row? Rows with identical values are deleted too."))
+                      input(type="hidden", name="match", value=row.match)
+                      input(type="hidden", name="back", value=view.backQuery)
+                      button.btn.btn-icon.btn-sm.btn-ghost-danger(type="submit", title=page.t("Delete row"), aria-label=page.t("Delete row"))
+                        i.ti.ti-trash
+          - if (view.rows.length == 0 && view.queryError.length == 0)
+            tr
+              td.text-center.text-secondary(colspan="#{view.columns.length + 1}") #{page.t("No rows found")}
+    .card-footer.d-flex.flex-wrap.align-items-center.gap-2
+      .text-secondary.me-auto #{page.t("{0} to {1} of {2} rows", view.firstRow, view.lastRow, view.matching)}
+      nav(aria-label=page.t("Pages"))
+        ul.pagination.m-0
+          li.page-item(class=view.page <= 1 ? "disabled" : "")
+            a.page-link(href=view.pageUrl(view.page - 1), aria-label=page.t("Previous page"))
+              i.ti.ti-chevron-left
+          li.page-item.disabled
+            span.page-link #{page.t("Page {0} of {1}", view.page, view.pageCount)}
+          li.page-item(class=view.page >= view.pageCount ? "disabled" : "")
+            a.page-link(href=view.pageUrl(view.page + 1), aria-label=page.t("Next page"))
+              i.ti.ti-chevron-right
+  .card.mt-3
+    .card-header
+      h2.card-title #{page.t("Column storage")}
+    - auto storageColumns = view.columns;
+    include column_storage
+  - if (view.canInsert || view.canUpdate)
+    #row-modal.modal.fade(tabindex="-1", role="dialog", aria-labelledby="row-title")
+      .modal-dialog.modal-dialog-scrollable
+        form#row-form.modal-content(method="post", data-insert="/admin/tables/#{view.name}/rows", data-update="/admin/tables/#{view.name}/rows/update")
+          .modal-header
+            h2#row-title.modal-title.h3(data-add=page.t("Add row"), data-edit=page.t("Edit row")) #{page.t("Add row")}
+            button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+          .modal-body
+            p#row-duplicate-note.text-secondary(hidden=true) #{page.t("Rows with identical values are updated too.")}
+            input#row-match(type="hidden", name="match", value="")
+            input(type="hidden", name="back", value=view.backQuery)
+            - foreach (i, c; view.columns)
+              .mb-3
+                label.form-label(for="row-v#{i}")
+                  | #{c.name}
+                  span.text-secondary.ms-2 #{c.type}
+                .input-group
+                  input.form-control(id="row-v#{i}", type=c.inputType == "text" ? "text" : "number", step=c.inputType == "number" ? "any" : "1", name="v#{i}", data-field="#{i}", autocomplete="off")
+                  label.input-group-text
+                    input.form-check-input.m-0.me-2(type="checkbox", name="n#{i}", value="1", data-null="#{i}")
+                    | NULL
+          .modal-footer
+            button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+            button.btn.btn-primary(type="submit") #{page.t("Save")}
+
+block inspector
+  details.p-3.border-bottom(open=true)
+    summary.subheader #{page.t("Table")}
+    dl.info.mt-2
+      dt #{page.t("Storage")}
+      dd #{view.storage}
+      dt #{page.t("Live rows")}
+      dd #{view.live}
+      dt #{page.t("Deleted rows")}
+      dd #{view.deleted}
+      dt #{page.t("Columns")}
+      dd #{view.columns.length}
+    .subheader.mt-3.mb-1 #{page.t("Columns")}
+    - foreach (c; view.columns)
+      .d-flex
+        span.font-monospace.me-auto.break #{c.name}
+        span.text-secondary #{c.type}

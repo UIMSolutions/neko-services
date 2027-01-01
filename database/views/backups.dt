@@ -1,0 +1,110 @@
+extends layout
+
+block content
+  - if (schedule.lastError.length)
+    .alert.alert-danger.break(role="alert") #{page.t("The last scheduled backup failed: {0}", page.msg(schedule.lastError))}
+  .row.row-cards
+    .col-lg-6
+      form.card(action="/admin/backups", method="post")
+        .card-body
+          h2.card-title #{page.t("Create backup")}
+          .input-group
+            input.form-control(type="text", name="label", maxlength="40", placeholder=page.t("Label (optional)"), aria-label=page.t("Label (optional)"), autocomplete="off")
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-archive.me-2
+              | #{page.t("Create")}
+    .col-lg-6
+      form.card(action="/admin/backups/upload", method="post", enctype="multipart/form-data", hx-encoding="multipart/form-data")
+        .card-body
+          h2.card-title #{page.t("Upload backup")}
+          .input-group
+            input.form-control(type="file", name="file", accept=".hdbbak", required=true, aria-label=page.t("Backup file"))
+            button.btn(type="submit")
+              i.ti.ti-upload.me-2
+              | #{page.t("Upload")}
+          .form-hint #{page.t("Adds a .hdbbak file to the list. Nothing is restored yet.")}
+    .col-12
+      .card
+        .card-header
+          h2.card-title #{page.t("Backups")}
+        - if (rows.length)
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.t("Created")}
+                  th #{page.t("Type")}
+                  th #{page.t("Label")}
+                  th.text-end #{page.t("Tables")}
+                  th.text-end #{page.t("Rows")}
+                  th.text-end #{page.t("Size")}
+                  th.w-1
+              tbody
+                - foreach (b; rows)
+                  tr
+                    td.text-nowrap(title=b.name)
+                      - if (b.readable)
+                        time(datetime=b.created) #{b.created}
+                      - else
+                        span.font-monospace #{b.name}
+                    td
+                      span.badge #{page.t(b.kind)}
+                      - if (!b.readable)
+                        span.badge.bg-red-lt.ms-1 #{page.t("Unreadable")}
+                    td #{b.label}
+                    td.text-end #{b.readable ? b.tables.to!string : ""}
+                    td.text-end #{b.readable ? b.rows.to!string : ""}
+                    td.text-end.text-nowrap #{b.size}
+                    td.text-nowrap
+                      a.btn.btn-sm.btn-ghost-secondary(href="/admin/backups/#{b.name}/download", hx-boost="false") #{page.t("Download")}
+                      - if (b.readable)
+                        form.inline(action="/admin/backups/#{b.name}/restore", method="post", data-confirm=page.t("Replace ALL tables with this backup? Changes made since then are lost. The current state is saved first as a safety backup."))
+                          button.btn.btn-sm.btn-ghost-warning(type="submit") #{page.t("Restore")}
+                      form.inline(action="/admin/backups/#{b.name}/delete", method="post", data-confirm=page.t("Delete this backup permanently?"))
+                        button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Delete")}
+        - else
+          .card-body.text-secondary #{page.t("No backups yet")}
+    .col-lg-8
+      form.card(action="/admin/backups/schedule", method="post")
+        .card-body
+          h2.card-title #{page.t("Schedule")}
+          label.form-check.form-switch.mb-3
+            input.form-check-input(type="checkbox", name="enabled", value="1", checked=schedule.enabled)
+            span.form-check-label #{page.t("Automatic backups")}
+          .row.g-3
+            .col-md-4
+              label.form-label(for="b-interval") #{page.t("Every (hours)")}
+              input#b-interval.form-control(type="number", name="intervalHours", min="1", max="8760", required=true, value="#{schedule.intervalHours}")
+            .col-md-4
+              label.form-label(for="b-scheduled") #{page.t("Keep scheduled")}
+              input#b-scheduled.form-control(type="number", name="keepScheduled", min="1", max="1000", required=true, value="#{schedule.keepScheduled}")
+            .col-md-4
+              label.form-label(for="b-safety") #{page.t("Keep safety backups")}
+              input#b-safety.form-control(type="number", name="keepSafety", min="1", max="1000", required=true, value="#{schedule.keepSafety}")
+          .form-hint.mt-2 #{page.t("Only scheduled and safety backups are removed automatically, oldest first. Lowering a limit takes effect at once.")}
+        .card-footer.text-end
+          button.btn.btn-primary(type="submit") #{page.t("Save")}
+    .col-lg-4
+      form.card(action="/admin/backups/retention", method="post")
+        .card-body
+          h2.card-title #{page.t("Retention")}
+          label.form-label(for="b-days") #{page.t("Days")}
+          input#b-days.form-control(type="number", name="retentionDays", min="0", max="215", required=true, value="#{schedule.retentionDays}")
+          .form-hint #{page.t("0: by count only, at most 215 days (7 months)")}
+        .card-footer.text-end
+          button.btn.btn-primary(type="submit") #{page.t("Save")}
+
+block inspector
+  .p-3.border-bottom
+    .subheader #{page.t("Schedule")}
+    dl.info.mt-2
+      dt #{page.t("Last run")}
+      dd
+        - if (schedule.lastRun.length)
+          time(datetime=schedule.lastRun) #{schedule.lastRun}
+        - else
+          | #{page.t("Not yet")}
+      dt #{page.t("Next run")}
+      dd
+        - if (schedule.nextRun.length)
+          time(datetime=schedule.nextRun) #{schedule.nextRun}

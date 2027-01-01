@@ -1,0 +1,69 @@
+extends layout
+
+block content
+  .row.row-cards
+    .col-lg-7
+      .card
+        .card-header
+          h2.card-title.me-auto #{page.t("This tenant as a replica")}
+          - if (!status.replica)
+            span.badge #{page.t("Off")}
+          - else if (status.state == "streaming")
+            span.badge.bg-green-lt #{page.t("Up to date")}
+          - else if (status.state == "error")
+            span.badge.bg-red-lt #{page.t("Error")}
+          - else
+            span.badge.bg-yellow-lt #{page.t(status.state == "syncing" ? "Full sync" : "Connecting")}
+        - if (status.replica)
+          .card-body.border-bottom
+            dl.info.mb-3
+              dt #{page.t("Source")}
+              dd.font-monospace #{status.url} · #{status.sourceTenant} · #{status.user}
+              dt #{page.t("Applied changes")}
+              dd #{status.appliedSequence}
+              dt #{page.t("Last successful run")}
+              dd
+                - if (status.lastSync.length)
+                  time(datetime=status.lastSync) #{status.lastSync}
+                - else
+                  | #{page.t("Not yet")}
+              - if (status.lastError.length)
+                dt #{page.t("Last error")}
+                dd.text-danger #{page.msg(status.lastError)}
+            form.inline(action="/admin/replication/resync", method="post")
+              button.btn.btn-sm(type="submit") #{page.t("Full sync now")}
+            form.inline.ms-2(action="/admin/replication/stop", method="post", data-confirm=page.t("Stop the replication? This tenant keeps its current data and accepts changes again. Starting again later replaces all tables."))
+              button.btn.btn-sm.btn-outline-warning(type="submit") #{page.t("Stop replication")}
+        form(action="/admin/replication", method="post", data-confirm=status.replica ? "" : page.t("Start the replication? All tables of this tenant are replaced with those of the source, and this tenant becomes read-only."))
+          .card-body
+            .mb-3
+              label.form-label(for="rep-url") #{page.t("URL of the source server")}
+              input#rep-url.form-control.font-monospace(type="url", name="url", required=true, value=status.url, placeholder="https://primary.example.org", autocomplete="off")
+            .row.g-3
+              .col-md-6
+                label.form-label(for="rep-tenant") #{page.t("Tenant on the source (empty: default)")}
+                input#rep-tenant.form-control.font-monospace(type="text", name="tenant", value=status.sourceTenant, autocomplete="off", autocapitalize="none", spellcheck="false")
+              .col-md-6
+                label.form-label(for="rep-interval") #{page.t("Check every (seconds)")}
+                input#rep-interval.form-control(type="number", name="interval", min="1", max="3600", value="#{status.intervalSeconds ? status.intervalSeconds : 2}")
+              .col-md-6
+                label.form-label(for="rep-user") #{page.t("User on the source")}
+                input#rep-user.form-control.font-monospace(type="text", name="user", required=true, value=status.user, autocomplete="off")
+              .col-md-6
+                label.form-label(for="rep-password") #{page.t(status.replica ? "Password (empty: unchanged)" : "Password")}
+                input#rep-password.form-control(type="password", name="password", required=!status.replica, autocomplete="new-password")
+            .form-hint.mt-2 #{page.t("The password is stored on this server so it can sign in again. A user with the viewer role on the source is enough.")}
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit") #{page.t(status.replica ? "Save" : "Start replication")}
+    .col-lg-5
+      .card
+        .card-body
+          h2.card-title #{page.t("This tenant as a source")}
+          p.text-secondary #{page.t("Other servers can replicate this tenant. Create a user with the viewer role for them.")}
+          dl.info
+            dt #{page.t("Changes so far")}
+            dd #{status.sequence}
+            dt #{page.t("Oldest change available")}
+            dd #{status.retainedFrom}
+            dt #{page.t("Epoch")}
+            dd.font-monospace #{status.epoch}

@@ -1,0 +1,64 @@
+extends layout
+
+block content
+  - if (created.binding.name.length)
+    .card.mb-3.border-success
+      .card-header
+        h2.card-title #{page.t("Binding {0} created", created.binding.name)}
+      .card-body
+        .alert.alert-warning(role="alert") #{page.t("Copy the password now. It is not shown again.")}
+        dl.info
+          dt #{page.t("User name")}
+          dd.font-monospace #{created.credentials.user}
+          dt #{page.t("Password")}
+          dd.font-monospace #{created.credentials.password}
+          dt #{page.t("Tenant")}
+          dd.font-monospace #{created.credentials.tenant}
+          dt REST
+          dd.font-monospace #{created.credentials.restUrl}
+          dt OData
+          dd.font-monospace #{created.credentials.odataUrl}
+          dt SQL
+          dd.font-monospace #{created.credentials.sqlUrl}
+  .card.mb-3
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Name")}
+            th #{page.t("Application")}
+            th #{page.t("User")}
+            th #{page.t("Role")}
+            th #{page.t("Created")}
+            th.w-1
+        tbody
+          - foreach (b; rows)
+            tr
+              td.font-monospace #{b.name}
+              td #{b.application}
+              td.font-monospace #{b.user}
+              td #{b.role}
+              td
+                time(datetime=b.createdAt) #{b.createdAt}
+              td
+                form(action="/admin/bindings/#{b.name}/delete", method="post", data-confirm=page.t("Delete binding {0}? The application loses its access.", b.name))
+                  button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Delete")}
+          - if (rows.length == 0)
+            tr
+              td.text-secondary(colspan="6") #{page.t("No bindings yet")}
+  form.card(action="/admin/bindings", method="post")
+    .card-header
+      h2.card-title #{page.t("New binding")}
+    .card-body
+      .row.g-3
+        .col-md-4
+          label.form-label(for="sb-name") #{page.t("Name")}
+          input#sb-name.form-control.font-monospace(type="text", name="name", required=true, pattern="\\w+", autocomplete="off")
+        .col-md-4
+          label.form-label(for="sb-app") #{page.t("Application")}
+          input#sb-app.form-control(type="text", name="application", required=true, autocomplete="off")
+        .col-md-4
+          label.form-label(for="sb-role") #{page.t("Role")}
+          input#sb-role.form-control.font-monospace(type="text", name="role", value="editor", required=true, autocomplete="off")
+    .card-footer.text-end
+      button.btn.btn-primary(type="submit") #{page.t("Create")}

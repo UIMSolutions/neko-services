@@ -1,0 +1,118 @@
+name "database"
+description "In-memory column database in the style of SAP HANA Cloud: SQL, REST, OData v4, tenants, backups, vector search. Programs: server with web console (Tabler, htmx), headless service, desktop, command line client; or a library"
+authors "Ozan Nurettin Süel" "UI Manufaktur (R.I.P)"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+targetPath "build"
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "views" "resources" "public" // templates, texts and static files are part of the program
+
+buildRequirements "allowWarnings" "silenceDeprecations"
+
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-foundation" version="~>0.3.0"
+dependency "uim-framework" version="~>26.12.4"
+dependency "dyaml" version="~>0.10.0"
+
+// SQLite is linked; the client library of PostgreSQL (libpq) is loaded at run time when the storage is postgres.
+libs "sqlite3"
+
+// One configuration for each program:
+//   dub build --config=server|service|desktop|cli       programs, in build/
+//   dub test  --config=test                             all tests (faster: tests/run.sh)
+//   dependency "database"                               other projects get "library"
+
+// ── server: the whole web application (Cloud Foundry, Kubernetes, Podman, Docker) ──
+// console /admin, REST /api/v1, OData /odata/v4, health /health; login, tenants, roles
+configuration "server" {
+    targetType "executable"
+    targetName "neko-database-server"
+    mainSourceFile "source/app.d"
+    excludedSourceFiles "source/cli.d" "source/gui.d" "source/desktop.d" "source/neko/services/database/presentation/gui/*"
+}
+
+// ── service: the same interfaces without the web console ──
+configuration "service" {
+    targetType "executable"
+    targetName "neko-database-service"
+    mainSourceFile "source/app.d"
+    versions "HdbHeadless"
+    excludedSourceFiles "source/cli.d" "source/gui.d" "source/desktop.d" "source/neko/services/database/presentation/gui/*" \
+        "source/neko/services/database/presentation/web/*" "source/neko/services/database/presentation/webview/*"
+}
+
+// ── desktop: a window for the current user, no login; needs webkit2gtk-4.1 and gtk+-3.0 ──
+configuration "desktop" {
+    targetType "executable"
+    targetName "neko-database-desktop"
+    mainSourceFile "source/desktop.d"
+    versions "HdbDesktop"
+    dependency "webviewd" version="~>1.0.2"
+    excludedSourceFiles "source/app.d" "source/cli.d" "source/gui.d" "source/neko/services/database/presentation/gui/*"
+}
+
+// ── library: for other D programs, no entry point (HdbDatabase, DatabaseHost, HdbClient) ──
+configuration "library" {
+    targetType "library"
+    targetName "neko-database"
+    excludedSourceFiles "source/app.d" "source/cli.d" "source/gui.d" "source/desktop.d" "source/neko/services/database/presentation/gui/*"
+}
+
+// ── cli: client of a running server or service over REST; also a local SQL shell on a database directory ──
+configuration "cli" {
+    targetType "executable"
+    targetName "neko-database-cli"
+    mainSourceFile "source/cli.d"
+    versions "HdbHeadless"
+    excludedSourceFiles "source/app.d" "source/gui.d" "source/desktop.d" "source/neko/services/database/presentation/gui/*" \
+        "source/neko/services/database/presentation/web/*" "source/neko/services/database/presentation/webview/*"
+}
+
+// ── test: unit tests in the modules; storage, HTTP, client, language and architecture tests in tests/ ──
+configuration "test" {
+    targetType "library"
+    targetName "neko-database-test"
+    sourcePaths "source" "tests"
+    excludedSourceFiles "source/app.d" "source/cli.d" "source/gui.d" "source/desktop.d" "source/neko/services/database/presentation/gui/*"
+}
+
+// ── gui: native admin client for a remote server (webview); speaks only REST and contains no server code ──
+// ./build/hdb-admin --server=http://localhost:8080
+configuration "gui" {
+    targetType "executable"
+    targetName "hdb-admin"
+    mainSourceFile "source/gui.d"
+    stringImportPaths "desktop"
+    dependency "webviewd" version="~>1.0.2"
+    excludedSourceFiles "source/app.d" "source/cli.d" "source/desktop.d" "source/neko/services/database/package.d" \
+        "source/neko/services/database/base.d" "source/neko/services/database/embedded.d" "source/neko/services/database/testing.d" \
+        "source/neko/services/database/composition/*" "source/neko/services/database/application/*" \
+        "source/neko/services/database/domain/*" "source/neko/services/database/infrastructure/*" \
+        "source/neko/services/database/persistence/*" "source/neko/services/database/ports/*" \
+        "source/neko/services/database/presentation/package.d" "source/neko/services/database/presentation/cli/*" \
+        "source/neko/services/database/presentation/http/*" "source/neko/services/database/presentation/i18n/*" \
+        "source/neko/services/database/presentation/odata/*" "source/neko/services/database/presentation/rest/*" \
+        "source/neko/services/database/presentation/unix/*" "source/neko/services/database/presentation/web/*" \
+        "source/neko/services/database/presentation/webview/*"
+}
+
+// ── gui-browser: the same client without a window; prints its address (--open starts the default browser) ──
+configuration "gui-browser" {
+    targetType "executable"
+    targetName "hdb-admin-browser"
+    mainSourceFile "source/gui.d"
+    stringImportPaths "desktop"
+    versions "HdbAdminBrowser"
+    excludedSourceFiles "source/app.d" "source/cli.d" "source/desktop.d" "source/neko/services/database/package.d" \
+        "source/neko/services/database/base.d" "source/neko/services/database/embedded.d" "source/neko/services/database/testing.d" \
+        "source/neko/services/database/composition/*" "source/neko/services/database/application/*" \
+        "source/neko/services/database/domain/*" "source/neko/services/database/infrastructure/*" \
+        "source/neko/services/database/persistence/*" "source/neko/services/database/ports/*" \
+        "source/neko/services/database/presentation/package.d" "source/neko/services/database/presentation/cli/*" \
+        "source/neko/services/database/presentation/http/*" "source/neko/services/database/presentation/i18n/*" \
+        "source/neko/services/database/presentation/odata/*" "source/neko/services/database/presentation/rest/*" \
+        "source/neko/services/database/presentation/unix/*" "source/neko/services/database/presentation/web/*" \
+        "source/neko/services/database/presentation/webview/*"
+}

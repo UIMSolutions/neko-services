@@ -1,77 +1,248 @@
-# UML — neko.services.database (hdb)
+# UML — neko.services.database (NEKO Database, hdb)
 
-Diagrams in Mermaid. They show the structure after the redesign into the hexagonal layout
-(`backend/source/neko/database/{domain,ports,application,persistence,infrastructure,presentation}`) and the cloud
-functions. Names are D module and type names; fields are abbreviated to what matters for the design.
+Diagrams in Mermaid. Names are D module and type names below `source/neko/services/database`; fields are abbreviated to
+what matters for the design.
 
 ## Component Diagram — Hexagonal Architecture
 
 ```mermaid
 flowchart LR
     subgraph Clients
-        FIORI[Fiori 3 app<br/>frontend/]
-        GTK[hdb-admin<br/>webview + htmx/Tabler]
-        CLI[hdb-cli<br/>SQL shell + cloud]
-        APP[Bound application]
+        BR[Browser]
+        WV[Desktop window]
+        CLI[neko-database-cli]
+        GUI[hdb-admin]
+        APP[Applications]
     end
 
     subgraph Presentation["presentation (driving adapters)"]
-        REST[rest<br/>registerHdbRestApi<br/>registerCloudRestApi]
-        OD[odata<br/>ODataController /odata/v4<br/>CloudODataController /odata/v4/cloud]
-        WEB[web<br/>SqlAdminUi /admin]
-        HTTP[http<br/>SqlRestApi, server info]
-        UNIX[unix<br/>UnixServer]
-    end
-
-    subgraph Infrastructure
-        GATE[security<br/>SecurityGate, OpensslCredentialCrypto]
-        CONF[configuration<br/>DatabaseConfig, loadConfig]
-        WORK[workers<br/>Workers, PeriodicJob]
-        LOGC[logging<br/>ApplicationLogCapture]
-        CLIENTS[clients<br/>HttpReplicationClient<br/>DataProductCatalog]
-        GW[gateway<br/>GatewayProxy]
+        GATE[http<br/>SecurityGate, health,<br/>language, responses]
+        WEB[web<br/>SqlAdminUi, CloudUi, PageFrame]
+        REST[rest<br/>I...RestApi, services]
+        OD[odata<br/>tables and cloud]
+        UNIX[unix]
+        I18N[i18n<br/>en, fr, ja]
     end
 
     subgraph Application
-        MON[MonitoredDatabases<br/>ISqlUseCase decorator]
-        AUD[AuditedDatabases / AuditedAccess / AuditedTenants]
+        MON[MonitoredDatabases]
+        AUD[AuditedDatabases]
         TDB[TenantDatabases]
         SQL[SqlService<br/>column engine]
-        CLOUD[cloud services<br/>Instance, Workload, Monitoring,<br/>Advisor, CalcView, Binding,<br/>DataProduct, Assistant]
-        ACC[AccessService, TenantService,<br/>BackupService, LogService]
+        EX[ExchangeService]
+        HS[HealthService]
+        ACC[AccessService, TenantService,<br/>LogService]
+        CLOUD[cloud services]
     end
 
-    subgraph Domain
-        ENT[entities<br/>ColumnTable, Principal, DatabaseInstance,<br/>WorkloadClass, CalculationView,<br/>ServiceBinding, DataProduct]
-        DS[services<br/>advisors, diagnosis,<br/>assistant, inspection]
-    end
+    DOM[domain<br/>entities, types, rules]
 
     subgraph Ports
-        PIN[usecases<br/>ISqlUseCase, IInstanceUseCase, ...]
-        POUT[repositories / storages / gateways<br/>ICloudRepository, IMonitoringStore,<br/>ITableRepository, IDataProductCatalog]
+        PIN[usecases<br/>ISqlUseCase, IBackupUseCase,<br/>IExchangeUseCase, IHealthUseCase, ...]
+        POUT[repositories, storages, gateways<br/>IBlobStore, ITableRepository,<br/>IBackupStore, IExchangeFormat, ...]
     end
 
     subgraph Persistence
-        REPO[repositories<br/>Memory/File/Json/Binary/Bson tables,<br/>FileBackupStore, CloudRepository]
-        STO[storages<br/>FileTenantStorage, FileUserStore,<br/>FileCloudStateStore, MemoryMonitoringStore]
-        MAP[mappers + records]
+        REPO[repositories and stores<br/>tables, Blob...Store, CloudRepository]
+        MAP[mappers, records<br/>Json/Yaml/CsvExchangeFormat]
+        BLOB[storages/blobs<br/>Memory, File, Sqlite, Postgres, Mongo]
     end
 
-    FIORI --> REST & OD
-    GTK --> REST
-    CLI --> REST & UNIX
-    APP --> REST & OD
-    REST & OD & WEB & HTTP & UNIX --> GATE
-    REST & OD & WEB & HTTP & UNIX --> PIN
+    INFRA[infrastructure<br/>DatabaseConfig, Workers, crypto,<br/>logging, clients, gateway]
+    ROOT[composition<br/>DatabaseContainer, DatabaseHost]
+
+    BR --> GATE
+    WV --> GATE
+    APP --> GATE
+    GUI --> GATE
+    CLI -->|HdbClient| GATE
+    CLI --> UNIX
+    GATE --> WEB & REST & OD
+    WEB --> I18N
+    WEB & REST & OD & UNIX --> PIN
     PIN --> MON --> AUD --> TDB --> SQL
-    PIN --> CLOUD
-    CLOUD --> DS & ENT
-    CLOUD --> POUT
-    ACC --> POUT
-    POUT --> REPO & STO
-    REPO & STO --> MAP
-    WORK --> MON & TDB
-    CLIENTS -.implements.-> POUT
+    PIN --> EX & HS & ACC & CLOUD
+    EX --> PIN
+    Application --> DOM
+    SQL & TDB & ACC & CLOUD & HS & EX --> POUT
+    POUT -.implemented by.-> REPO & MAP
+    REPO --> BLOB
+    INFRA -.implements.-> POUT
+    ROOT -.creates and connects.-> Presentation & Application & Persistence & INFRA
+```
+
+## Package Diagram — Programs and Layers
+
+```mermaid
+flowchart TB
+    server[server] --> host[DatabaseHost]
+    service[service<br/>version HdbHeadless] --> host
+    desktop[desktop<br/>version HdbDesktop] --> window[webview window] --> host
+    library[library] --> host
+    library --> embedded[HdbDatabase]
+    library --> client[HdbClient]
+    cli[cli] --> client
+    cli --> embedded
+    host --> container[DatabaseContainer]
+    host --> gw[gateway mode]
+    container --> layers[presentation, application, persistence, infrastructure]
+    client --> contract[rest.interfaces]
+    layers --> contract
+```
+
+The console (`presentation/web`) is not compiled into `service` and `cli`.
+
+## Class Diagram — Storage
+
+```mermaid
+classDiagram
+    class IBlobStore {
+        <<interface>>
+        +kind() string
+        +read(key, limit) ubyte[]
+        +write(key, content)
+        +append(key, content)
+        +remove(key)
+        +list(directory) BlobInfo[]
+        +removeTree(directory)
+        +claim()
+        +ping()
+        +close()
+    }
+    class MemoryBlobStore
+    class FileBlobStore {
+        flock on the data directory
+    }
+    class SqliteBlobStore
+    class PostgresBlobStore {
+        libpq, loaded at run time
+    }
+    class MongoBlobStore {
+        lease in hdb_lock
+    }
+    class ScopedBlobStore {
+        one prefix per tenant
+    }
+    MemoryBlobStore ..|> IBlobStore
+    FileBlobStore ..|> IBlobStore
+    SqliteBlobStore ..|> IBlobStore
+    PostgresBlobStore ..|> IBlobStore
+    MongoBlobStore ..|> IBlobStore
+    ScopedBlobStore ..|> IBlobStore
+    ScopedBlobStore --> IBlobStore : inner
+    BlobTenantStorage --> IBlobStore
+    BlobStatementLog --> IBlobStore
+    BlobBackupStore --> IBlobStore
+    BlobUserStore --> IBlobStore
+    BlobRoleStore --> IBlobStore
+    BlobTenantStore --> IBlobStore
+    BlobLogStore --> IBlobStore
+    BlobCloudStateStore --> IBlobStore
+    BlobReplicationConfigStore --> IBlobStore
+    HealthService --> IBlobStore : ping
+```
+
+## Class Diagram — Import, Export and REST Client
+
+```mermaid
+classDiagram
+    class IExchangeUseCase {
+        <<interface>>
+        +formats() string[]
+        +exportTables(format, tables) ExportResult
+        +importTables(ImportRequest) ImportReport
+    }
+    class IExchangeFormat {
+        <<interface>>
+        +name() string
+        +manyTables() bool
+        +encode(tables) string
+        +decode(content) ExchangeTable[]
+    }
+    class IDataRestApi {
+        <<interface>>
+    }
+    class HdbClient {
+        +system, sql, tables, auth, users
+        +tenants, networks, backups, data, logs
+        +login(tenant, user, password)
+        +logout()
+        +health(probe) RestHealth
+        +run(work)$
+    }
+    ExchangeService ..|> IExchangeUseCase
+    ExchangeService --> ISqlUseCase : as the caller
+    ExchangeService --> IExchangeFormat
+    JsonExchangeFormat ..|> IExchangeFormat
+    YamlExchangeFormat ..|> IExchangeFormat
+    CsvExchangeFormat ..|> IExchangeFormat
+    DataRestApi ..|> IDataRestApi : server side
+    DataRestApi --> IExchangeUseCase
+    HdbClient --> IDataRestApi : RestInterfaceClient
+    HdbSqlClient ..|> ISqlUseCase
+    HdbSqlClient --> HdbClient
+```
+
+## State Diagram — Life of the Service
+
+```mermaid
+stateDiagram-v2
+    [*] --> starting
+    starting --> [*] : invalid setting, storage in use or unreachable
+    starting --> running : storage claimed, tables loaded, port open
+    running --> draining : SIGTERM or SIGINT
+    note right of running : live 200, ready 200 (503 while the storage does not answer)
+    draining --> stopping : HDB_SHUTDOWN_DELAY_SECONDS
+    note right of draining : live 200, ready 503, requests still work
+    stopping --> [*] : running requests done or HDB_SHUTDOWN_GRACE_SECONDS, storage closed
+```
+
+## Sequence Diagram — Request with Tenant Isolation
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant G as SecurityGate
+    participant A as AccessService
+    participant U as Console or REST
+    participant T as TenantDatabases
+    participant S as SqlService of the tenant
+    participant B as ScopedBlobStore
+    C->>G: request with token or cookie
+    G->>G: changing request from another site: 403
+    G->>A: authenticate(token, address)
+    A-->>G: Principal (tenant, role, grants)
+    G->>U: principal of this task
+    U->>T: execute(sql), without a tenant parameter
+    T->>T: tenant comes from the principal
+    T->>S: execute
+    S->>B: append to tenants/(tenant)/hdb.log
+    B-->>S: durable
+    S-->>C: result
+```
+
+## Sequence Diagram — Import
+
+```mermaid
+sequenceDiagram
+    participant C as CLI, console or REST
+    participant E as ExchangeService
+    participant F as IExchangeFormat
+    participant Q as ISqlUseCase (secured, audited)
+    C->>E: importTables(format, content, mode, dryRun)
+    E->>F: decode(content)
+    F-->>E: tables
+    E->>Q: BEGIN
+    loop each table
+        E->>Q: CREATE TABLE if missing, DELETE if replace
+        E->>Q: INSERT, 500 rows per statement
+    end
+    alt error or dryRun
+        E->>Q: ROLLBACK
+    else
+        E->>Q: COMMIT
+    end
+    E-->>C: ImportReport
 ```
 
 ## Class Diagram — Cloud Domain Entities
@@ -480,11 +651,11 @@ flowchart TD
     F -->|ok| H[save InstalledProduct in TenantCloudState]
 ```
 
-## Sequence Diagram — Fiori queries a Calculation View over OData
+## Sequence Diagram — Client queries a Calculation View over OData
 
 ```mermaid
 sequenceDiagram
-    actor U as User (Fiori)
+    actor U as OData client
     participant GATE as SecurityGate
     participant OD as CloudODataController
     participant CV as CalcViewService
@@ -515,7 +686,7 @@ sequenceDiagram
     participant P as domain.assistant.parseMessage
     participant M as MonitoringService
     participant B as IBackupUseCase
-    A->>R: {"message": "status; create a backup labeled nightly"}
+    A->>R: "status, then create a backup labeled nightly"
     R->>S: ask(actor, message)
     S->>P: parseMessage
     P-->>S: [instanceStatus, createBackup("nightly")]
@@ -532,7 +703,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor O as Operator
-    participant C as hdb-cli cloud
+    participant C as neko-database-cli cloud
     participant R as REST
     participant I as InstanceService
     participant T as TenantService
@@ -550,7 +721,7 @@ sequenceDiagram
     C->>R: POST /api/v1/auth/logout
 ```
 
-## Component Diagram — desktop client (MVC)
+## Component Diagram — Admin Client hdb-admin (MVC)
 
 ```mermaid
 flowchart LR
@@ -576,24 +747,44 @@ flowchart LR
     APP --> API --> TR
 ```
 
-## Deployment Diagram — SAP BTP (Cloud Foundry) and containers
+## Sequence Diagram — Desktop Program
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant W as Main thread (webview window)
+    participant H as Second thread (DatabaseHost)
+    U->>W: start
+    W->>H: start with mode desktop, port 0, storage file
+    H-->>W: address with /admin/enter/(random key)
+    W->>H: open the address
+    H-->>W: cookie for the local user, then the console
+    U->>W: close
+    W->>H: stop: drain, close the storage
+```
+
+## Deployment Diagram
 
 ```mermaid
 flowchart TB
-    subgraph BTP["SAP BTP Cloud Foundry (mta.yaml)"]
-        AR["hdb-approuter<br/>@sap/approuter + resources/ (Fiori)"]
-        SRV["hdb-srv<br/>binary_buildpack ./hdb"]
-        X[(hdb-xsuaa)]
-        CFG[(hdb-config<br/>user-provided)]
-        AR -->|/api/v1, /odata/v4| SRV
-        AR --- X
-        SRV --- CFG
+    Browser --> AR
+    Browser --> SRV
+    Browser --> SVC
+    Browser --> POD
+    subgraph BTP["SAP BTP, Cloud Foundry (manifest.yml or mta.yaml)"]
+        AR[hdb-approuter] --> SRV["hdb-srv<br/>container image, 1 instance"]
+        AR --- X[(hdb-xsuaa)]
+        SRV --- PG1[(hdb-db<br/>PostgreSQL)]
+        SRV --- CFG[(hdb-config)]
     end
     subgraph K8S["Kubernetes (k8s/)"]
-        DEP["Deployment hdb<br/>image from Containerfile"]
-        PVC[(PVC hdb-data /app/data)]
-        DEP --- PVC
+        SVC[Service hdb] --> DEP["Deployment hdb<br/>1 replica, Recreate"]
+        DEP --- PVC[(PVC hdb-data)]
     end
-    Browser --> AR
-    Browser --> DEP
+    subgraph LOCAL["Podman or Docker (compose.yaml)"]
+        POD[hdb] --- PG2[(PostgreSQL 17)]
+    end
+    subgraph PC["Computer of a user"]
+        FP["Flatpak<br/>neko-database-desktop"] --- HOME[(own data directory)]
+    end
 ```

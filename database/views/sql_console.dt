@@ -1,0 +1,55 @@
+extends layout
+
+block content
+  - if (view.transaction.length)
+    .alert.alert-warning(role="status")
+      .d-flex.flex-wrap.align-items-center.gap-2
+        i.ti.ti-lock
+        .me-auto #{page.t("Transaction open. Everyone else is locked out until you finish it.")}
+        form(action="/admin/sql", method="post")
+          input(type="hidden", name="transaction", value=view.transaction)
+          button.btn.btn-sm.btn-primary(type="submit", name="statement", value="COMMIT") #{page.t("Commit")}
+          button.btn.btn-sm.ms-2(type="submit", name="statement", value="ROLLBACK") #{page.t("Roll back")}
+  form.card.mb-3(action="/admin/sql", method="post")
+    input(type="hidden", name="transaction", value=view.transaction)
+    .card-body
+      textarea#sql-input.form-control.sql-input(name="statement", aria-label=page.t("SQL statements"), placeholder="SELECT * FROM table_name LIMIT 10", spellcheck="false", autofocus=true, rows="8") #{view.input}
+    .card-footer.d-flex.align-items-center
+      .text-secondary.me-auto #{page.t("Separate statements with a semicolon. Execution stops at the first error.")}
+      button.btn.btn-primary(type="submit", title="Ctrl+Enter")
+        i.ti.ti-player-play.me-2
+        | #{page.t("Run")}
+  - foreach (r; view.results)
+    .card.mb-3
+      .card-header
+        code.me-auto.break #{r.sql}
+        span.text-secondary.text-nowrap.ms-3 #{r.elapsed}
+      - if (r.error.length)
+        .card-body
+          .alert.alert-danger.break.m-0(role="alert") #{page.msg(r.error)}
+      - else if (r.columns.length)
+        .scroll
+          table.table.table-vcenter.card-table
+            thead
+              tr
+                - foreach (c; r.columns)
+                  th #{c}
+            tbody
+              - foreach (row; r.rows)
+                tr
+                  - foreach (c; row)
+                    - if (c.isNull)
+                      td
+                        span.badge NULL
+                    - else
+                      td.font-monospace.break #{c.text}
+        .card-footer.text-secondary #{r.rows.length < r.totalRows ? page.t("The first {0} of {1} rows", r.rows.length, r.totalRows) : r.totalRows == 1 ? page.t("1 row") : page.t("{0} rows", r.totalRows)}
+      - else
+        .card-body.text-secondary #{page.msg(r.message)}
+
+block inspector
+  - if (page.tables.length)
+    details.p-3.border-bottom(open=true)
+      summary.subheader #{page.t("Tables")}
+      - foreach (t; page.tables)
+        a.d-block.font-monospace.mt-1(href="/admin/sql?q=SELECT%20*%20FROM%20#{t}%20LIMIT%20100") #{t}

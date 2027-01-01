@@ -1,0 +1,64 @@
+extends layout
+
+block actions
+  - if (page.canManageInstances)
+    button.btn.btn-primary(type="button", data-bs-toggle="modal", data-bs-target="#new-instance")
+      i.ti.ti-plus.me-2
+      | #{page.t("New instance")}
+
+block content
+  .card
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Name")}
+            th #{page.t("Status")}
+            th #{page.t("Performance class")}
+            th.text-end #{page.t("Memory")}
+            th.text-end vCPU
+            th.text-end #{page.t("Storage")}
+            th.text-end #{page.t("Users")}
+            th #{page.t("Region")}
+        tbody
+          - foreach (r; rows)
+            tr
+              td
+                a.font-monospace(href="/admin/instances/#{r.info.instance.name}") #{r.info.instance.name}
+                .text-secondary #{r.info.instance.description}
+              td
+                span.badge(class=r.status == "running" ? "bg-green-lt" : r.status == "error" ? "bg-red-lt" : "") #{page.t(r.status)}
+              td #{page.t(r.performanceClass)}
+              td.text-end.text-nowrap #{r.info.instance.memoryGb} GB
+              td.text-end #{r.info.vcpus}
+              td.text-end.text-nowrap #{r.info.instance.storageGb} GB
+              td.text-end #{r.info.users}
+              td #{r.info.instance.region}
+          - if (rows.length == 0)
+            tr
+              td.text-secondary(colspan="8") #{page.t("No instances yet")}
+  - if (page.canManageInstances)
+    #new-instance.modal.fade(tabindex="-1", role="dialog", aria-labelledby="new-instance-title")
+      .modal-dialog.modal-lg
+        form.modal-content(action="/admin/instances", method="post")
+          .modal-header
+            h2#new-instance-title.modal-title.h3 #{page.t("New instance")}
+            button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+          .modal-body
+            .row.g-3
+              .col-md-6
+                label.form-label(for="ni-name") #{page.t("Name")}
+                input#ni-name.form-control.font-monospace(type="text", name="name", required=true, maxlength="32", pattern="[a-z0-9][a-z0-9_\\-]*", autocomplete="off")
+              .col-md-6
+                label.form-label(for="ni-description") #{page.t("Description (optional)")}
+                input#ni-description.form-control(type="text", name="description", autocomplete="off")
+              .col-md-6
+                label.form-label(for="ni-admin") #{page.t("First administrator")}
+                input#ni-admin.form-control.font-monospace(type="text", name="adminName", value="admin", required=true, autocomplete="off")
+              .col-md-6
+                label.form-label(for="ni-password") #{page.t("Password (at least 12 characters)")}
+                input#ni-password.form-control(type="password", name="adminPassword", required=true, minlength="12", autocomplete="new-password")
+              include instance_size
+          .modal-footer
+            button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+            button.btn.btn-primary(type="submit") #{page.t("Create instance")}

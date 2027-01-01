@@ -1,0 +1,60 @@
+extends layout
+
+block actions
+  button.btn.btn-primary(type="button", data-dialog="role-modal", data-title=page.t("New role"))
+    i.ti.ti-plus.me-2
+    | #{page.t("New role")}
+
+block content
+  .card
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Role")}
+            th #{page.t("Permissions")}
+            th.text-end #{page.t("Users")}
+            th.w-1
+        tbody
+          - foreach (r; view.roles)
+            tr
+              td
+                span.font-monospace #{r.name}
+                - if (r.builtin)
+                  span.badge.ms-2 #{page.t("Built in")}
+                - if (r.description.length)
+                  .text-secondary #{page.t(r.description)}
+              td
+                .badges-list
+                  - foreach (p; r.permissions)
+                    span.badge.badge-outline.font-monospace #{p}
+              td.text-end #{r.users}
+              td.text-nowrap
+                - if (!r.builtin)
+                  - import vibe.data.json : serializeToJsonString, Json, serializeToJson;
+                  button.btn.btn-sm.btn-ghost-secondary(type="button", data-dialog="role-modal", data-editing="1", data-title=page.t("Edit role"), data-fill=Json(["role": Json(r.name), "description": Json(r.description), "permission": serializeToJson(r.permissions)]).toString) #{page.t("Edit")}
+                  - if (r.users == 0)
+                    form.inline(action="/admin/roles/#{r.name}/delete", method="post", data-confirm=page.t("Delete role {0}?", r.name))
+                      button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Delete")}
+  #role-modal.modal.fade(tabindex="-1", role="dialog")
+    .modal-dialog.modal-lg
+      form.modal-content(action="/admin/roles", method="post")
+        .modal-header
+          h2.modal-title.h3 #{page.t("New role")}
+          button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+        .modal-body
+          .mb-3
+            label.form-label(for="r-name") #{page.t("Name")}
+            input#r-name.form-control.font-monospace(type="text", name="role", data-key="1", required=true, maxlength="64", autocomplete="off", autocapitalize="none", spellcheck="false")
+          .mb-3
+            label.form-label(for="r-description") #{page.t("Description (optional)")}
+            input#r-description.form-control(type="text", name="description", maxlength="200", autocomplete="off")
+          .form-label #{page.t("Permissions")}
+          .perm-grid
+            - foreach (p; view.allowed)
+              label.form-check
+                input.form-check-input(type="checkbox", name="permission", value=p)
+                span.form-check-label.font-monospace #{p}
+        .modal-footer
+          button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+          button.btn.btn-primary(type="submit") #{page.t("Save")}

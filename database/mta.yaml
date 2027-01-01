@@ -1,56 +1,49 @@
 _schema-version: "3.3"
 ID: hdb
 version: 1.0.0
-description: hdb — HANA-Cloud-like in-memory column database. D/vibe.d backend (REST, OData v4), SAP Fiori 3 UI and approuter
+description: NEKO Database - in-memory column database (web console, REST, OData v4) behind the approuter
 
+# Alternative to manifest.yml that also creates the services and puts the approuter with XSUAA in front:
+#   1. push the image (README.md, "SAP BTP, Cloud Foundry") and enter it below
+#   2. mbt build && cf deploy mta_archives/hdb_1.0.0.mtar
+# The users of the database stay its own: the approuter decides who reaches the server, the server who may do what.
 parameters:
   enable-parallel-deployments: true
 
 modules:
-  # ── D / vibe.d backend ────────────────────────────────────────────────────
   - name: hdb-srv
-    type: custom
-    path: backend
+    type: application
     build-parameters:
-      builder: custom
-      commands:
-        - dub build --build=release --config=application
-        - rm -rf dist && mkdir -p dist/config dist/public
-        - cp build/hdb dist/
-        - cp config/default.json dist/config/
-        - cp -r public/. dist/public/
-      build-result: dist
+      no-source: true
     parameters:
-      buildpack: binary_buildpack
-      command: ./hdb
+      docker:
+        image: registry.example.com/neko-platform/hdb:1.0.0
+      instances: 1
       memory: 1G
-      disk-quota: 4G
+      disk-quota: 1G
       health-check-type: http
-      health-check-http-endpoint: /health
+      health-check-http-endpoint: /health/live
+      readiness-health-check-type: http
+      readiness-health-check-http-endpoint: /health/ready
     properties:
       HDB_MODE: multi
-      # Data lives on the (ephemeral) container disk: bind a volume service or use replication/backups
-      # downloads before keeping real data here.
-      TENANTS_DIR: data/tenants
+      # The disk of an app is emptied at each restart: the data belongs into the bound database
+      HDB_STORAGE: postgres
+      HDB_SHUTDOWN_GRACE_SECONDS: "8"
     provides:
       - name: hdb-srv-api
         properties:
           srv-url: ${default-url}
     requires:
-      - name: hdb-xsuaa
+      - name: hdb-db
       - name: hdb-config
 
-  # ── Approuter (serves the Fiori app from resources/) ──────────────────────
   - name: hdb-approuter
     type: approuter.nodejs
     path: approuter
     build-parameters:
-      builder: custom
-      commands:
-        - rm -rf resources
-        - cp -r ../frontend resources
-        - rm -rf resources/test resources/localService
-        - npm install --omit=dev
+      builder: npm
+      ignore: ["default-env.json", "node_modules/"]
     parameters:
       memory: 256M
       disk-quota: 512M
@@ -75,8 +68,14 @@ resources:
       config:
         xsappname: hdb-${space}
 
-  # Runtime overrides from VCAP_SERVICES (service named or tagged "hdb-config"); keys are the configuration
-  # names in camelCase, see backend/config/default.json
+  # Names of offering and plan differ per landscape: cf marketplace
+  - name: hdb-db
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: postgresql-db
+      service-plan: trial
+
+  # Settings that override the environment (service named or tagged "hdb-config"); the keys are those of config/default.json
   - name: hdb-config
     type: org.cloudfoundry.user-provided-service
     parameters:

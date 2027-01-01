@@ -1,0 +1,15 @@
+extends layout
+
+block content
+  .card
+    #conversation.card-body(aria-live="polite")
+      p.text-secondary #{page.t("Ask about the state of the database, or give an order. Commands are in English.")}
+      .btn-list
+        - foreach (e; examples)
+          button.btn.btn-sm(type="button", data-ask=e) #{e}
+    form.card-footer(action="/admin/assistant", method="post", hx-post="/admin/assistant", hx-target="#conversation", hx-swap="beforeend scroll:bottom")
+      .input-group
+        input#assistant-input.form-control(type="text", name="message", required=true, maxlength="2000", aria-label=page.t("Message"), autocomplete="off", autofocus=true)
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-send.me-2
+          | #{page.t("Send")}

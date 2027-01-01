@@ -1,0 +1,96 @@
+extends layout
+
+block content
+  form(action="/admin/views", method="post")
+    .card.mb-3
+      .card-body
+        .row.g-3
+          .col-md-4
+            label.form-label(for="v-name") #{page.t("Name")}
+            input#v-name.form-control.font-monospace(type="text", name="name", value=v.name, readonly=!creating, required=true, pattern="\\w+", autocomplete="off")
+          .col-md-4
+            label.form-label(for="v-label") #{page.t("Label (optional)")}
+            input#v-label.form-control(type="text", name="label", value=v.label, autocomplete="off")
+          .col-md-4
+            label.form-label(for="v-type") #{page.t("Type")}
+            select#v-type.form-select(name="viewType")
+              - foreach (kind; ["cube", "dimension"])
+                option(value=kind, selected=v.viewType.to!string == kind) #{page.t(kind)}
+          .col-12
+            label.form-label(for="v-description") #{page.t("Description (optional)")}
+            input#v-description.form-control(type="text", name="description", value=v.description, autocomplete="off")
+          .col-md-4
+            label.form-label(for="v-base") #{page.t("Base table")}
+            input#v-base.form-control.font-monospace(type="text", name="baseTable", value=v.baseTable, required=true, list="tables", autocomplete="off")
+            datalist#tables
+              - foreach (t; page.tables)
+                option(value=t)
+          .col-md-4
+            label.form-label(for="v-alias") #{page.t("Alias (optional)")}
+            input#v-alias.form-control.font-monospace(type="text", name="baseAlias", value=v.baseAlias, autocomplete="off")
+          .col-md-4
+            label.form-label(for="v-filter") #{page.t("WHERE condition")}
+            input#v-filter.form-control.font-monospace(type="text", name="filter", value=v.filter, autocomplete="off")
+    .card.mb-3
+      .card-header
+        h2.card-title #{page.t("Joins")}
+      .card-body
+        #joins
+          - foreach (j; v.joins)
+            .row.g-2.mb-2(data-row="1")
+              .col
+                input.form-control.font-monospace(name="joinTable", value=j.table, placeholder=page.t("Table"), aria-label=page.t("Table"), list="tables", autocomplete="off")
+              .col
+                input.form-control.font-monospace(name="joinAlias", value=j.alias_, placeholder=page.t("Alias (optional)"), aria-label=page.t("Alias (optional)"), autocomplete="off")
+              .col-auto
+                select.form-select(name="joinType", aria-label=page.t("Type"))
+                  option(value="inner") INNER
+                  option(value="left", selected=j.left) LEFT
+              .col
+                input.form-control.font-monospace(name="joinLeft", value=j.leftColumn, placeholder=page.t("Left column"), aria-label=page.t("Left column"), autocomplete="off")
+              .col
+                input.form-control.font-monospace(name="joinRight", value=j.rightColumn, placeholder=page.t("Right column"), aria-label=page.t("Right column"), autocomplete="off")
+              .col-auto
+                button.btn.btn-icon.btn-ghost-danger(type="button", data-remove-row="1", aria-label=page.t("Remove"))
+                  i.ti.ti-x
+        button.btn.btn-sm(type="button", data-add-row="joins") #{page.t("Add")}
+    .row.row-cards
+      .col-lg-5
+        .card
+          .card-header
+            h2.card-title #{page.t("Attributes")}
+          .card-body
+            #attributes
+              - foreach (a; v.attributes)
+                .row.g-2.mb-2(data-row="1")
+                  .col
+                    input.form-control.font-monospace(name="attributeColumn", value=a.column, placeholder=page.t("Column"), aria-label=page.t("Column"), autocomplete="off")
+                  .col
+                    input.form-control.font-monospace(name="attributeLabel", value=a.label, placeholder=page.t("Name in the result"), aria-label=page.t("Name in the result"), autocomplete="off")
+                  .col-auto
+                    button.btn.btn-icon.btn-ghost-danger(type="button", data-remove-row="1", aria-label=page.t("Remove"))
+                      i.ti.ti-x
+            button.btn.btn-sm(type="button", data-add-row="attributes") #{page.t("Add")}
+      .col-lg-7
+        .card
+          .card-header
+            h2.card-title #{page.t("Measures")}
+          .card-body
+            #measures
+              - foreach (m; v.measures)
+                .row.g-2.mb-2(data-row="1")
+                  .col
+                    input.form-control.font-monospace(name="measureColumn", value=m.column, placeholder=page.t("Column"), aria-label=page.t("Column"), autocomplete="off")
+                  .col-auto
+                    select.form-select(name="measureAggregation", aria-label=page.t("Aggregation"))
+                      - foreach (kind; aggregations)
+                        option(value=kind, selected=m.aggregation.to!string == kind) #{kind}
+                  .col
+                    input.form-control.font-monospace(name="measureLabel", value=m.label, placeholder=page.t("Name in the result"), aria-label=page.t("Name in the result"), autocomplete="off")
+                  .col-auto
+                    button.btn.btn-icon.btn-ghost-danger(type="button", data-remove-row="1", aria-label=page.t("Remove"))
+                      i.ti.ti-x
+            button.btn.btn-sm(type="button", data-add-row="measures") #{page.t("Add")}
+    .mt-3.text-end
+      a.btn.me-2(href="/admin/views") #{page.t("Cancel")}
+      button.btn.btn-primary(type="submit") #{page.t("Save")}

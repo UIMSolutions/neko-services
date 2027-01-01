@@ -1,0 +1,90 @@
+extends layout
+
+block actions
+  button.btn.btn-primary(type="button", data-bs-toggle="modal", data-bs-target="#new-user")
+    i.ti.ti-user-plus.me-2
+    | #{page.t("New user")}
+
+block content
+  .card
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Name")}
+            th #{page.t("Role")}
+            th #{page.t("Additional roles")}
+            th #{page.t("Status")}
+            th.w-1
+        tbody
+          - foreach (u; view.users)
+            tr
+              td
+                span.font-monospace #{u.name}
+                - if (u.self)
+                  span.badge.bg-blue-lt.ms-2 #{page.t("You")}
+              td
+                form(action="/admin/users/#{u.name}/update", method="post")
+                  - if (u.active)
+                    input(type="hidden", name="active", value="1")
+                  select.form-select.form-select-sm(name="role", aria-label=page.t("Role of {0}", u.name), data-autosubmit=true)
+                    - if (view.tables)
+                      option(value="", selected=u.role.length == 0) #{page.t("(none)")}
+                    - foreach (r; view.roles)
+                      option(value=r, selected=r == u.role) #{r}
+              td
+                a(href="/admin/users/#{u.name}/grants") #{u.grants == 0 ? page.t("None") : u.grants.to!string}
+              td
+                span.badge(class=u.active ? "bg-green-lt" : "") #{page.t(u.active ? "Active" : "Disabled")}
+              td.text-nowrap
+                form.inline(action="/admin/users/#{u.name}/update", method="post")
+                  input(type="hidden", name="role", value=u.role)
+                  - if (!u.active)
+                    input(type="hidden", name="active", value="1")
+                  button.btn.btn-sm.btn-ghost-secondary(type="submit") #{page.t(u.active ? "Disable" : "Enable")}
+                button.btn.btn-sm.btn-ghost-secondary(type="button", data-dialog="reset-password", data-action="/admin/users/#{u.name}/password", data-title=page.t("Reset password for {0}", u.name)) #{page.t("Reset password")}
+                form.inline(action="/admin/users/#{u.name}/delete", method="post", data-confirm=page.t("Delete user {0}?", u.name))
+                  button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Delete")}
+  #new-user.modal.fade(tabindex="-1", role="dialog", aria-labelledby="new-user-title")
+    .modal-dialog
+      form.modal-content(action="/admin/users", method="post")
+        .modal-header
+          h2#new-user-title.modal-title.h3 #{page.t("New user")}
+          button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+        .modal-body
+          .mb-3
+            label.form-label(for="nu-name") #{page.t("User name")}
+            input#nu-name.form-control.font-monospace(type="text", name="user", required=true, autocomplete="off")
+          .mb-3
+            label.form-label(for="nu-role") #{page.t("Role")}
+            select#nu-role.form-select(name="role")
+              - foreach (r; view.roles)
+                option(value=r, selected=r == "viewer") #{r}
+              - if (view.tables)
+                option(value="") #{page.t("(none: table access only)")}
+          .mb-3
+            label.form-label(for="nu-password") #{page.t("Password (at least 12 characters)")}
+            input#nu-password.form-control(type="password", name="password", required=true, minlength="12", autocomplete="new-password")
+          .mb-3
+            label.form-label(for="nu-confirm") #{page.t("Repeat password")}
+            input#nu-confirm.form-control(type="password", name="confirm", required=true, minlength="12", autocomplete="new-password")
+        .modal-footer
+          button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+          button.btn.btn-primary(type="submit") #{page.t("Create user")}
+  #reset-password.modal.fade(tabindex="-1", role="dialog")
+    .modal-dialog
+      form.modal-content(method="post")
+        .modal-header
+          h2.modal-title.h3 #{page.t("Reset password")}
+          button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+        .modal-body
+          p.text-secondary #{page.t("This signs the user out everywhere.")}
+          .mb-3
+            label.form-label(for="rp-password") #{page.t("Password (at least 12 characters)")}
+            input#rp-password.form-control(type="password", name="password", required=true, minlength="12", autocomplete="new-password")
+          .mb-3
+            label.form-label(for="rp-confirm") #{page.t("Repeat password")}
+            input#rp-confirm.form-control(type="password", name="confirm", required=true, minlength="12", autocomplete="new-password")
+        .modal-footer
+          button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+          button.btn.btn-primary(type="submit") #{page.t("Reset password")}

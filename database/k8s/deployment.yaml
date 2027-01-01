@@ -4,7 +4,9 @@ metadata:
   name: hdb
   labels: { app: hdb, part-of: neko-platform }
 spec:
-  replicas: 1            # one writer per data volume; scale reads with replication (see README)
+  # The tables live in the memory of one server: one replica, and Recreate instead of a rolling update, with every
+  # storage. Scale reads with replication (see README).
+  replicas: 1
   strategy: { type: Recreate }
   selector:
     matchLabels: { app: hdb }
@@ -12,7 +14,11 @@ spec:
     metadata:
       labels: { app: hdb }
     spec:
-      securityContext: { fsGroup: 10001 }
+      terminationGracePeriodSeconds: 40 # delay and grace from the ConfigMap, and time to close the storage
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
       containers:
       - name: hdb
         image: neko-platform/hdb:latest
@@ -22,14 +28,18 @@ spec:
         envFrom:
         - configMapRef: { name: hdb-config }
         - secretRef: { name: hdb-admin }
-        livenessProbe:
-          httpGet: { path: /health, port: 8080 }
-          initialDelaySeconds: 5
+        startupProbe: # loading large tables takes a while
+          httpGet: { path: /health/live, port: 8080 }
+          periodSeconds: 2
+          failureThreshold: 150
+        livenessProbe: # the process answers
+          httpGet: { path: /health/live, port: 8080 }
           periodSeconds: 30
-        readinessProbe:
-          httpGet: { path: /health, port: 8080 }
-          initialDelaySeconds: 3
-          periodSeconds: 10
+          timeoutSeconds: 3
+        readinessProbe: # so does the storage
+          httpGet: { path: /health/ready, port: 8080 }
+          periodSeconds: 5
+          timeoutSeconds: 3
         resources:
           requests: { memory: "256Mi", cpu: "250m" }
           limits: { memory: "2Gi", cpu: "2" }
@@ -38,11 +48,15 @@ spec:
           runAsUser: 10001
           readOnlyRootFilesystem: true
           allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
         volumeMounts:
         - { name: data, mountPath: /app/data }
+        - { name: tmp, mountPath: /tmp } # uploads
       volumes:
       - name: data
         persistentVolumeClaim: { claimName: hdb-data }
+      - name: tmp
+        emptyDir: { sizeLimit: 512Mi }
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

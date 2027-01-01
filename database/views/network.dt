@@ -1,0 +1,15 @@
+extends layout
+
+block content
+  .row
+    .col-lg-8
+      form.card(action="/admin/network", method="post")
+        .card-body
+          .alert.alert-info(role="status")
+            | #{page.t("Your current address")}: 
+            span.font-monospace #{view.yourAddress}
+          label.form-label(for="networks") #{page.t("One address or network per line, IPv4 or IPv6")}
+          textarea#networks.form-control.font-monospace(name="networks", rows="8", spellcheck="false", autocapitalize="none", placeholder="192.168.10.0/24") #{view.networksText}
+          .form-hint #{page.t("Changes apply at once, also to open sessions. Local tools on the Unix socket count as 127.0.0.1.")}
+        .card-footer.text-end
+          button.btn.btn-primary(type="submit") #{page.t("Save")}

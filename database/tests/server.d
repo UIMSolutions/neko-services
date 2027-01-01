@@ -1,0 +1,179 @@
+/****************************************************************************************************************
+* Copyright: © 2018-2026 Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
+* License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
+* Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
+*****************************************************************************************************************/
+/// The whole service over HTTP, as server.d starts it, called with the typed client: health, tenants that see nothing of
+/// each other, import and export, backups, languages, and the protection of the web console.
+module tests.server;
+
+version (unittest):
+
+import neko.services.database;
+import neko.services.database.composition.host : DatabaseHost;
+import neko.services.database.testing : runInEventLoop;
+import std.exception : collectException;
+import vibe.http.client : HTTPClientRequest, HTTPClientResponse, requestHTTP;
+import vibe.web.common : RestException;
+
+private enum password = "correct-horse-test1";
+
+private struct Reply {
+    int status;
+    string text, location, cookie, cookies, csp;
+}
+
+private Reply send(string url, HTTPMethod method = HTTPMethod.GET, string form = "", string[string] headers = null) @safe {
+    Reply r;
+    requestHTTP(url, (scope HTTPClientRequest req) {
+        req.method = method;
+        foreach (k, v; headers)
+            req.headers[k] = v;
+        if (method != HTTPMethod.GET)
+            req.writeBody(cast(const(ubyte)[]) form, "application/x-www-form-urlencoded");
+    }, (scope HTTPClientResponse res) {
+        r.status = res.statusCode;
+        r.location = res.headers.get("Location", "");
+        r.csp = res.headers.get("Content-Security-Policy", "");
+        if (auto c = "hdb_session" in res.cookies)
+            r.cookie = c.value;
+        foreach (c; res.cookies.byKeyValue)
+            r.cookies ~= (r.cookies.length ? "; " : "") ~ c.key ~ "=" ~ c.value.value;
+        r.text = res.bodyReader.readAllUTF8();
+    });
+    return r;
+}
+
+private int statusOf(void delegate() @safe call) @safe {
+    auto e = collectException!RestException(call());
+    return e is null ? 200 : e.status;
+}
+
+unittest {
+    DatabaseConfig config;
+    config.port = 0;
+    config.storage = "memory";
+    config.adminPassword = config.systemAdminPassword = password;
+    config.shutdownDelaySeconds = 0;
+
+    auto failure = runInEventLoop({
+        auto host = new DatabaseHost(config);
+        host.start();
+        auto url = "http://127.0.0.1:" ~ host.port.to!string;
+
+        // Health needs no login
+        auto anonymous = new HdbClient(url);
+        foreach (probe; ["", "live", "ready"])
+            assert(anonymous.health(probe).up);
+        assert(anonymous.health.storage == "memory" && anonymous.health.mode == "multi");
+        assert(statusOf({ anonymous.tables.list(); }) == 401);
+        assert(statusOf({ anonymous.login("", "admin", "wrong-password-1"); }) == 401);
+
+        // Two tenants, the same names
+        auto system = new HdbClient(url);
+        system.login("system", "sysadmin", password);
+        foreach (t; ["a", "b"])
+            system.tenants.create(t, "boss", "correct-horse-" ~ t ~ "1234");
+        auto a = new HdbClient(url), b = new HdbClient(url);
+        assert(a.login("a", "boss", "correct-horse-a1234").tenant == "a");
+        b.login("b", "boss", "correct-horse-b1234");
+        assert(statusOf({ (new HdbClient(url)).login("b", "boss", "correct-horse-a1234"); }) == 401);
+        assert(statusOf({ system.tables.list(); }) == 403);
+        assert(statusOf({ a.tenants.list(); }) == 403);
+
+        a.sql.execute("CREATE TABLE t (id INTEGER, name VARCHAR)");
+        a.sql.execute("INSERT INTO t VALUES (1, 'Zoë')");
+        assert(a.tables.list() == ["t"] && b.tables.list() == []);
+        assert(statusOf({ b.sql.execute("SELECT * FROM t"); }) >= 400);
+
+        // The SQL shell's view of a server
+        auto remote = new HdbSqlClient(a);
+        assert(remote.execute("SELECT name FROM t").rows[0][0].get!string == "Zoë" && remote.stats()[0].rows == 1);
+        auto tx = remote.execute("BEGIN").transaction;
+        // An open transaction of one tenant does not touch the other one
+        b.sql.execute("CREATE TABLE only_b (x INTEGER)");
+        remote.executeIn(tx, "ROLLBACK");
+
+        // Export from one tenant, import into the other
+        foreach (format; a.data.formats()) {
+            auto file = a.data.exportTables(format, "t");
+            assert(b.data.importTables(format, file.content, "t", "append", true).dryRun && b.tables.list() == ["only_b"]);
+            assert(b.data.importTables(format, file.content, "t").tables[0].rows == 1);
+            b.sql.execute("DROP TABLE t");
+        }
+        assert(statusOf({ a.data.exportTables("xml", "t"); }) == 400);
+        assert(statusOf({ a.data.importTables("json", "{", "t"); }) == 400);
+        assert(statusOf({ a.data.exportTables("json", "only_b"); }) == 404);
+
+        // Backup, restore, and no way to the backups of the other tenant
+        auto backup = a.backups.create("first").name;
+        a.sql.execute("DELETE FROM t");
+        assert(b.backups.list() == [] && statusOf({ b.backups.restore(backup); }) == 404);
+        assert(statusOf({ b.backups.content(backup); }) == 404);
+        a.backups.restore(backup);
+        assert(a.sql.execute("SELECT COUNT(*) FROM t").rows[0][0].get!long == 1);
+        assert(a.backups.upload(a.backups.content(backup).content).kind == "uploaded");
+        assert(statusOf({ a.backups.upload("no backup"); }) == 400);
+
+        // Errors in the language of the request
+        a.language = "fr";
+        auto e = collectException!RestException(a.tables.info("missing"));
+        assert(e.status == 404 && e.msg.canFind("introuvable"), e.msg);
+        a.language = "ja";
+        assert(collectException!RestException(a.tables.info("missing")).msg.canFind("見つかりません"));
+        a.language = "de"; // unknown: English
+        assert(collectException!RestException(a.tables.info("missing")).msg.canFind("not found"));
+
+        // The web console
+        auto login = send(url ~ "/admin/login", HTTPMethod.GET, "", ["Accept-Language": "ja"]);
+        assert(login.status == 200 && login.text.canFind("サインイン") && login.csp.canFind("default-src 'self'"));
+        assert(send(url ~ "/admin/users").status.among(302, 303));
+        auto entered = send(url ~ "/admin/login", HTTPMethod.POST, "tenant=a&user=boss&password=correct-horse-a1234");
+        assert(entered.cookie.length, entered.text);
+        string[string] session = ["Cookie": "hdb_session=" ~ entered.cookie];
+        auto page = send(url ~ "/admin/tables/t", HTTPMethod.GET, "", session);
+        assert(page.status == 200 && page.text.canFind("Zoë") && page.text.canFind("left-sidebar") && page.text.canFind("right-sidebar"));
+        assert(send(url ~ "/admin/tables/only_b", HTTPMethod.GET, "", session).status == 404);
+        session["Origin"] = "https://evil.example";
+        assert(send(url ~ "/admin/tables/t/drop", HTTPMethod.POST, "confirm=t", session).status == 403);
+        assert(a.tables.list() == ["t"]);
+        assert(send(url ~ "/assets/../dub.sdl").status.among(302, 303, 400, 401, 404));
+        assert(send(url ~ "/assets/htmx.min.js").status == 200);
+
+        // A disabled tenant: its sessions end
+        system.tenants.update("b", false);
+        assert(statusOf({ b.tables.list(); }) == 401);
+        a.logout();
+        assert(statusOf({ a.tables.list(); }) == 401);
+        host.stop();
+        assert(collectException(anonymous.health()) !is null);
+    });
+    if (failure !is null)
+        throw failure;
+}
+
+/// Desktop: no login and no REST; only who knows the key of the window gets in, as the local user.
+unittest {
+    DatabaseConfig config;
+    config.port = 0;
+    config.mode = "desktop";
+    config.storage = "memory";
+    auto failure = runInEventLoop({
+        auto host = new DatabaseHost(config);
+        host.localUserName = "ada";
+        host.start();
+        scope (exit)
+            host.stop();
+        auto url = "http://127.0.0.1:" ~ host.port.to!string;
+        assert(send(url ~ "/admin").status == 401 && send(url ~ "/admin/enter/wrong").status == 403);
+        assert(send(url ~ "/api/v1/tables").status.among(401, 404));
+        auto entered = send(url ~ "/admin/enter/" ~ host.entryKey);
+        assert(entered.status.among(302, 303) && entered.cookies.length, entered.status.to!string);
+        auto page = send(url ~ "/admin", HTTPMethod.GET, "", ["Cookie": entered.cookies]);
+        assert(page.status == 200 && page.text.canFind("ada") && !page.text.canFind("/admin/logout"));
+        // the key opens the console only
+        assert(send(url ~ "/api/v1/tables", HTTPMethod.GET, "", ["Cookie": entered.cookies]).status.among(401, 404));
+    });
+    if (failure !is null)
+        throw failure;
+}

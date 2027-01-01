@@ -1,0 +1,10 @@
+form(method="post", action="/admin/language", hx-boost="false")
+  input(type="hidden", name="path", value=page.path)
+  label.form-label.small.mb-1
+    i.ti.ti-language.me-1
+    | #{page.t("Language")}
+    select.form-select.form-select-sm.mt-1(name="language", data-autosubmit=true)
+      - foreach (l; page.allLanguages)
+        option(value=l.code, lang=l.code, selected=l.code == page.lang) #{l.name}
+  noscript
+    button.btn.btn-sm(type="submit") #{page.t("Save")}

@@ -1,0 +1,123 @@
+extends layout
+
+block actions
+  button.btn.btn-primary(type="button", data-dialog="class-modal", data-title=page.t("New workload class"))
+    i.ti.ti-plus.me-2
+    | #{page.t("New workload class")}
+
+block content
+  .card.mb-3
+    .card-header
+      h2.card-title #{page.t("Workload classes")}
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Name")}
+            th.text-end #{page.t("Priority")}
+            th.text-end #{page.t("Timeout (s)")}
+            th.text-end #{page.t("Memory (MB)")}
+            th.text-end #{page.t("Parallel statements")}
+            th.text-end #{page.t("Threads")}
+            th #{page.t("Status")}
+            th.w-1
+        tbody
+          - foreach (i, c; classes)
+            tr
+              td
+                span.font-monospace #{c.name}
+                .text-secondary #{c.description}
+              td.text-end #{c.priority}
+              td.text-end #{c.statementTimeoutSeconds}
+              td.text-end #{c.statementMemoryLimitMb}
+              td.text-end #{c.totalStatementLimit}
+              td.text-end #{c.statementThreadLimit}
+              td
+                span.badge(class=c.enabled ? "bg-green-lt" : "") #{page.t(c.enabled ? "Active" : "Disabled")}
+              td.text-nowrap
+                button.btn.btn-sm.btn-ghost-secondary(type="button", data-dialog="class-modal", data-editing="1", data-title=page.t("Edit workload class"), data-fill=fills[i]) #{page.t("Edit")}
+                form.inline(action="/admin/workloads/classes/#{c.name}/delete", method="post", data-confirm=page.t("Delete workload class {0}?", c.name))
+                  button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Delete")}
+          - if (classes.length == 0)
+            tr
+              td.text-secondary(colspan="8") #{page.t("No workload classes yet")}
+  .card
+    .card-header
+      h2.card-title #{page.t("Mappings")}
+    .table-responsive
+      table.table.table-vcenter.card-table
+        thead
+          tr
+            th #{page.t("Name")}
+            th #{page.t("Workload class")}
+            th #{page.t("User")}
+            th #{page.t("Role")}
+            th.w-1
+        tbody
+          - foreach (m; mappings)
+            tr
+              td.font-monospace #{m.name}
+              td.font-monospace #{m.workloadClass}
+              td.font-monospace #{m.userName.length ? m.userName : page.t("All")}
+              td.font-monospace #{m.roleName.length ? m.roleName : page.t("All")}
+              td
+                form(action="/admin/workloads/mappings/#{m.name}/delete", method="post", data-confirm=page.t("Delete mapping {0}?", m.name))
+                  button.btn.btn-sm.btn-ghost-danger(type="submit") #{page.t("Delete")}
+          - if (mappings.length == 0)
+            tr
+              td.text-secondary(colspan="5") #{page.t("No mappings yet")}
+    - if (classes.length)
+      form.card-footer(action="/admin/workloads/mappings", method="post")
+        .row.g-2.align-items-end
+          .col
+            label.form-label(for="w-name") #{page.t("Name")}
+            input#w-name.form-control.font-monospace(type="text", name="name", required=true, pattern="\\w+", autocomplete="off")
+          .col
+            label.form-label(for="w-class") #{page.t("Workload class")}
+            select#w-class.form-select(name="workloadClass")
+              - foreach (c; classes)
+                option(value=c.name) #{c.name}
+          .col
+            label.form-label(for="w-user") #{page.t("User")}
+            input#w-user.form-control.font-monospace(type="text", name="userName", autocomplete="off")
+          .col
+            label.form-label(for="w-role") #{page.t("Role")}
+            input#w-role.form-control.font-monospace(type="text", name="roleName", autocomplete="off")
+          .col-auto
+            button.btn.btn-primary(type="submit") #{page.t("Add")}
+  #class-modal.modal.fade(tabindex="-1", role="dialog")
+    .modal-dialog
+      form.modal-content(action="/admin/workloads/classes", method="post")
+        .modal-header
+          h2.modal-title.h3 #{page.t("New workload class")}
+          button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("Close"))
+        .modal-body
+          .mb-3
+            label.form-label(for="wc-name") #{page.t("Name")}
+            input#wc-name.form-control.font-monospace(type="text", name="name", data-key="1", required=true, pattern="\\w+", autocomplete="off")
+          .mb-3
+            label.form-label(for="wc-description") #{page.t("Description (optional)")}
+            input#wc-description.form-control(type="text", name="description", autocomplete="off")
+          .row.g-3
+            .col-6
+              label.form-label(for="wc-priority") #{page.t("Priority")} (0–9)
+              input#wc-priority.form-control(type="number", name="priority", min="0", max="9", value="5", required=true)
+            .col-6
+              label.form-label(for="wc-timeout") #{page.t("Timeout (s)")}
+              input#wc-timeout.form-control(type="number", name="timeout", min="0", max="86400", value="0")
+            .col-6
+              label.form-label(for="wc-memory") #{page.t("Memory (MB)")}
+              input#wc-memory.form-control(type="number", name="memory", min="0", value="0")
+            .col-6
+              label.form-label(for="wc-total") #{page.t("Parallel statements")}
+              input#wc-total.form-control(type="number", name="total", min="0", value="0")
+            .col-6
+              label.form-label(for="wc-threads") #{page.t("Threads")}
+              input#wc-threads.form-control(type="number", name="threads", min="0", max="1024", value="0")
+            .col-6.d-flex.align-items-end
+              label.form-check.form-switch
+                input.form-check-input(type="checkbox", name="enabled", value="1", checked=true)
+                span.form-check-label #{page.t("Active")}
+        .modal-footer
+          button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("Cancel")}
+          button.btn.btn-primary(type="submit") #{page.t("Save")}

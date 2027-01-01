@@ -118,6 +118,22 @@ unittest {
         assert(model(a, rest ~ "series").status == 200);
         reader.logout();
 
+        a.users.saveRole("modelread", ["readModels"], "Read tenant models only");
+        a.users.create("modelonly", "only-read-12345", "modelread");
+        auto limited = new HdbClient(url);
+        limited.login("a", "modelonly", "only-read-12345");
+        assert(model(limited, rest ~ "keys").text.canFind("only-a"));
+        assert(model(limited, cloud ~ "ModelKeys('k')").status == 200);
+        assert(model(limited, rest ~ "keys", entry).status == 403);
+        assert(model(limited, cloud ~ "ModelKeys", entry).status == 405);
+        limited.logout();
+
+        enum place = `{"id":"berlin","value":"{\"name\":\"Berlin\",\"latitude\":52.52,\"longitude\":13.405}"}`;
+        assert(model(a, rest ~ "locations", place).status == 201);
+        assert(model(a, cloud ~ "ModelLocations('berlin')").text.canFind("Berlin"));
+        assert(model(a, cloud ~ "ModelNodes", `{"id":"y","value":"[\"missing\"]"}`).status == 400);
+        assert(model(a, cloud ~ "ModelNodes/$count").text == "1");
+
         a.sql.execute("CREATE TABLE t (id INTEGER, name VARCHAR)");
         a.sql.execute("INSERT INTO t VALUES (1, 'Zoë')");
         assert(a.tables.list() == ["t"] && b.tables.list() == []);

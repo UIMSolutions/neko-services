@@ -41,7 +41,7 @@ final class ModelService : IModelUseCase {
             enforce(entry.id.length > 0 && entry.id.length <= 256 && entry.value.length <= 65536,
                 "Invalid model ID or value length");
             try return repository.create(actor.tenant, kind, entry);
-            catch (Conflict e) throw new Conflict("Model ID already exists");
+            catch (Conflict e) throw new Conflict("Duplicate ID or concurrent model write");
             catch (AccessDenied e) throw new AccessDenied("Model writes forbidden");
             catch (Exception e) throw new Exception("Invalid model entry or unavailable checkpoint");
         });

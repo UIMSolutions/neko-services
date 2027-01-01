@@ -19,6 +19,7 @@ import std.json : J = JSONValue, JSONType, parseJSON;
 /// The server owns a single writer. Keep the read/change/save sequence synchronous.
 final class TenantModelRepository : IModelRepository {
     private BlobTenantStorage storage;
+    private bool[string] writing;
     private void delegate(string) @safe writable;
 
     this(BlobTenantStorage storage, void delegate(string) @safe writable) {
@@ -72,6 +73,12 @@ final class TenantModelRepository : IModelRepository {
     }
 
     ModelRow create(string tenant, ModelKind kind, ModelRow entry) {
+        // Never interleave two read-modify-write cycles if a storage adapter yields.
+        synchronized (this) {
+            if (tenant in writing) throw new Conflict("Concurrent model write");
+            writing[tenant] = true;
+        }
+        scope (exit) synchronized (this) { writing.remove(tenant); }
         writable(tenant);
         auto models = LocalModels.open(storage.scopeFor(tenant));
         auto id = entry.id;

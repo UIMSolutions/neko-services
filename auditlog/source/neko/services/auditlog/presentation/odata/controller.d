@@ -23,7 +23,11 @@ import vibe.http.router : URLRouter;
 import vibe.http.server : HTTPServerRequest, HTTPServerResponse;
 import vibe.http.common : HTTPMethod;
 import vibe.textfilter.urlencode : urlDecode;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
+import neko.services.auditlog.infrastructure.configuration;
 import neko.services.auditlog.presentation.odata.model;
 import neko.services.auditlog.presentation.odata.metadata;
 import neko.services.auditlog.presentation.odata.query;
@@ -272,22 +276,22 @@ class AuditLogODataController {
 
     switch (set.name) {
     case "AuditLogs":
-      return wrap(retrieveAuditLogs.getAuditLog(tenant, AuditLogId(key)));
+      return wrap(retrieveAuditLogs.getAuditLog(tenant, toId!AuditLogId(key)));
     case "SecurityEvents":
-      return wrap(browseRecords.getSecurityEvent(tenant, SecurityEventId(key)));
+      return wrap(browseRecords.getSecurityEvent(tenant, toId!SecurityEventId(key)));
     case "DataAccessLogs":
-      return wrap(browseRecords.getDataAccessLog(tenant, DataAccessLogId(key)));
+      return wrap(browseRecords.getDataAccessLog(tenant, toId!DataAccessLogId(key)));
     case "ConfigChangeLogs":
-      return wrap(browseRecords.getConfigChangeLog(tenant, ConfigChangeLogId(key)));
+      return wrap(browseRecords.getConfigChangeLog(tenant, toId!ConfigChangeLogId(key)));
     case "RetentionPolicies":
-      return wrap(manageRetention.getPolicy(tenant, RetentionPolicyId(key)));
+      return wrap(manageRetention.getPolicy(tenant, toId!RetentionPolicyId(key)));
     case "AuditConfigs":
       foreach (c; manageAuditConfig.listAuditConfigs(tenant))
-        if (c.id.value == key)
+        if (c.id.idText == key)
           return toOData(c);
       return Json(null);
     case "ExportJobs":
-      return wrap(manageExports.getExport(tenant, ExportJobId(key)));
+      return wrap(manageExports.getExport(tenant, toId!ExportJobId(key)));
     default:
       return Json(null);
     }
@@ -315,7 +319,7 @@ class AuditLogODataController {
     // find a detail record by the id of its parent audit entry
     Json detailOf(T)(T[] records) {
       foreach (r; records)
-        if (r.auditLogId.value == result.id)
+        if (r.auditLogId.idText == result.id)
           return toOData(r);
       throw new ODataError(500, "InternalError", "Created record not found");
     }
@@ -349,7 +353,7 @@ class AuditLogODataController {
       return requireEntity(set, tenant, result.id);
 
     case "ExportJobs":
-      auto caller = identity.userId.isEmpty ? UserId("anonymous") : identity.userId;
+      auto caller = identity.userId.isEmpty ? toId!UserId("anonymous") : identity.userId;
       result = check(manageExports.createExport(toCreateExportJobRequest(body, tenant, caller)));
       return requireEntity(set, tenant, result.id);
 
@@ -362,7 +366,7 @@ class AuditLogODataController {
     auto tenant = identity.tenantId;
     switch (set.name) {
     case "RetentionPolicies":
-      auto current = manageRetention.getPolicy(tenant, RetentionPolicyId(key));
+      auto current = manageRetention.getPolicy(tenant, toId!RetentionPolicyId(key));
       if (current.isNull)
         throw new ODataError(404, "NotFound", "RetentionPolicy '" ~ key ~ "' not found");
       check(manageRetention.updatePolicy(toUpdateRetentionPolicyRequest(body, current)));
@@ -371,7 +375,7 @@ class AuditLogODataController {
     case "AuditConfigs":
       AuditConfig current;
       foreach (c; manageAuditConfig.listAuditConfigs(tenant))
-        if (c.id.value == key)
+        if (c.id.idText == key)
           current = c;
       if (current.isNull)
         throw new ODataError(404, "NotFound", "AuditConfig '" ~ key ~ "' not found");
@@ -387,13 +391,13 @@ class AuditLogODataController {
     auto tenant = identity.tenantId;
     switch (set.name) {
     case "RetentionPolicies":
-      check(manageRetention.deletePolicy(tenant, RetentionPolicyId(key)));
+      check(manageRetention.deletePolicy(tenant, toId!RetentionPolicyId(key)));
       return;
     case "AuditConfigs":
-      check(manageAuditConfig.deleteAuditConfig(tenant, AuditConfigId(key)));
+      check(manageAuditConfig.deleteAuditConfig(tenant, toId!AuditConfigId(key)));
       return;
     case "ExportJobs":
-      check(manageExports.deleteExport(tenant, ExportJobId(key)));
+      check(manageExports.deleteExport(tenant, toId!ExportJobId(key)));
       return;
     default:
       throw new ODataError(405, "MethodNotAllowed", set.name ~ " is not deletable");
@@ -404,7 +408,7 @@ class AuditLogODataController {
     auto result = check(enforceRetention.enforce(identity.tenantId));
     auto payload = Json.emptyObject;
     payload["@odata.context"] = "$metadata#" ~ model.qualified("RetentionResult");
-    payload["tenantId"] = identity.tenantId.value;
+    payload["tenantId"] = identity.tenantId.idText;
     payload["retentionDays"] = result.data["retentionDays"];
     payload["removed"] = cast(int) result.data["removed"].get!long;
     payload["cutoff"] = odataTime(result.data["cutoff"].get!long);

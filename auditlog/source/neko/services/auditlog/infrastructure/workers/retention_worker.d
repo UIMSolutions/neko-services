@@ -7,7 +7,10 @@ module neko.services.auditlog.infrastructure.workers.retention_worker;
 
 import core.time : minutes;
 import vibe.core.core : Timer, setTimer;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.infrastructure;
 
 mixin(ShowModule!());
 
@@ -41,7 +44,7 @@ class RetentionWorker {
   /// Run enforcement once for all tenants.
   void runOnce() {
     foreach (t; tenants) {
-      auto result = useCase.enforce(TenantId(t));
+      auto result = useCase.enforce(toId!TenantId(t));
       logInfo("auditlog: retention %s: %s", t, result.message);
     }
   }

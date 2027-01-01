@@ -9,7 +9,11 @@ module neko.services.auditlog.presentation.odata.serializers;
 import core.time : Duration;
 import std.datetime.systime : SysTime;
 import std.datetime.timezone : UTC;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
+import neko.services.auditlog.infrastructure.configuration;
 
 mixin(ShowModule!());
 
@@ -32,11 +36,11 @@ long parseODataTime(Json value) {
 }
 
 private void base(T)(ref Json j, const ref T e) {
-  j["id"] = e.id.value;
-  j["tenantId"] = e.tenantId.value;
-  j["createdBy"] = e.createdBy.value;
+  j["id"] = e.id.idText;
+  j["tenantId"] = e.tenantId.idText;
+  j["createdBy"] = e.createdBy.idText;
   j["createdAt"] = odataTime(e.createdAt);
-  j["updatedBy"] = e.updatedBy.value;
+  j["updatedBy"] = e.updatedBy.idText;
   j["updatedAt"] = odataTime(e.updatedAt);
 }
 
@@ -67,9 +71,9 @@ Json toOData(const AuditLogEntry e) {
   j["severity"] = e.severity.to!string;
   j["action"] = cast(string) e.action;
   j["outcome"] = e.outcome.to!string;
-  j["userId"] = e.userId.value;
+  j["userId"] = e.userId.idText;
   j["userName"] = e.userName;
-  j["serviceId"] = e.serviceId.value;
+  j["serviceId"] = e.serviceId.idText;
   j["serviceName"] = e.serviceName;
   j["objectType"] = e.objectType;
   j["objectId"] = e.objectId;
@@ -87,8 +91,8 @@ Json toOData(const SecurityEvent e) {
   auto j = Json.emptyObject;
   base(j, e);
   j["timestamp"] = odataTime(e.timestamp);
-  j["auditLogId"] = e.auditLogId.value;
-  j["userId"] = e.userId.value;
+  j["auditLogId"] = e.auditLogId.idText;
+  j["userId"] = e.userId.idText;
   j["userName"] = e.userName;
   j["eventType"] = e.eventType;
   j["ipAddress"] = e.ipAddress;
@@ -106,8 +110,8 @@ Json toOData(const DataAccessLog e) {
   auto j = Json.emptyObject;
   base(j, e);
   j["timestamp"] = odataTime(e.timestamp);
-  j["auditLogId"] = e.auditLogId.value;
-  j["accessedBy"] = e.accessedBy.value;
+  j["auditLogId"] = e.auditLogId.idText;
+  j["accessedBy"] = e.accessedBy.idText;
   j["dataSubject"] = e.dataSubject;
   j["dataObjectType"] = e.dataObjectType;
   j["dataObjectId"] = e.dataObjectId;
@@ -121,8 +125,8 @@ Json toOData(const ConfigChangeLog e) {
   auto j = Json.emptyObject;
   base(j, e);
   j["timestamp"] = odataTime(e.timestamp);
-  j["auditLogId"] = e.auditLogId.value;
-  j["changedBy"] = e.changedBy.value;
+  j["auditLogId"] = e.auditLogId.idText;
+  j["changedBy"] = e.changedBy.idText;
   j["configType"] = e.configType;
   j["configObjectId"] = e.configObjectId;
   j["changes"] = attrs(e.changes);
@@ -162,7 +166,7 @@ Json toOData(const AuditConfig e) {
 Json toOData(const ExportJob e) {
   auto j = Json.emptyObject;
   base(j, e);
-  j["requestedBy"] = e.requestedBy.value;
+  j["requestedBy"] = e.requestedBy.idText;
   j["format"] = e.format_.to!string;
   j["status"] = e.status.to!string;
   j["categories"] = cats(e.categories);
@@ -183,7 +187,7 @@ Json toOData(const AuditStatistics s) {
   }
 
   auto j = Json.emptyObject;
-  j["tenantId"] = s.tenantId.value;
+  j["tenantId"] = s.tenantId.idText;
   j["totalEntries"] = cast(int) s.totalEntries;
   j["securityEvents"] = cast(int) s.securityEvents;
   j["failedLogins"] = cast(int) s.failedLogins;
@@ -222,9 +226,9 @@ AuditCategory[] categoriesOf(Json body, string key) {
 WriteAuditLogRequest toWriteAuditLogRequest(Json body, TenantId tenantId) {
   WriteAuditLogRequest r;
   r.tenantId = tenantId;
-  r.userId = UserId(body.fieldString("userId"));
+  r.userId = toId!UserId(body.fieldString("userId"));
   r.userName = body.fieldString("userName");
-  r.serviceId = ServiceId(body.fieldString("serviceId"));
+  r.serviceId = toId!ServiceId(body.fieldString("serviceId"));
   r.serviceName = body.fieldString("serviceName");
   r.category = body.fieldString("category", "securityEvents").toAuditCategory;
   r.severity = enumOf!AuditSeverity(body, "severity", AuditSeverity.info);
@@ -244,7 +248,7 @@ WriteAuditLogRequest toWriteAuditLogRequest(Json body, TenantId tenantId) {
 WriteSecurityEventRequest toWriteSecurityEventRequest(Json body, TenantId tenantId) {
   WriteSecurityEventRequest r;
   r.tenantId = tenantId;
-  r.userId = UserId(body.fieldString("userId"));
+  r.userId = toId!UserId(body.fieldString("userId"));
   r.userName = body.fieldString("userName");
   r.eventType = body.fieldString("eventType");
   r.ipAddress = body.fieldString("ipAddress");
@@ -261,7 +265,7 @@ WriteSecurityEventRequest toWriteSecurityEventRequest(Json body, TenantId tenant
 WriteDataAccessLogRequest toWriteDataAccessLogRequest(Json body, TenantId tenantId) {
   WriteDataAccessLogRequest r;
   r.tenantId = tenantId;
-  r.accessedBy = UserId(body.fieldString("accessedBy"));
+  r.accessedBy = toId!UserId(body.fieldString("accessedBy"));
   r.dataSubject = body.fieldString("dataSubject");
   r.dataObjectType = body.fieldString("dataObjectType");
   r.dataObjectId = body.fieldString("dataObjectId");
@@ -274,7 +278,7 @@ WriteDataAccessLogRequest toWriteDataAccessLogRequest(Json body, TenantId tenant
 WriteConfigChangeLogRequest toWriteConfigChangeRequest(Json body, TenantId tenantId) {
   WriteConfigChangeLogRequest r;
   r.tenantId = tenantId;
-  r.changedBy = UserId(body.fieldString("changedBy"));
+  r.changedBy = toId!UserId(body.fieldString("changedBy"));
   r.configType = body.fieldString("configType");
   r.configObjectId = body.fieldString("configObjectId");
   r.changes = attributesOf(body, "changes");
@@ -345,7 +349,7 @@ CreateExportJobRequest toCreateExportJobRequest(Json body, TenantId tenantId, Us
   CreateExportJobRequest r;
   r.tenantId = tenantId;
   auto requestedBy = body.fieldString("requestedBy");
-  r.requestedBy = requestedBy.length > 0 ? UserId(requestedBy) : caller;
+  r.requestedBy = requestedBy.length > 0 ? toId!UserId(requestedBy) : caller;
   r.format_ = enumOf!ExportFormat(body, "format", ExportFormat.json);
   r.categories = categoriesOf(body, "categories");
   r.timeFrom = parseODataTime("timeFrom" in body ? body["timeFrom"] : Json(null));
@@ -362,12 +366,12 @@ unittest {
   assert(t.get!string == "2026-11-09T10:11:12Z");
   assert(parseODataTime(Json("2026-11-09T10:11:12Z")) > 0);
 
-  auto e = AuditLogEntry(TenantId("t1"));
+  auto e = AuditLogEntry(toId!TenantId("t1"));
   e.action = AuditAction.delete_;
   assert(toOData(e)["action"].get!string == "delete");
 
   auto body = parseJsonString(`{"message": "m", "category": "dataAccess", "severity": "error", "action": "read"}`);
-  auto req = toWriteAuditLogRequest(body, TenantId("t1"));
+  auto req = toWriteAuditLogRequest(body, toId!TenantId("t1"));
   assert(req.category == AuditCategory.dataAccess);
   assert(req.severity == AuditSeverity.error);
   assert(req.action == AuditAction.read_);

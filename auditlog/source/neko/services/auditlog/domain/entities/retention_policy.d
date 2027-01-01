@@ -4,7 +4,8 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.auditlog.domain.entities.retention_policy;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
 
 mixin(ShowModule!());
 /// Retention policy — how long audit data is kept.
@@ -30,8 +31,8 @@ struct RetentionPolicy {
 
   static RetentionPolicy fromJson(Json data) {
     RetentionPolicy p;
-    p.id = RetentionPolicyId(data.getString("id"));
-    p.tenantId = TenantId(data.getString("tenantId"));
+    p.id = toId!RetentionPolicyId(data.getString("id"));
+    p.tenantId = toId!TenantId(data.getString("tenantId"));
     p.name = data.getString("name");
     p.description = data.getString("description");
     p.retentionDays = data.getInteger("retentionDays");

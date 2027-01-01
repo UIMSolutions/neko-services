@@ -5,7 +5,8 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.domain.services.audit_policy;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
 
 mixin(ShowModule!());
 
@@ -68,7 +69,7 @@ unittest {
   AuditConfig none;
   AuditPolicy.ensureAllowed(none, AuditCategory.dataAccess, AuditSeverity.info); // no config => allowed
 
-  auto cfg = AuditConfig.createDefault(TenantId("t1"));
+  auto cfg = AuditConfig.createDefault(toId!TenantId("t1"));
   AuditPolicy.ensureAllowed(cfg, AuditCategory.dataAccess, AuditSeverity.info);
 
   cfg.logDataAccess = false;

@@ -5,11 +5,12 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.repositories.retention;
 
-// import neko.services.auditlog.domain.entities.retention_policy;
-// import neko.services.auditlog.ports.repositories.retention_policys;
 // 
 // 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 

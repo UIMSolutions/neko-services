@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.storages.snapshot_store;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 
@@ -154,7 +157,7 @@ unittest {
   mixin(ShowTest!("SnapshotTenantStore"));
 
   auto storage = new MemorySnapshotStorage();
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
 
   auto a = new SnapshotTenantStore!(AuditLogEntry, AuditLogId, AuditLogEntryMapper)(storage, AuditCollections.auditLogs);
   auto e = AuditLogEntry(tenant);

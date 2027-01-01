@@ -4,7 +4,10 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.repositories.config_change;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 
@@ -19,20 +22,20 @@ class ConfigChangeLogRepository : TenantRepository!(ConfigChangeLog, ConfigChang
   }
 
 
-  bool existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+  bool toId!existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
     return findByTenant(tenantId).any!(e => e.auditLogId == auditLogId);
   }
 
-  ConfigChangeLog findByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+  ConfigChangeLog toId!findByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
     foreach (e; findByTenant(tenantId))
       if (e.auditLogId == auditLogId)
         return e;
     return ConfigChangeLog.init;
   }
 
-  void removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
-    if (existsByAuditLogId(tenantId, auditLogId)) {
-      remove(findByAuditLogId(tenantId, auditLogId));
+  void toId!removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+    if (toId!existsByAuditLogId(tenantId, auditLogId)) {
+      remove(toId!findByAuditLogId(tenantId, auditLogId));
     }
   }
 

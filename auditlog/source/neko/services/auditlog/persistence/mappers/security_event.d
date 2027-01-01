@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.mappers.security_event;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 
@@ -14,8 +17,8 @@ mixin(ShowModule!());
 struct SecurityEventMapper {
   static Json toRecord(const SecurityEvent e) {
     auto r = baseRecord(e);
-    r["auditLogId"] = e.auditLogId.value;
-    r["userId"] = e.userId.value;
+    r["auditLogId"] = e.auditLogId.idText;
+    r["userId"] = e.userId.idText;
     r["userName"] = e.userName;
     r["eventType"] = e.eventType;
     r["ipAddress"] = e.ipAddress;
@@ -33,8 +36,8 @@ struct SecurityEventMapper {
   static SecurityEvent fromRecord(Json r) {
     SecurityEvent e;
     readBase(e, r);
-    e.auditLogId = AuditLogId(fieldString(r, "auditLogId"));
-    e.userId = UserId(fieldString(r, "userId"));
+    e.auditLogId = toId!AuditLogId(fieldString(r, "auditLogId"));
+    e.userId = toId!UserId(fieldString(r, "userId"));
     e.userName = fieldString(r, "userName");
     e.eventType = fieldString(r, "eventType");
     e.ipAddress = fieldString(r, "ipAddress");

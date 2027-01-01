@@ -7,9 +7,10 @@ module neko.services.auditlog.application.usecases.manage.retention;
 
 
 
-// import neko.services.auditlog.domain.entities.retention_policy;
-// import neko.services.auditlog.ports.repositories.retention_policys;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -45,7 +46,7 @@ class ManageRetentionUseCase : IManageRetentionUseCase {
     }
 
     repo.save(policy);
-    return UsecaseResult(true, policy.id.value, "");
+    return UsecaseResult(true, policy.id.idText, "");
   }
 
   bool existsPolicy(TenantId tenantId, RetentionPolicyId policyId) {
@@ -74,10 +75,10 @@ class ManageRetentionUseCase : IManageRetentionUseCase {
     if (req.categories.length > 0)
       policy.categories = req.categories;
     policy.status = req.status;
-    policy.updatedAt = currentTimestamp();
+    policy.updatedAt = currentTime();
 
     repo.update(policy);
-    return UsecaseResult(true, policy.id.value, "");
+    return UsecaseResult(true, policy.id.idText, "");
   }
 
   /// Make sure at most one policy is flagged as default.
@@ -96,16 +97,17 @@ class ManageRetentionUseCase : IManageRetentionUseCase {
       return UsecaseResult(false, "", "Retention policy not found");
 
     repo.remove(policy);
-    return UsecaseResult(true, policy.id.value, "");
+    return UsecaseResult(true, policy.id.idText, "");
   }
 }
 
 ///
 unittest {
   mixin(ShowTest!("ManageRetentionUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto uc = new ManageRetentionUseCase(new RetentionPolicyRepository());
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
 
   CreateRetentionPolicyRequest req;
   req.tenantId = tenant;
@@ -123,9 +125,9 @@ unittest {
   assert(second.isSuccess);
 
   // the newer default replaced the older one
-  assert(!uc.getPolicy(tenant, RetentionPolicyId(first.id)).isDefault);
-  assert(uc.getPolicy(tenant, RetentionPolicyId(second.id)).isDefault);
+  assert(!uc.getPolicy(tenant, toId!RetentionPolicyId(first.id)).isDefault);
+  assert(uc.getPolicy(tenant, toId!RetentionPolicyId(second.id)).isDefault);
   assert(uc.listPolicies(tenant).length == 2);
-  assert(uc.deletePolicy(tenant, RetentionPolicyId(first.id)).isSuccess);
+  assert(uc.deletePolicy(tenant, toId!RetentionPolicyId(first.id)).isSuccess);
   assert(uc.listPolicies(tenant).length == 1);
 }

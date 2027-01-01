@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.write.data_access_log;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -47,8 +50,8 @@ class WriteDataAccessLogUseCase : IWriteDataAccessLogUseCase {
     entry.objectType = req.dataObjectType;
     entry.objectId = req.dataObjectId;
     entry.message = "Data access: %s / %s by %s purpose=%s".format(req.dataObjectType,
-      req.dataObjectId, req.accessedBy.value, req.purpose);
-    entry.timestamp = entry.createdAt;
+      req.dataObjectId, req.accessedBy.idText, req.purpose);
+    entry.timestamp = entry.createdAt.stdTime;
     auditRepo.save(entry);
 
     auto daLog = DataAccessLog(req.tenantId);
@@ -63,19 +66,20 @@ class WriteDataAccessLogUseCase : IWriteDataAccessLogUseCase {
     daLog.timestamp = entry.timestamp;
     dalRepo.save(daLog);
 
-    return UsecaseResult(true, entry.id.value, "Data access recorded");
+    return UsecaseResult(true, entry.id.idText, "Data access recorded");
   }
 }
 ///
 unittest {
   mixin(ShowTest!("WriteDataAccessLogUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto logs = new AuditLogRepository();
   auto dal = new DataAccessLogRepository();
   auto uc = new WriteDataAccessLogUseCase(logs, dal);
 
   WriteDataAccessLogRequest req;
-  req.tenantId = TenantId("t1");
+  req.tenantId = toId!TenantId("t1");
   assert(uc.writeLog(req).hasError); // data subject missing
   req.dataSubject = "employee-4711";
   assert(uc.writeLog(req).isSuccess);

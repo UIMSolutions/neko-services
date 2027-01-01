@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.manage.audit_config;
  
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 @safe:
@@ -39,7 +42,7 @@ class ManageAuditConfigUseCase : IManageAuditConfigUseCase {
     config.rateLimitPerSecond = req.rateLimitPerSecond > 0 ? req.rateLimitPerSecond : 8;
     
     configs.save(config);
-    return UsecaseResult(true, config.id.value, "");
+    return UsecaseResult(true, config.id.idText, "");
   }
 
   bool existsAuditConfig(TenantId tenantId) {
@@ -61,7 +64,7 @@ class ManageAuditConfigUseCase : IManageAuditConfigUseCase {
 
     cfg.updateFromRequest(req);
     configs.update(cfg);
-    return UsecaseResult(true, cfg.id.value, "");
+    return UsecaseResult(true, cfg.id.idText, "");
   }
 
   UsecaseResult deleteAuditConfig(TenantId tenantId, AuditConfigId id) {
@@ -70,16 +73,17 @@ class ManageAuditConfigUseCase : IManageAuditConfigUseCase {
       return UsecaseResult(false, "", "Audit config not found");
 
     configs.remove(entity);
-    return UsecaseResult(true, entity.id.value, ""); 
+    return UsecaseResult(true, entity.id.idText, ""); 
   }
 }
 
 ///
 unittest {
   mixin(ShowTest!("ManageAuditConfigUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto uc = new ManageAuditConfigUseCase(new AuditConfigRepository());
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
 
   CreateAuditConfigRequest req;
   req.tenantId = tenant;
@@ -89,6 +93,6 @@ unittest {
   assert(uc.createAuditConfig(req).hasError); // only one per tenant
   assert(uc.existsAuditConfig(tenant));
   assert(uc.getAuditConfig(tenant).name == "Default");
-  assert(uc.deleteAuditConfig(tenant, AuditConfigId(r.id)).isSuccess);
+  assert(uc.deleteAuditConfig(tenant, toId!AuditConfigId(r.id)).isSuccess);
   assert(!uc.existsAuditConfig(tenant));
 }

@@ -4,7 +4,10 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.retrieve.audit_logs;
-import neko.services.auditlog; 
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 mixin(ShowModule!());
 
 @safe:
@@ -49,13 +52,14 @@ class RetrieveAuditLogsUseCase : IRetrieveAuditLogsUseCase {
 ///
 unittest {
   mixin(ShowTest!("RetrieveAuditLogsUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto repo = new AuditLogRepository();
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
   foreach (i; 0 .. 3) {
     auto e = AuditLogEntry(tenant);
     e.category = i == 0 ? AuditCategory.dataAccess : AuditCategory.configuration;
-    e.timestamp = e.createdAt + i;
+    e.timestamp = e.createdAt.stdTime + i;
     repo.save(e);
   }
   auto uc = new RetrieveAuditLogsUseCase(repo);

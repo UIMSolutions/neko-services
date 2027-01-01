@@ -7,7 +7,11 @@
 /// presentation adapters (CLI tables and GtkD list views).
 module neko.services.auditlog.presentation.tabular;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
+import neko.services.auditlog.infrastructure.configuration;
 
 mixin(ShowModule!());
 
@@ -96,9 +100,9 @@ Table auditLogTable(const AuditLogEntry[] entries) {
     t.rows ~= [
       formatCliTime(e.timestamp), e.category.to!string, e.severity.to!string,
       cast(string) e.action, e.outcome.to!string,
-      e.userName.length ? e.userName : e.userId.value,
+      e.userName.length ? e.userName : e.userId.idText,
       e.objectType.length ? e.objectType ~ ":" ~ e.objectId : e.objectId,
-      e.message, e.id.value
+      e.message, e.id.idText
     ];
   return t;
 }
@@ -108,8 +112,8 @@ Table securityEventTable(const SecurityEvent[] events) {
   t.headers = ["Time", "Event", "User", "Outcome", "IP", "Risk", "Failure Reason", "ID"];
   foreach (e; events)
     t.rows ~= [
-      formatCliTime(e.timestamp), e.eventType, e.userName.length ? e.userName : e.userId.value,
-      e.outcome.to!string, e.ipAddress, e.riskLevel, e.failureReason, e.id.value
+      formatCliTime(e.timestamp), e.eventType, e.userName.length ? e.userName : e.userId.idText,
+      e.outcome.to!string, e.ipAddress, e.riskLevel, e.failureReason, e.id.idText
     ];
   return t;
 }
@@ -119,9 +123,9 @@ Table dataAccessTable(const DataAccessLog[] logs) {
   t.headers = ["Time", "Accessed By", "Data Subject", "Object", "Fields", "Purpose", "Channel", "ID"];
   foreach (e; logs)
     t.rows ~= [
-      formatCliTime(e.timestamp), e.accessedBy.value, e.dataSubject,
+      formatCliTime(e.timestamp), e.accessedBy.idText, e.dataSubject,
       e.dataObjectType ~ ":" ~ e.dataObjectId, e.accessedFields.join(", "),
-      e.purpose, e.channel, e.id.value
+      e.purpose, e.channel, e.id.idText
     ];
   return t;
 }
@@ -131,9 +135,9 @@ Table configChangeTable(const ConfigChangeLog[] logs) {
   t.headers = ["Time", "Changed By", "Type", "Object", "Changes", "Reason", "ID"];
   foreach (e; logs)
     t.rows ~= [
-      formatCliTime(e.timestamp), e.changedBy.value, e.configType, e.configObjectId,
+      formatCliTime(e.timestamp), e.changedBy.idText, e.configType, e.configObjectId,
       e.changes.map!(c => c.name ~ ": " ~ c.oldValue ~ " → " ~ c.newValue).join("; "),
-      e.reason, e.id.value
+      e.reason, e.id.idText
     ];
   return t;
 }
@@ -144,7 +148,7 @@ Table retentionTable(const RetentionPolicy[] policies) {
   foreach (p; policies)
     t.rows ~= [
       p.name, p.retentionDays.to!string, categoryNames(p.categories),
-      p.status.to!string, p.isDefault ? "yes" : "", p.id.value
+      p.status.to!string, p.isDefault ? "yes" : "", p.id.idText
     ];
   return t;
 }
@@ -155,7 +159,7 @@ Table exportTable(const ExportJob[] jobs) {
   foreach (j; jobs)
     t.rows ~= [
       formatCliTime(j.createdAt), j.format_.to!string, j.status.to!string,
-      j.totalRecords.to!string, categoryNames(j.categories), j.requestedBy.value, j.id.value
+      j.totalRecords.to!string, categoryNames(j.categories), j.requestedBy.idText, j.id.idText
     ];
   return t;
 }
@@ -171,7 +175,7 @@ Table auditConfigTable(const AuditConfig[] configs) {
     t.rows ~= [
       c.name, c.status.to!string, yn(c.logDataAccess), yn(c.logDataModification),
       yn(c.logSecurityEvents), yn(c.logConfigurationChanges), yn(c.enableDataMasking),
-      c.minimumSeverity.to!string, c.id.value
+      c.minimumSeverity.to!string, c.id.idText
     ];
   return t;
 }
@@ -180,7 +184,7 @@ Table auditConfigTable(const AuditConfig[] configs) {
 Table statisticsTable(const AuditStatistics s) {
   Table t;
   t.headers = ["Figure", "Value"];
-  t.rows ~= ["Tenant", s.tenantId.value];
+  t.rows ~= ["Tenant", s.tenantId.idText];
   t.rows ~= ["Audit entries", s.totalEntries.to!string];
   t.rows ~= ["Security events", s.securityEvents.to!string];
   t.rows ~= ["Failed security events", s.failedLogins.to!string];

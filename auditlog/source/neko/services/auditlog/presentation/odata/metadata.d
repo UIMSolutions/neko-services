@@ -6,7 +6,11 @@
 module neko.services.auditlog.presentation.odata.metadata;
 
 import std.array : appender;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
+import neko.services.auditlog.infrastructure.configuration;
 import neko.services.auditlog.presentation.odata.model;
 
 mixin(ShowModule!());

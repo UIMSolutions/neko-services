@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.write.audit_log;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -55,23 +58,24 @@ class WriteAuditLogUseCase : IWriteAuditLogUseCase {
     entry.userAgent = req.userAgent;
     entry.correlationId = req.correlationId;
     entry.originApp = req.originApp;
-    entry.timestamp = entry.createdAt;
+    entry.timestamp = entry.createdAt.stdTime;
 
     logRepo.save(entry);
     if (publisher !is null)
       publisher.publish(AuditTopics.entryWritten, entry.toJson);
 
-    return UsecaseResult(true, entry.id.value, "Audit log entry created");
+    return UsecaseResult(true, entry.id.idText, "Audit log entry created");
   }
 }
 ///
 unittest {
   mixin(ShowTest!("WriteAuditLogUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto logs = new AuditLogRepository();
   auto configs = new AuditConfigRepository();
   auto uc = new WriteAuditLogUseCase(logs, configs);
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
 
   WriteAuditLogRequest req;
   req.tenantId = tenant;

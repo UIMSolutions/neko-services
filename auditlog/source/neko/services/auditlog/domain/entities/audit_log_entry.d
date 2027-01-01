@@ -4,7 +4,8 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.auditlog.domain.entities.audit_log_entry;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
 
 mixin(ShowModule!());
 /// Core audit log record — an immutable chronological entry.
@@ -35,9 +36,9 @@ struct AuditLogEntry {
     auto attrs = attributes.map!(a => a.toJson()).array.toJson;
 
     return entityToJson
-      .set("userId", userId.value)
+      .set("userId", userId.idText)
       .set("userName", userName)
-      .set("serviceId", serviceId.value)
+      .set("serviceId", serviceId.idText)
       .set("serviceName", serviceName)
       .set("category", category.to!string)
       .set("severity", severity.to!string)
@@ -57,11 +58,11 @@ struct AuditLogEntry {
 
   static AuditLogEntry fromJson(Json json) {
     AuditLogEntry entry;
-    entry.id = AuditLogId(json.getString("id"));
-    entry.tenantId = TenantId(json.getString("tenantId"));
-    entry.userId = UserId(json.getString("userId"));
+    entry.id = toId!AuditLogId(json.getString("id"));
+    entry.tenantId = toId!TenantId(json.getString("tenantId"));
+    entry.userId = toId!UserId(json.getString("userId"));
     entry.userName = json.getString("userName");
-    entry.serviceId = ServiceId(json.getString("serviceId"));
+    entry.serviceId = toId!ServiceId(json.getString("serviceId"));
     entry.serviceName = json.getString("serviceName");
     entry.category = json.getString("category").to!AuditCategory;
     entry.severity = json.getString("severity").to!AuditSeverity;

@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.write.security_event;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -50,7 +53,7 @@ class WriteSecurityEventUseCase : IWriteSecurityEventUseCase {
     entry.ipAddress = req.ipAddress;
     entry.userAgent = req.userAgent;
     entry.correlationId = req.correlationId;
-    entry.timestamp = entry.createdAt;
+    entry.timestamp = entry.createdAt.stdTime;
     auditRepo.save(entry);
 
     auto secEvent = SecurityEvent(req.tenantId);
@@ -69,7 +72,7 @@ class WriteSecurityEventUseCase : IWriteSecurityEventUseCase {
     secEvent.timestamp = entry.timestamp;
     secRepo.save(secEvent);
 
-    return UsecaseResult(true, entry.id.value, "Security event recorded");
+    return UsecaseResult(true, entry.id.idText, "Security event recorded");
   }
 
   private string buildSecurityMessage(WriteSecurityEventRequest req) {
@@ -80,11 +83,12 @@ class WriteSecurityEventUseCase : IWriteSecurityEventUseCase {
 ///
 unittest {
   mixin(ShowTest!("WriteSecurityEventUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto logs = new AuditLogRepository();
   auto events = new SecurityEventRepository();
   auto uc = new WriteSecurityEventUseCase(logs, events);
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
 
   WriteSecurityEventRequest req;
   req.tenantId = tenant;

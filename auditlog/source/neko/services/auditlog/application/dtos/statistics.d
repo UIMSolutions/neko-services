@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.dtos.statistics;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -36,7 +39,7 @@ struct AuditStatistics {
     }
 
     return Json.emptyObject
-      .set("tenantId", tenantId.value)
+      .set("tenantId", tenantId.idText)
       .set("totalEntries", totalEntries)
       .set("byCategory", counts(byCategory))
       .set("bySeverity", counts(bySeverity))

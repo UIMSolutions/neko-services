@@ -3,9 +3,12 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-module neko.services.auditlog.domain.services.retention_enforcer;
+module neko.services.auditlog.application.services.retention_enforcer;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -73,12 +76,13 @@ class RetentionEnforcer {
 ///
 unittest {
   mixin(ShowTest!("RetentionEnforcer"));
+  import neko.services.auditlog.persistence;
 
   auto logs = new AuditLogRepository();
   auto policies = new RetentionPolicyRepository();
   auto enforcer = new RetentionEnforcer(logs, policies, new SecurityEventRepository(),
     new DataAccessLogRepository(), new ConfigChangeLogRepository());
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
 
   auto old = AuditLogEntry(tenant);
   old.timestamp = currentTimestamp() - 100 * RetentionEnforcer.hnsecsPerDay;

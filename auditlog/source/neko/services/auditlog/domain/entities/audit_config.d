@@ -4,7 +4,8 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 module neko.services.auditlog.domain.entities.audit_config;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
 
 mixin(ShowModule!());
 
@@ -40,7 +41,7 @@ struct AuditConfig {
     minimumSeverity = req.minimumSeverity;
     rateLimitPerSecond = req.rateLimitPerSecond > 0 ? req.rateLimitPerSecond
       : rateLimitPerSecond;
-    updatedAt = currentTimestamp();
+    updatedAt = currentTime();
 
   }
 
@@ -77,8 +78,8 @@ struct AuditConfig {
 
   static createFromJson(Json json) {
     AuditConfig cfg;
-    cfg.id = AuditConfigId(json.getString("id"));
-    cfg.tenantId = TenantId(json.getString("tenantId"));
+    cfg.id = toId!AuditConfigId(json.getString("id"));
+    cfg.tenantId = toId!TenantId(json.getString("tenantId"));
     cfg.name = json.getString("name");
     cfg.status = json.getString("status").to!ConfigStatus;
     cfg.logDataAccess = json.toBoolean("logDataAccess");
@@ -97,8 +98,8 @@ struct AuditConfig {
 ///
 unittest {
   AuditConfig config;
-  config.id = AuditConfigId("config1");
-  config.tenantId = TenantId("tenant1");
+  config.id = toId!AuditConfigId("config1");
+  config.tenantId = toId!TenantId("tenant1");
   config.name = "config1";
   config.status = ConfigStatus.enabled;
   config.logDataAccess = true;

@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.manage.exports;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -43,12 +46,12 @@ class ManageExportsUseCase : IManageExportsUseCase {
     job.totalRecords = logs.length;
     job.status = ExportStatus.completed;
     job.completedAt = currentTimestamp();
-    job.downloadUrl = "/api/v1/exports/" ~ job.id.value ~ "/download";
+    job.downloadUrl = "/api/v1/exports/" ~ job.id.idText ~ "/download";
 
     jobs.save(job);
     if (publisher !is null)
       publisher.publish(AuditTopics.exportCompleted, job.toJson);
-    return UsecaseResult(true, job.id.value, "Export completed");
+    return UsecaseResult(true, job.id.idText, "Export completed");
   }
 
   bool hasExport(TenantId tenantId, ExportJobId id) {
@@ -69,7 +72,7 @@ class ManageExportsUseCase : IManageExportsUseCase {
       return UsecaseResult(false, "", "Export job not found", 404);
 
     jobs.remove(job);
-    return UsecaseResult(true, job.id.value, "Export job deleted");
+    return UsecaseResult(true, job.id.idText, "Export job deleted");
   }
 
   string renderExport(TenantId tenantId, ExportJobId id) {
@@ -83,8 +86,8 @@ class ManageExportsUseCase : IManageExportsUseCase {
 
     string csv = "id,timestamp,category,severity,action,outcome,userId,userName,objectType,objectId,message\n";
     foreach (e; entries) {
-      csv ~= [e.id.value, e.timestamp.to!string, e.category.to!string, e.severity.to!string,
-        e.action.to!string, e.outcome.to!string, e.userId.value, e.userName,
+      csv ~= [e.id.idText, e.timestamp.to!string, e.category.to!string, e.severity.to!string,
+        e.action.to!string, e.outcome.to!string, e.userId.idText, e.userName,
         e.objectType, e.objectId, e.message].map!csvField.join(",") ~ "\n";
     }
     return csv;
@@ -103,23 +106,24 @@ class ManageExportsUseCase : IManageExportsUseCase {
 ///
 unittest {
   mixin(ShowTest!("ManageExportsUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto logs = new AuditLogRepository();
-  auto tenant = TenantId("t1");
+  auto tenant = toId!TenantId("t1");
   auto e = AuditLogEntry(tenant);
   e.message = "hello, world";
-  e.timestamp = e.createdAt;
+  e.timestamp = e.createdAt.stdTime;
   logs.save(e);
 
   auto uc = new ManageExportsUseCase(new ExportJobRepository(), logs);
   CreateExportJobRequest req;
   req.tenantId = tenant;
-  req.requestedBy = UserId("admin");
+  req.requestedBy = toId!UserId("admin");
   req.format_ = ExportFormat.csv;
   auto r = uc.createExport(req);
   assert(r.isSuccess);
-  assert(uc.getExport(tenant, ExportJobId(r.id)).totalRecords == 1);
+  assert(uc.getExport(tenant, toId!ExportJobId(r.id)).totalRecords == 1);
 
-  auto csv = uc.renderExport(tenant, ExportJobId(r.id));
+  auto csv = uc.renderExport(tenant, toId!ExportJobId(r.id));
   assert(csv.canFind("\"hello, world\""));
 }

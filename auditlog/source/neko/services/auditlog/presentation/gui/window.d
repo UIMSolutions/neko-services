@@ -12,7 +12,11 @@ module neko.services.auditlog.presentation.gui.window;
 
 version (Have_gtk_d):
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
+import neko.services.auditlog.infrastructure.configuration;
 import neko.services.auditlog.presentation.tabular;
 
 import gtk.Main;
@@ -150,7 +154,7 @@ class AuditLogWindow : MainWindow {
     super("Audit Log");
     this.ports = ports;
     this.config = config;
-    this.tenant = TenantId(tenantId);
+    this.tenant = toId!TenantId(tenantId);
     setDefaultSize(1280, 760);
     setPosition(GtkWindowPosition.CENTER);
 
@@ -192,11 +196,11 @@ class AuditLogWindow : MainWindow {
     refresh.addOnClicked((Button _) => refreshAll());
     header.packEnd(refresh);
 
-    tenantEntry = new Entry(tenant.value);
+    tenantEntry = new Entry(tenant.idText);
     tenantEntry.setPlaceholderText("tenant");
     tenantEntry.setWidthChars(14);
     tenantEntry.addOnActivate((Entry e) {
-      tenant = TenantId(e.getText().strip);
+      tenant = toId!TenantId(e.getText().strip);
       refreshAll();
     });
     header.packStart(new Label("Tenant"));
@@ -226,25 +230,25 @@ class AuditLogWindow : MainWindow {
     logs.addTool(limitEntry);
     logs.addAction("New Entry…", &newAuditLog);
     logs.addAction("Details", () => showDetails("Audit Log", logs.selectedId, (id) {
-        auto i = AuditLogId(id);
+        auto i = toId!AuditLogId(id);
         return ports.retrieveAuditLogs.hasAuditLog(tenant, i) ? ports.retrieveAuditLogs.getAuditLog(tenant, i).toJson : Json(null);
       }));
 
     security.addAction("Details", () => showDetails("Security Event", security.selectedId,
-        (id) => ports.browseRecords.getSecurityEvent(tenant, SecurityEventId(id)).toJson));
+        (id) => ports.browseRecords.getSecurityEvent(tenant, toId!SecurityEventId(id)).toJson));
     dataAccess.addAction("Details", () => showDetails("Data Access", dataAccess.selectedId,
-        (id) => ports.browseRecords.getDataAccessLog(tenant, DataAccessLogId(id)).toJson));
+        (id) => ports.browseRecords.getDataAccessLog(tenant, toId!DataAccessLogId(id)).toJson));
     configChanges.addAction("Details", () => showDetails("Configuration Change", configChanges.selectedId,
-        (id) => ports.browseRecords.getConfigChangeLog(tenant, ConfigChangeLogId(id)).toJson));
+        (id) => ports.browseRecords.getConfigChangeLog(tenant, toId!ConfigChangeLogId(id)).toJson));
 
     retention.addAction("New Policy…", &newRetentionPolicy);
     retention.addAction("Delete", () {
       auto id = retention.selectedId;
       if (id.length && confirm("Delete retention policy " ~ id ~ "?"))
-        report(ports.manageRetention.deletePolicy(tenant, RetentionPolicyId(id)));
+        report(ports.manageRetention.deletePolicy(tenant, toId!RetentionPolicyId(id)));
     });
     retention.addAction("Enforce Retention Now", () {
-      if (confirm("Permanently remove audit data older than the retention period of tenant '" ~ tenant.value ~ "'?"))
+      if (confirm("Permanently remove audit data older than the retention period of tenant '" ~ tenant.idText ~ "'?"))
         report(ports.enforceRetention.enforce(tenant));
     });
 
@@ -256,7 +260,7 @@ class AuditLogWindow : MainWindow {
     exports.addAction("Delete", () {
       auto id = exports.selectedId;
       if (id.length && confirm("Delete export " ~ id ~ "?"))
-        report(ports.manageExports.deleteExport(tenant, ExportJobId(id)));
+        report(ports.manageExports.deleteExport(tenant, toId!ExportJobId(id)));
     });
   }
 
@@ -278,9 +282,9 @@ class AuditLogWindow : MainWindow {
   void refreshAll() {
     foreach (p; pages)
       guarded(&p.reload);
-    header.setTitle("Audit Log — " ~ tenant.value);
+    header.setTitle("Audit Log — " ~ tenant.idText);
     if (status !is null)
-      status.push(0, "Tenant '%s' refreshed at %s".format(tenant.value,
+      status.push(0, "Tenant '%s' refreshed at %s".format(tenant.idText,
           formatCliTime(Clock.currStdTime)));
   }
 
@@ -393,10 +397,10 @@ class AuditLogWindow : MainWindow {
     r.severity = v["Severity"].toAuditSeverity;
     r.action = v["Action"].toAuditAction;
     r.outcome = v["Outcome"].toAuditOutcome;
-    r.userId = UserId(v["User"]);
+    r.userId = toId!UserId(v["User"]);
     r.objectType = v["Object Type"];
     r.objectId = v["Object ID"];
-    r.serviceId = ServiceId("auditlog-gui");
+    r.serviceId = toId!ServiceId("auditlog-gui");
     r.originApp = "uim-auditlog-gui";
     report(ports.writeAuditLog.writeAuditLog(r));
   }
@@ -428,9 +432,9 @@ class AuditLogWindow : MainWindow {
     if (exists)
       cur = ports.manageAuditConfig.getAuditConfig(tenant);
     else
-      cur.name = tenant.value ~ " audit configuration";
+      cur.name = tenant.idText ~ " audit configuration";
 
-    auto v = form("Audit Configuration — " ~ tenant.value, [
+    auto v = form("Audit Configuration — " ~ tenant.idText, [
         ["Name", cur.name], ["Masked fields", cur.maskedFields.join(", ")],
         ["Excluded services", cur.excludedServices.join(", ")],
         ["Minimum severity", cur.minimumSeverity.to!string],
@@ -493,7 +497,7 @@ class AuditLogWindow : MainWindow {
   protected void createExport(ExportFormat format) {
     CreateExportJobRequest r;
     r.tenantId = tenant;
-    r.requestedBy = UserId("gui");
+    r.requestedBy = toId!UserId("gui");
     r.format_ = format;
     report(ports.manageExports.createExport(r));
   }
@@ -502,17 +506,17 @@ class AuditLogWindow : MainWindow {
     auto id = exports.selectedId;
     if (id.length == 0)
       return message(GtkMessageType.INFO, "Select an export first.");
-    auto job = ports.manageExports.getExport(tenant, ExportJobId(id));
+    auto job = ports.manageExports.getExport(tenant, toId!ExportJobId(id));
     auto chooser = new FileChooserDialog("Save Export", this, FileChooserAction.SAVE,
       ["Cancel", "Save"], [ResponseType.CANCEL, ResponseType.ACCEPT]);
     chooser.setDoOverwriteConfirmation(true);
-    chooser.setCurrentName("auditlog-" ~ tenant.value ~ "." ~ job.format_.to!string);
+    chooser.setCurrentName("auditlog-" ~ tenant.idText ~ "." ~ job.format_.to!string);
     if (chooser.run() == ResponseType.ACCEPT) {
       auto file = chooser.getFilename();
       guarded(() {
         import std.file : write;
 
-        auto content = ports.manageExports.renderExport(tenant, ExportJobId(id));
+        auto content = ports.manageExports.renderExport(tenant, toId!ExportJobId(id));
         write(file, content);
         status.push(0, "Saved %d bytes to %s".format(content.length, file));
       });

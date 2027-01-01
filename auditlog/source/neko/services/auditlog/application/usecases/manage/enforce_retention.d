@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.manage.enforce_retention;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -27,7 +30,7 @@ class EnforceRetentionUseCase : IEnforceRetentionUseCase {
 
     auto outcome = enforcer.enforceForTenant(tenantId);
     auto data = Json.emptyObject
-      .set("tenantId", tenantId.value)
+      .set("tenantId", tenantId.idText)
       .set("cutoff", outcome.cutoff)
       .set("retentionDays", outcome.retentionDays)
       .set("removed", outcome.removed);
@@ -35,7 +38,7 @@ class EnforceRetentionUseCase : IEnforceRetentionUseCase {
     if (publisher !is null)
       publisher.publish(AuditTopics.retentionEnforced, data);
 
-    return UsecaseResult(true, tenantId.value,
+    return UsecaseResult(true, tenantId.idText,
       "Removed %d expired records".format(outcome.removed), 0, data);
   }
 }

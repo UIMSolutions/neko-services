@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.application.usecases.write.config_change;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -38,7 +41,7 @@ class WriteConfigChangeUseCase : IWriteConfigChangeUseCase {
     }
     auto changes = AuditPolicy.mask(cfg, req.changes);
 
-    auto entry = AuditLogEntry(req.tenantId, AuditLogId(generateId), req.changedBy);
+    auto entry = AuditLogEntry(req.tenantId, toId!AuditLogId(generateId), req.changedBy);
     entry.userId = req.changedBy;
     entry.category = AuditCategory.configuration;
     entry.severity = AuditSeverity.info;
@@ -47,12 +50,12 @@ class WriteConfigChangeUseCase : IWriteConfigChangeUseCase {
     entry.objectType = req.configType;
     entry.objectId = req.configObjectId;
     entry.message = "Configuration change: %s / %s by %s".format(req.configType,
-      req.configObjectId, req.changedBy.value);
+      req.configObjectId, req.changedBy.idText);
     entry.attributes = changes;
-    entry.timestamp = entry.createdAt;
+    entry.timestamp = entry.createdAt.stdTime;
     auditRepo.save(entry);
 
-    auto ccLog = ConfigChangeLog(req.tenantId, ConfigChangeLogId(generateId), req.changedBy);
+    auto ccLog = ConfigChangeLog(req.tenantId, toId!ConfigChangeLogId(generateId), req.changedBy);
     ccLog.auditLogId = entry.id;
     ccLog.changedBy = req.changedBy;
     ccLog.configType = req.configType;
@@ -62,21 +65,22 @@ class WriteConfigChangeUseCase : IWriteConfigChangeUseCase {
     ccLog.timestamp = entry.timestamp;
     cclRepo.save(ccLog);
 
-    return UsecaseResult(true, entry.id.value, "Configuration change recorded");
+    return UsecaseResult(true, entry.id.idText, "Configuration change recorded");
   }
 }
 ///
 unittest {
   mixin(ShowTest!("WriteConfigChangeUseCase"));
+  import neko.services.auditlog.persistence;
 
   auto logs = new AuditLogRepository();
   auto ccl = new ConfigChangeLogRepository();
   auto uc = new WriteConfigChangeUseCase(logs, ccl);
 
   WriteConfigChangeLogRequest req;
-  req.tenantId = TenantId("t1");
+  req.tenantId = toId!TenantId("t1");
   req.configType = "security_policy";
-  req.changedBy = UserId("admin");
+  req.changedBy = toId!UserId("admin");
   assert(uc.writeChange(req).isSuccess);
   assert(uc.writeChange(req).isSuccess);
   assert(ccl.countByTenant(req.tenantId) == 2);

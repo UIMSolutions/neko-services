@@ -6,17 +6,19 @@
 module neko.services.auditlog.ports.repositories.config_change_logs;
 
 // 
-// import neko.services.auditlog;import neko.services.auditlog.domain.entities.config_change_log;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
 
 mixin(ShowModule!());
 /// Port for persisting configuration change log records.
 @safe:
 interface IConfigChangeLogRepository : ITenantRepository!(ConfigChangeLog, ConfigChangeLogId) {
   
-  bool existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  ConfigChangeLog findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  void removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  bool toId!existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  ConfigChangeLog toId!findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  void toId!removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
   
   size_t countByUser(TenantId tenantId, UserId changedBy);
   ConfigChangeLog[] findByUser(TenantId tenantId, UserId changedBy);

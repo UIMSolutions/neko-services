@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.ports.usecases.browse_audit_records;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
 
 mixin(ShowModule!());
 

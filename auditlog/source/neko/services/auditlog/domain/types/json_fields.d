@@ -4,9 +4,10 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 /// Defensive accessors for record fields (missing or mistyped fields fall back to defaults).
-module neko.services.auditlog.persistence.mappers.json_fields;
+module neko.services.auditlog.domain.types.json_fields;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
 
 mixin(ShowModule!());
 
@@ -71,11 +72,11 @@ E fieldEnum(E)(Json record, string key, E defaultValue) {
 /// Write the TenantEntity base fields.
 Json baseRecord(T)(const ref T entity) {
   auto r = Json.emptyObject;
-  r["id"] = entity.id.value;
-  r["tenantId"] = entity.tenantId.value;
-  r["createdBy"] = entity.createdBy.value;
+  r["id"] = entity.id.idText;
+  r["tenantId"] = entity.tenantId.idText;
+  r["createdBy"] = entity.createdBy.idText;
   r["createdAt"] = entity.createdAt;
-  r["updatedBy"] = entity.updatedBy.value;
+  r["updatedBy"] = entity.updatedBy.idText;
   r["updatedAt"] = entity.updatedAt;
   return r;
 }
@@ -83,11 +84,11 @@ Json baseRecord(T)(const ref T entity) {
 /// Read the TenantEntity base fields.
 void readBase(T)(ref T entity, Json r) {
   alias TId = typeof(entity.id);
-  entity.id = TId(fieldString(r, "id"));
-  entity.tenantId = TenantId(fieldString(r, "tenantId"));
-  entity.createdBy = UserId(fieldString(r, "createdBy"));
+  entity.id = toId!TId(fieldString(r, "id"));
+  entity.tenantId = toId!TenantId(fieldString(r, "tenantId"));
+  entity.createdBy = toId!UserId(fieldString(r, "createdBy"));
   entity.createdAt = fieldLong(r, "createdAt");
-  entity.updatedBy = UserId(fieldString(r, "updatedBy"));
+  entity.updatedBy = toId!UserId(fieldString(r, "updatedBy"));
   entity.updatedAt = fieldLong(r, "updatedAt");
 }
 

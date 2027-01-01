@@ -8,7 +8,10 @@ module neko.services.auditlog.infrastructure.configuration.config;
 import std.file : exists, readText, thisExePath;
 import std.path : buildPath, dirName;
 import std.process : environment;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.infrastructure;
 
 mixin(ShowModule!());
 

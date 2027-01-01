@@ -1,5 +1,8 @@
 module neko.services.auditlog.application.dtos.securityevent;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application;
 
 mixin(ShowModule!());
 
@@ -25,7 +28,7 @@ struct WriteSecurityEventRequest {
 
     // Json toJson() const {
     //     return Json.emptyObject
-    //         .set("tenantId", tenantId.value)
+    //         .set("tenantId", tenantId.idText)
     //         .set("userId", userId)
     //         .set("userName", userName)
     //         .set("eventType", eventType)

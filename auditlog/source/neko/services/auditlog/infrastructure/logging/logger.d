@@ -6,7 +6,10 @@
 module neko.services.auditlog.infrastructure.logging.logger;
 
 import vibe.core.log : LogLevel, setLogLevel;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.infrastructure;
 
 mixin(ShowModule!());
 

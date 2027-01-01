@@ -5,11 +5,12 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.repositories.security_event;
 
-// import neko.services.auditlog.domain.entities.security_event;
-// import neko.services.auditlog.ports.repositories.security_events;
 // 
 // 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 
@@ -25,20 +26,20 @@ class SecurityEventRepository : TenantRepository!(SecurityEvent, SecurityEventId
 
 
   // #region ByAuditLogId
-  bool existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+  bool toId!existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
     return findByTenant(tenantId).any!(e => e.auditLogId == auditLogId);
   }
 
-  SecurityEvent findByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+  SecurityEvent toId!findByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
     foreach (e; findByTenant(tenantId))
       if (e.auditLogId == auditLogId)
         return e;
     return SecurityEvent.init;
   }
 
-  void removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
-    if (existsByAuditLogId(tenantId, auditLogId)) {
-      remove(findByAuditLogId(tenantId, auditLogId));
+  void toId!removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId) {
+    if (toId!existsByAuditLogId(tenantId, auditLogId)) {
+      remove(toId!findByAuditLogId(tenantId, auditLogId));
     }
   }
   // #endregion ByAuditLogId

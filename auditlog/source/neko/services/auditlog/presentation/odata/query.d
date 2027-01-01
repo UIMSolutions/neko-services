@@ -14,7 +14,11 @@ module neko.services.auditlog.presentation.odata.query;
 
 import std.ascii : isAlphaNum, isDigit, isWhite;
 import std.uni : toLower, toUpper;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
+import neko.services.auditlog.infrastructure.configuration;
 
 mixin(ShowModule!());
 
@@ -38,7 +42,7 @@ abstract class FilterNode {
 class LiteralNode : FilterNode {
   Json value;
   this(Json value) {
-    this.value = value;
+    this.idText = value;
   }
 
   override Json evaluate(Json row) const {

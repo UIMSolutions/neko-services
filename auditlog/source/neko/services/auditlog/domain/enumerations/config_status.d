@@ -5,7 +5,8 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.domain.enumerations.config_status;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
 
 mixin(ShowModule!());
 

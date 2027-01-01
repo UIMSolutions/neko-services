@@ -7,7 +7,11 @@
 ///   positional arguments, --key=value, --key value and boolean --flag.
 module neko.services.auditlog.presentation.cli.args;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
+import neko.services.auditlog.infrastructure.configuration;
 
 mixin(ShowModule!());
 

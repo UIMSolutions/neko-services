@@ -6,7 +6,10 @@
 module neko.services.auditlog.infrastructure.security.identity;
 
 import std.base64 : Base64URLNoPadding;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.infrastructure;
 
 mixin(ShowModule!());
 
@@ -51,17 +54,17 @@ RequestIdentity resolveIdentity(string authorizationHeader, string tenantHeader,
     auto claims = decodeJwtClaims(authorizationHeader["Bearer ".length .. $].strip);
     if (claims.type == Json.Type.object) {
       identity.fromToken = true;
-      identity.tenantId = TenantId(claims.fieldString("zid"));
+      identity.tenantId = toId!TenantId(claims.fieldString("zid"));
       identity.userName = claims.fieldString("user_name");
-      identity.userId = UserId(claims.fieldString("user_id", identity.userName));
+      identity.userId = toId!UserId(claims.fieldString("user_id", identity.userName));
       identity.scopes = claims.fieldStrings("scope");
     }
   }
 
   if (identity.tenantId.isEmpty)
-    identity.tenantId = TenantId(tenantHeader.length > 0 ? tenantHeader : defaultTenant);
+    identity.tenantId = toId!TenantId(tenantHeader.length > 0 ? tenantHeader : defaultTenant);
   if (identity.userId.isEmpty && userHeader.length > 0) {
-    identity.userId = UserId(userHeader);
+    identity.userId = toId!UserId(userHeader);
     identity.userName = userHeader;
   }
   return identity;
@@ -77,14 +80,14 @@ unittest {
 
   auto fromToken = resolveIdentity("Bearer " ~ token, "", "", "default");
   assert(fromToken.fromToken);
-  assert(fromToken.tenantId.value == "tenant-a");
+  assert(fromToken.tenantId.idText == "tenant-a");
   assert(fromToken.userName == "jane");
   assert(fromToken.scopes == ["auditlog.Read"]);
 
   auto fromHeader = resolveIdentity("", "t2", "bob", "default");
   assert(!fromHeader.fromToken);
-  assert(fromHeader.tenantId.value == "t2");
-  assert(fromHeader.userId.value == "bob");
+  assert(fromHeader.tenantId.idText == "t2");
+  assert(fromHeader.userId.idText == "bob");
 
-  assert(resolveIdentity("", "", "", "default").tenantId.value == "default");
+  assert(resolveIdentity("", "", "", "default").tenantId.idText == "default");
 }

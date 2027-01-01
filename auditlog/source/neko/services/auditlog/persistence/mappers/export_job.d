@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.mappers.export_job;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 
@@ -14,7 +17,7 @@ mixin(ShowModule!());
 struct ExportJobMapper {
   static Json toRecord(const ExportJob e) {
     auto r = baseRecord(e);
-    r["requestedBy"] = e.requestedBy.value;
+    r["requestedBy"] = e.requestedBy.idText;
     r["format"] = e.format_.to!string;
     r["status"] = e.status.to!string;
     r["categories"] = categoriesToJson(e.categories);
@@ -30,7 +33,7 @@ struct ExportJobMapper {
   static ExportJob fromRecord(Json r) {
     ExportJob e;
     readBase(e, r);
-    e.requestedBy = UserId(fieldString(r, "requestedBy"));
+    e.requestedBy = toId!UserId(fieldString(r, "requestedBy"));
     e.format_ = fieldEnum!ExportFormat(r, "format", ExportFormat.json);
     e.status = fieldEnum!ExportStatus(r, "status", ExportStatus.pending);
     e.categories = categoriesFromJson(r, "categories");

@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.mappers.audit_log_entry;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 
@@ -14,9 +17,9 @@ mixin(ShowModule!());
 struct AuditLogEntryMapper {
   static Json toRecord(const AuditLogEntry e) {
     auto r = baseRecord(e);
-    r["userId"] = e.userId.value;
+    r["userId"] = e.userId.idText;
     r["userName"] = e.userName;
-    r["serviceId"] = e.serviceId.value;
+    r["serviceId"] = e.serviceId.idText;
     r["serviceName"] = e.serviceName;
     r["category"] = e.category.to!string;
     r["severity"] = e.severity.to!string;
@@ -38,9 +41,9 @@ struct AuditLogEntryMapper {
   static AuditLogEntry fromRecord(Json r) {
     AuditLogEntry e;
     readBase(e, r);
-    e.userId = UserId(fieldString(r, "userId"));
+    e.userId = toId!UserId(fieldString(r, "userId"));
     e.userName = fieldString(r, "userName");
-    e.serviceId = ServiceId(fieldString(r, "serviceId"));
+    e.serviceId = toId!ServiceId(fieldString(r, "serviceId"));
     e.serviceName = fieldString(r, "serviceName");
     e.category = fieldEnum!AuditCategory(r, "category", AuditCategory.securityEvents);
     e.severity = fieldEnum!AuditSeverity(r, "severity", AuditSeverity.info);
@@ -63,7 +66,7 @@ struct AuditLogEntryMapper {
 unittest {
   mixin(ShowTest!("AuditLogEntryMapper"));
 
-  auto e = AuditLogEntry(TenantId("t1"));
+  auto e = AuditLogEntry(toId!TenantId("t1"));
   e.category = AuditCategory.dataModification;
   e.severity = AuditSeverity.critical;
   e.action = AuditAction.delete_;

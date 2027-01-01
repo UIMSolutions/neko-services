@@ -5,17 +5,19 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.ports.repositories.data_access_logs;
 
-// import neko.services.auditlog.domain.entities.data_access_log;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
 
 mixin(ShowModule!());
 /// Port for persisting data access log records.
 @safe:
 interface IDataAccessLogRepository : ITenantRepository!(DataAccessLog, DataAccessLogId) {
 
-  bool existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  DataAccessLog findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
-  void removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  bool toId!existsByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  DataAccessLog toId!findByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
+  void toId!removeByAuditLogId(TenantId tenantId, AuditLogId auditLogId);
 
   size_t countByAccessor(TenantId tenantId, UserId accessedBy);
   DataAccessLog[] findByAccessor(TenantId tenantId, UserId accessedBy);

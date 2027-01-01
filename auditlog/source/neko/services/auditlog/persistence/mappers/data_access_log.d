@@ -5,7 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.persistence.mappers.data_access_log;
 
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.persistence;
 
 mixin(ShowModule!());
 
@@ -14,8 +17,8 @@ mixin(ShowModule!());
 struct DataAccessLogMapper {
   static Json toRecord(const DataAccessLog e) {
     auto r = baseRecord(e);
-    r["auditLogId"] = e.auditLogId.value;
-    r["accessedBy"] = e.accessedBy.value;
+    r["auditLogId"] = e.auditLogId.idText;
+    r["accessedBy"] = e.accessedBy.idText;
     r["dataSubject"] = e.dataSubject;
     r["dataObjectType"] = e.dataObjectType;
     r["dataObjectId"] = e.dataObjectId;
@@ -29,8 +32,8 @@ struct DataAccessLogMapper {
   static DataAccessLog fromRecord(Json r) {
     DataAccessLog e;
     readBase(e, r);
-    e.auditLogId = AuditLogId(fieldString(r, "auditLogId"));
-    e.accessedBy = UserId(fieldString(r, "accessedBy"));
+    e.auditLogId = toId!AuditLogId(fieldString(r, "auditLogId"));
+    e.accessedBy = toId!UserId(fieldString(r, "accessedBy"));
     e.dataSubject = fieldString(r, "dataSubject");
     e.dataObjectType = fieldString(r, "dataObjectType");
     e.dataObjectId = fieldString(r, "dataObjectId");

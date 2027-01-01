@@ -5,8 +5,10 @@
 *****************************************************************************************************************/
 module neko.services.auditlog.ports.repositories.audit_configs;
 
-// import neko.services.auditlog.domain.entities.audit_config;
-import neko.services.auditlog;
+import neko.service;
+import neko.services.auditlog.domain;
+import neko.services.auditlog.ports;
+import neko.services.auditlog.application.dtos;
 
 mixin(ShowModule!());
 /// Port for persisting tenant-level audit configurations.

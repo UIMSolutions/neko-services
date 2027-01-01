@@ -6,7 +6,7 @@
 module neko.services.auditlog;
 
 public {
-  import neko.services.service;
+  import neko.service;
 
   import neko.services.auditlog.domain;
   import neko.services.auditlog.ports;

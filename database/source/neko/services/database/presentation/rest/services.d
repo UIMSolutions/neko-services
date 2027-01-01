@@ -790,7 +790,13 @@ unittest {
         assert(statusOf({ client!ISqlRestApi(tinaToken).execute("SELECT * FROM t JOIN hidden h ON t.id = h.x", "", ""); }) == 403);
         assert(statusOf({ client!ISqlRestApi(tinaToken).execute("DELETE FROM t", "", ""); }) == 403);
         assert(statusOf({ client!IUserRestApi(tinaToken).roles(); }) == 403);
-        assert(client!IAuthRestApi(token).me().permissions.length == 21); // admin: alle Mandantenrechte
+        // Pin the actual tenant grants, including both model grants and no server permissions.
+        assert(client!IAuthRestApi(token).me().permissions == [
+            "select", "insert", "update", "delete", "drop", "create", "transact", "maintain",
+            "manageBackups", "replicate", "manageReplication", "manageAccess", "viewLogs", "manageLogs",
+            "execute", "manageProcedures", "monitor", "manageWorkloads", "manageViews", "manageBindings",
+            "manageDataProducts", "readModels", "createModels"
+        ]);
         assert(statusOf({ users.removeRole("clerk"); }) == 400); // noch verwendet
         users.setGrants("tina", []);
         assert(tinaTables.list().length == 0); // ohne Freigaben sieht sie nichts

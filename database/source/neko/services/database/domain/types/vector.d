@@ -4,7 +4,7 @@
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 /// REAL_VECTOR, the type of the HANA Cloud vector engine: embeddings as single-precision numbers, kept as the text
-/// "[0.1,0.2,0.3]", and the two measures of similarity search.
+/// "[0.1,0.2,0.3]", and measures of similarity search.
 module neko.services.database.domain.types.vector;
 
 import std.algorithm : map;
@@ -65,6 +65,22 @@ double l2Distance(const float[] a, const float[] b) {
     return sqrt(sum);
 }
 
+/// Additional measures adapted from uim-databases/vector for REAL_VECTOR.
+double manhattanDistance(const float[] a, const float[] b) {
+    import std.math : abs;
+    checkDimensions(a, b);
+    double sum = 0;
+    foreach (i, x; a) sum += abs(cast(double)x - b[i]);
+    return sum;
+}
+
+double dotProduct(const float[] a, const float[] b) {
+    checkDimensions(a, b);
+    double sum = 0;
+    foreach (i, x; a) sum += cast(double)x * b[i];
+    return sum;
+}
+
 private void checkDimensions(const float[] a, const float[] b) {
     enforce(a.length == b.length, "The vectors have different dimensions: " ~ a.length.to!string ~ " and " ~ b.length.to!string);
 }
@@ -84,5 +100,9 @@ unittest {
     assert(isClose(cosineSimilarity([1, 0], [1, 1]), 0.70710678, 1e-6) && cosineSimilarity([2, 0], [1, 0]) == 1);
     assert(isNaN(cosineSimilarity([0, 0], [1, 0])));
     assert(l2Distance([0, 0], [3, 4]) == 5);
+    assert(manhattanDistance([1, 3], [3, 0]) == 5);
+    assert(dotProduct([1, -2], [3, 4]) == -5);
+    assertThrown(dotProduct([1], []));
+    assertThrown(manhattanDistance([], [1]));
     assertThrown(l2Distance([1], [1, 2]));
 }

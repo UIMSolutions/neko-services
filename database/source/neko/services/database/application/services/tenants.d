@@ -168,6 +168,14 @@ final class TenantDatabases : ISqlUseCase, IBackupUseCase, IBackupScheduler, IRe
                     ~ ". Stop the replication to change data.");
     }
 
+    /// Apply the same current-session and replica checks to non-SQL writes.
+    void requireModelWriter(string tenant) {
+        auto e = engine();
+        if (current().tenant != tenant)
+            throw new AccessDenied("Wrong tenant");
+        requireWritable(e);
+    }
+
     // ISqlUseCase
     QueryResult execute(string sql) {
         return executeIn("", sql);

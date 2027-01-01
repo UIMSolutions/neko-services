@@ -47,6 +47,8 @@ enum Permission {
     manageViews, /// Calculation Views anlegen, ändern und löschen (Abfragen prüfen die Tabellenrechte)
     manageBindings, /// Anwendungen binden und Bindungen lösen (legt technische Benutzer an)
     manageDataProducts, /// Datenprodukte installieren und entfernen
+    readModels, /// Lokale Datenmodelle des Mandanten lesen
+    createModels, /// Neue Einträge in lokalen Datenmodellen anlegen
 }
 
 /// Name eines Rechts in APIs und Dateien.
@@ -78,7 +80,8 @@ enum PermissionSet tenantPermissions = PermissionSet.of(Permission.select, Permi
         Permission.delete_, Permission.drop, Permission.create, Permission.transact, Permission.maintain,
         Permission.manageBackups, Permission.replicate, Permission.manageReplication, Permission.manageAccess,
         Permission.viewLogs, Permission.manageLogs, Permission.execute, Permission.manageProcedures, Permission.monitor,
-        Permission.manageWorkloads, Permission.manageViews, Permission.manageBindings, Permission.manageDataProducts);
+        Permission.manageWorkloads, Permission.manageViews, Permission.manageBindings, Permission.manageDataProducts,
+        Permission.readModels, Permission.createModels);
 
 /// Menge von Rechten.
 struct PermissionSet {

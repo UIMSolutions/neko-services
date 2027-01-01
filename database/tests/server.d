@@ -23,14 +23,15 @@ private struct Reply {
     string text, location, cookie, cookies, csp;
 }
 
-private Reply send(string url, HTTPMethod method = HTTPMethod.GET, string form = "", string[string] headers = null) @safe {
+private Reply send(string url, HTTPMethod method = HTTPMethod.GET, string form = "", string[string] headers = null,
+        string mime = "application/x-www-form-urlencoded") @safe {
     Reply r;
     requestHTTP(url, (scope HTTPClientRequest req) {
         req.method = method;
         foreach (k, v; headers)
             req.headers[k] = v;
         if (method != HTTPMethod.GET)
-            req.writeBody(cast(const(ubyte)[]) form, "application/x-www-form-urlencoded");
+            req.writeBody(cast(const(ubyte)[]) form, mime);
     }, (scope HTTPClientResponse res) {
         r.status = res.statusCode;
         r.location = res.headers.get("Location", "");
@@ -80,6 +81,42 @@ unittest {
         assert(statusOf({ (new HdbClient(url)).login("b", "boss", "correct-horse-a1234"); }) == 401);
         assert(statusOf({ system.tables.list(); }) == 403);
         assert(statusOf({ a.tenants.list(); }) == 403);
+
+        // REST and OData must see the same checkpoint through the same tenant grants.
+        Reply model(HdbClient client, string path, string body = "") {
+            return send(url ~ path, body.length ? HTTPMethod.POST : HTTPMethod.GET, body,
+                ["Authorization": "Bearer " ~ client.token], "application/json");
+        }
+        enum rest = "/api/v1/models/";
+        enum cloud = "/odata/v4/cloud/";
+        enum entry = `{"id":"k","value":"only-a"}`;
+        assert(send(url ~ rest ~ "keys").status == 401);
+        assert(send(url ~ cloud ~ "ModelKeys").status == 401);
+        assert(model(system, rest ~ "keys").status == 403);
+        assert(!model(system, cloud ~ "$metadata").text.canFind("ModelKeys"));
+        a.users.create("modelreader", "reader-test-12345", "viewer");
+        auto reader = new HdbClient(url);
+        reader.login("a", "modelreader", "reader-test-12345");
+        assert(model(reader, rest ~ "keys").status == 403);
+        assert(model(reader, rest ~ "keys", entry).status == 403);
+        assert(!model(reader, cloud ~ "$metadata").text.canFind("ModelKeys"));
+        assert(model(reader, cloud ~ "ModelKeys").status == 404);
+        assert(model(a, cloud ~ "$metadata").text.canFind("ModelSeries"));
+        assert(model(a, rest ~ "keys", entry).status == 201);
+        assert(model(a, cloud ~ "ModelKeys", entry).status == 409);
+        assert(model(a, cloud ~ "ModelKeys('k')").text.canFind("only-a"));
+        assert(model(b, cloud ~ "ModelKeys('k')").status == 404);
+        assert(model(b, rest ~ "keys").status == 200 && !model(b, rest ~ "keys").text.canFind("only-a"));
+        assert(model(b, rest ~ "keys", `{"id":"z","value":"bad","tenant":"a"}`).status == 400);
+        assert(model(a, cloud ~ "ModelDocuments", `{"id":"d","value":"{}"}`).status == 201);
+        assert(model(a, rest ~ "documents").text.canFind(`"d"`));
+        assert(model(a, rest ~ "nodes", `{"id":"x","value":"[]"}`).status == 201);
+        assert(model(a, cloud ~ "ModelNodes/$count").text == "1");
+        assert(model(a, rest ~ "locations", `{"id":"l","value":"{}"}`).status == 400);
+        assert(model(a, cloud ~ "ModelLocations/$count").text == "0");
+        assert(model(a, cloud ~ "ModelSeries", entry).status == 405);
+        assert(model(a, rest ~ "series").status == 200);
+        reader.logout();
 
         a.sql.execute("CREATE TABLE t (id INTEGER, name VARCHAR)");
         a.sql.execute("INSERT INTO t VALUES (1, 'Zoë')");

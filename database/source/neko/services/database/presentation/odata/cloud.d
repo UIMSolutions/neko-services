@@ -17,6 +17,8 @@ module neko.services.database.presentation.odata.cloud;
 
 import neko.services.database.domain;
 import neko.services.database.ports;
+import neko.services.database.ports.usecases.models;
+import neko.services.database.presentation.rest.cloud : modelInput, modelJson;
 import neko.services.database.presentation.odata.errors;
 import neko.services.database.presentation.rest.cloud : CloudUseCases, calcView, instancePatch, instanceSpec, valueJson,
     workloadClass, workloadMapping;
@@ -224,6 +226,15 @@ final class CloudODataController {
 
     // --- Modell ---
 
+    private EntitySetDef modelSet(Principal actor, ModelKind kind, string name, string typeName) {
+        auto set = EntitySetDef(name, typeName, "id",
+            [EdmProperty("id", "Edm.String", false), EdmProperty("value", "Edm.String", false)],
+            "Tenant local models", () => u.models.list(actor, kind).map!(r => modelJson(r)).array);
+        if (kind != ModelKind.series && actor.can(Permission.createModels))
+            set.create = (Json j) => modelJson(u.models.create(actor, kind, modelInput(j)));
+        return set;
+    }
+
     EntitySetDef[] entitySets(Principal actor) {
         EntitySetDef[] sets;
         if (actor.isSystem) {
@@ -235,6 +246,13 @@ final class CloudODataController {
                     (string k, Json j) => instanceRow(i.updateInstance(actor, k, instancePatch(fromOData(j)))),
                     (string k) { i.deleteInstance(actor, k); });
             return sets;
+        }
+        if (u.models !is null && actor.can(Permission.readModels)) {
+            sets ~= modelSet(actor, ModelKind.keys, "ModelKeys", "ModelKey");
+            sets ~= modelSet(actor, ModelKind.documents, "ModelDocuments", "ModelDocument");
+            sets ~= modelSet(actor, ModelKind.locations, "ModelLocations", "ModelLocation");
+            sets ~= modelSet(actor, ModelKind.nodes, "ModelNodes", "ModelNode");
+            sets ~= modelSet(actor, ModelKind.series, "ModelSeries", "ModelTimeSeries");
         }
         if (auto w = u.workloads) {
             sets ~= EntitySetDef("WorkloadClasses", "WorkloadClass", "name", [EdmProperty("name", "Edm.String", false),

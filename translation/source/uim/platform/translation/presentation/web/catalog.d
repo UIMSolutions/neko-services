@@ -113,7 +113,8 @@ const(UiResource)* uiResourceOfType(string type) {
 }
 
 /// Media types of documents offered by the forms.
-immutable string[] documentTypes = ["text/plain", "text/html", "text/markdown", "application/json", "text/x-java-properties"];
+immutable string[] documentTypes = ["text/plain", "text/html", "text/markdown", "application/json", "text/x-java-properties",
+  "application/x-xliff+xml"];
 
 private UiResource[] buildResources() {
   auto status = UiColumn("status", "field.status", "status");
@@ -144,7 +145,10 @@ private UiResource[] buildResources() {
           onlyValue: "git"),
         UiField("baseBranch", "field.baseBranch", onlyField: "projectType", onlyValue: "git", value: "main"),
         UiField("abapSystemId", "field.abapSystemId", required: true, onlyField: "projectType", onlyValue: "abap"), source, provider, subject,
-        UiField("targetLanguages", "field.targetLanguages", "multi", true, options: languages, prefix: "language."), description
+        UiField("companyMltrId", "term.mltr", "ref", source: "mltrs"),
+        UiField("targetLanguages", "field.targetLanguages", "multi", true, options: languages, prefix: "language."), description,
+        UiField("reviewRequired", "field.reviewRequired", "bool"), UiField("postEditingRequired", "field.postEditingRequired", "bool"),
+        UiField("escapeNonAscii", "field.escapeNonAscii", "bool")
       ],
       actions: [
         UiAction("ActivateTranslationProject", "ui.activate", "player-play", ["draft"]),
@@ -185,6 +189,13 @@ private UiResource[] buildResources() {
         subject, UiField("mandatory", "field.mandatory", "bool"), UiField("caseSensitive", "field.caseSensitive", "bool"),
         UiField("context", "field.context", "area")
       ]),
+    UiResource("mltrs", "CompanyMltrs", "mltr", "mltr", "translation", "database", readScope, writeScope, filter: "status",
+      filterValues: domainEnumValues!MltrStatus,
+      columns: [
+        UiColumn("name", "field.name", sub: "description"), status, UiColumn("sourceLanguage", "field.sourceLanguage"),
+        UiColumn("targetLanguages", "field.targetLanguages", "texts"), UiColumn("unitCount", "nav.texts")
+      ],
+      fields: [name, description], actions: [UiAction("ActivateCompanyMltr", "ui.activate", "player-play")]),
     UiResource("jobs", "TranslationJobs", "job", "job", "translation", "clock-play", readScope, writeScope, order: "createdAt",
       descending: true, filter: "status", filterValues: domainEnumValues!JobStatus, noEdit: true, owner: "projectId",
       columns: [

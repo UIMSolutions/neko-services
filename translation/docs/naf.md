@@ -23,7 +23,10 @@ Translation Hub
 ├── C1.3  Glossary           company terms, mandatory or preferred, per language pair and subject area
 ├── C1.4  Insight            key figures, estimated quality, notifications, central search, audit log
 ├── C1.5  Administration     tenants with plans and quotas, users, roles, built-in login or XSUAA
-└── C1.6  Data               backup and restore, export and import (JSON, YAML, CSV, .properties)
+├── C1.6  Data               backup and restore, export and import (JSON, YAML, CSV, .properties)
+├── C1.7  Company MLTR       own translations from XLIFF files, used before every other provider
+├── C1.8  Files              software files of projects, post-editing and review, translated files as ZIP
+└── C1.9  SAP APIs           software and document translation as in SAP Translation Hub
 ```
 
 ### C2 — Enterprise vision
@@ -43,12 +46,15 @@ Translation Hub
 | Projects | `/projects` | `TranslationProjects` |
 | Texts | `/texts` | `ProjectTexts` |
 | Glossary | `/glossaries` | `GlossaryEntries` |
+| Company MLTR | `/company-mltrs`, with `/{id}/files` | `CompanyMltrs`, `ActivateCompanyMltr` |
 | Jobs | `/jobs`, `/process-jobs` | `TranslationJobs`, `ProcessJobs` |
 | Translation | `/translate`, `/documents/translate` | `TranslateTexts`, `TranslateDocument` |
 | Reference data | `/languages`, `/domains`, `/text-types`, `/providers` | `Languages` and others |
 | Insight | `/statistics`, `/notifications`, `/search` | `Statistics` |
 | Data | `/export`, `/import`, `/backup`, `/restore` | – |
 | Administration | `/tenants`, `/users`, `/roles`, `/logs`, `/settings` | `Tenants`, `Users`, `Roles`, `LogEntries`, `Settings` |
+| Software translation as SAP | `/translationhub/api/v2/*` (own root) | – |
+| Document translation as SAP | `/document-translation/api/v1/*` (own root) | – |
 | Login | `/auth/*` (own root) | – |
 | Health | `/health`, `/health/live`, `/health/ready` (own root) | – |
 | Web console | `/ui/*` (own root; not in the program `service`; the only service in desktop mode) | – |
@@ -75,6 +81,20 @@ stateDiagram-v2
         pending --> cancelled: cancel
         failed --> pending: retry
         cancelled --> pending: retry
+    }
+    state "Translation in a project with post-editing" as T {
+        [*] --> inPostEditing: translate or change
+        inPostEditing --> inReview: finish post-editing
+        inReview --> reviewed: confirm
+        inReview --> inPostEditing: send back
+        reviewed --> inPostEditing: send back
+    }
+    state "Company MLTR" as M {
+        state "draft" as md
+        state "active" as ma
+        [*] --> md: create
+        md --> ma: activate, files are consistent
+        ma --> md: file added or removed
     }
 ```
 
@@ -103,6 +123,8 @@ flowchart LR
 |---|---|
 | Translation project | owns texts; has one source and several target languages, a provider and a subject area |
 | Project text | belongs to a project; holds one translation per target language, with quality and review |
+| Project file | belongs to a project of the type file; its texts belong to it, too |
+| Company MLTR | owns XLIFF files with units of one language pair; used by projects |
 | Glossary entry | term of a language pair, for one subject area or all |
 | Translation job | translates a project, a list of texts or a document |
 | Tenant | owns all of the above and its users, roles, log entries and settings; has a plan |
@@ -113,6 +135,8 @@ flowchart LR
 - Archived projects are read-only. A project with an open job cannot be deleted.
 - The source language is fixed once a project has texts. A changed source text loses its translations.
 - Reviewed translations are not replaced by the machine.
+- A company MLTR has one source language and is used only while it is active; one that a project uses cannot be deleted.
+- Names in uploaded files cannot leave their folder; office files are unpacked up to 100 MiB.
 - Quotas of the plan apply to projects, texts and users.
 - The tenant comes from the token; suspended tenants are refused, also in running sessions.
 
@@ -122,7 +146,7 @@ flowchart LR
 
 | Resource | Details |
 |---|---|
-| Server process | `neko-translation-server`: console, texts and API; port 8096, on 127.0.0.1 unless configured |
+| Server process | `neko-translation-server`: console, texts and API; HTTP (port 8096), HTTPS or both (8443), on 127.0.0.1 unless configured |
 | Service process | `neko-translation-service`: the same without the console |
 | Client | `neko-translation-cli`: REST client without storage and business logic |
 | Library | for other D programs; also holds the typed client |
@@ -151,6 +175,7 @@ flowchart LR
 | AD-10 | The REST contract is a `vibe.web.rest` interface for clients; the server answers with the engine shared with OData | typed clients, while query options, PATCH and scopes stay the same on both interfaces; tests call a running service through the interface |
 | AD-11 | Liveness does not depend on the storage, readiness does | a failed database must not restart all processes |
 | AD-12 | Inner layers import neither vibe.d nor the framework; a test reads all imports | the rules hold without a review |
+| AD-13 | The SAP APIs are controllers over the same use cases | their paths, error codes and limits stay out of the inner layers |
 
 ### A7 — Standards
 

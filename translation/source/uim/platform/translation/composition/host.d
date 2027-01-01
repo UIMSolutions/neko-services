@@ -10,7 +10,8 @@
 ///   host.start();
 ///   scope (exit) host.stop();
 ///
-/// Paths: /ui (web console), /api/v1/translation (REST), /odata/v4/translation, /auth, /health.
+/// Paths: /ui (web console), /api/v1/translation (REST), /odata/v4/translation, /auth, /health, and those of the
+/// SAP Translation Hub: /translationhub/api/v2 and /document-translation/api/v1.
 /// The mode "service" has no web console; the desktop has nothing but the console and /health.
 module uim.platform.translation.composition.host;
 
@@ -48,7 +49,7 @@ class TranslationHost {
   TranslationContainer container;
   protected TranslationConfig config;
   protected File lock;
-  protected HTTPListener listener;
+  protected HTTPListener[] listeners; /// HTTP, then HTTPS, as far as they are on
   protected bool listening;
   protected JobWorker worker;
   protected size_t active; /// requests without an answer yet
@@ -70,34 +71,66 @@ class TranslationHost {
     auto uploads = [config.restPath ~ "/import", config.restPath ~ "/restore"];
     static if (hasConsole)
       uploads ~= [consolePath ~ "/data/import", consolePath ~ "/data/restore"];
-    auto settings = new HTTPServerSettings;
-    settings.port = config.port;
-    settings.bindAddresses = [config.host];
-    settings.maxRequestSize = config.maxUploadBytes + formOverhead;
-    if (config.usesTls) {
-      settings.tlsContext = createTLSContext(TLSContextKind.server);
-      settings.tlsContext.useCertificateChainFile(config.tlsCertFile);
-      settings.tlsContext.usePrivateKeyFile(config.tlsKeyFile);
-    }
     auto router = routes();
     auto guarded = withBodyLimit(withAccessGuard(&router.handleRequest, security, container.ports),
-      (string path) => uploads.canFind(path) ? config.maxUploadBytes + formOverhead : config.maxRequestBytes);
-    listener = listenHTTP(settings, counted(withRequestLogging(withLanguage(guarded, config.defaultLanguage), config.serviceName)));
+      (string path) => uploads.canFind(path) || isUploadPath(path, config.restPath) ? config.maxUploadBytes + formOverhead : config.maxRequestBytes);
+    auto handler = counted(withRequestLogging(withLanguage(guarded, config.defaultLanguage), config.serviceName));
+
+    HTTPListener listen(ushort port, bool tls) {
+      auto settings = new HTTPServerSettings;
+      settings.port = port;
+      settings.bindAddresses = [config.host];
+      settings.maxRequestSize = config.maxUploadBytes + formOverhead;
+      if (tls) {
+        settings.tlsContext = createTLSContext(TLSContextKind.server);
+        settings.tlsContext.useCertificateChainFile(config.tlsCertFile);
+        settings.tlsContext.usePrivateKeyFile(config.tlsKeyFile);
+      }
+      return listenHTTP(settings, handler);
+    }
+
+    scope (failure) // not only one of the two
+      closeListeners();
+    if (config.httpEnabled)
+      listeners ~= listen(config.port, false);
+    if (config.httpsEnabled)
+      listeners ~= listen(config.httpsPort, true);
     listening = true;
     worker = new JobWorker(container.ports.jobs, &container.workerTenants);
     if (config.jobIntervalSeconds > 0)
       worker.start(config.jobIntervalSeconds);
     new LogRetentionWorker(container.ports.auditLog, &container.workerTenants).start();
     logServiceEvent("info", "listening", Json([
-        "mode": Json(config.mode), "scheme": Json(config.usesTls ? "https" : "http"), "host": Json(config.host), "port": Json(port),
+        "mode": Json(config.mode), "host": Json(config.host), "http": config.httpEnabled ? Json(httpPort) : Json(false),
+        "https": config.httpsEnabled ? Json(httpsPort) : Json(false),
         "storage": Json(config.storage), "security": Json(security.mode), "console": Json(withConsole ? consoleRoot : ""),
         "rest": Json(config.isDesktop ? "" : config.restPath), "odata": Json(config.isDesktop ? "" : config.odataPath)
       ]));
   }
 
-  /// The port in use; it differs from the configured one if that is 0.
-  ushort port() const @trusted {
-    return (cast() listener).bindAddresses[0].port;
+  /// The port in use, of HTTP if it is on; it differs from the configured one if that is 0.
+  ushort port() const {
+    return portOf(0);
+  }
+
+  /// 0 = HTTP is off.
+  ushort httpPort() const {
+    return config.httpEnabled ? portOf(0) : 0;
+  }
+
+  /// 0 = HTTPS is off.
+  ushort httpsPort() const {
+    return config.httpsEnabled ? portOf(listeners.length - 1) : 0;
+  }
+
+  private ushort portOf(size_t index) const @trusted {
+    return (cast() listeners[index]).bindAddresses[0].port;
+  }
+
+  private void closeListeners() {
+    foreach (l; listeners)
+      l.stopListening();
+    listeners = null;
   }
 
   /// End in an orderly way: report "not ready", take no new connections, finish the running requests.
@@ -109,7 +142,7 @@ class TranslationHost {
     if (config.shutdownDelaySeconds > 0)
       sleep(config.shutdownDelaySeconds.seconds);
     worker.stop();
-    listener.stopListening();
+    closeListeners();
     auto end = MonoTime.currTime + config.shutdownGraceSeconds.seconds;
     while ((active > 0 || worker.isRunning) && MonoTime.currTime < end)
       sleep(20.msecs);
@@ -139,6 +172,9 @@ class TranslationHost {
       new AuthController(container.ports, security, config.defaultLanguage).registerRoutes(router);
       new TranslationRestController(container.engine, container.ports, security, config.restPath, config.maxRequestBytes,
         config.maxUploadBytes).registerRoutes(router);
+
+      new SoftwareTranslationController(ports: container.ports, security: security, maxBody: config.maxRequestBytes).registerRoutes(router);
+      new DocumentTranslationController(ports: container.ports, security: security, maxBody: config.maxUploadBytes).registerRoutes(router);
 
       auto odata = new ODataController(container.engine, config.odataPath, config.defaultTenant);
       odata.verifier = security.verifier;

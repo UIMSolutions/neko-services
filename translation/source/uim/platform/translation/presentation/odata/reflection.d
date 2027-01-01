@@ -19,7 +19,7 @@ mixin(ShowModule!());
 @safe:
 
 /// Attributes holding a std time (long): an ISO time in rows.
-enum string[] timeAttributes = ["lastTranslatedAt", "translatedAt", "startedAt", "completedAt"];
+enum string[] timeAttributes = ["lastTranslatedAt", "translatedAt", "startedAt", "completedAt", "activatedAt"];
 
 /// Members every entity has; the model declares them separately.
 enum string[] auditAttributes = ["tenantId", "id", "createdBy", "createdAt", "updatedBy", "updatedAt"];

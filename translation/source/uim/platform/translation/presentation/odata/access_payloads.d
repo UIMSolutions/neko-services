@@ -62,7 +62,8 @@ TranslateTextsRequest translateTextsRequest(const RequestContext ctx, bool enfor
 TranslateDocumentRequest translateDocumentRequest(const RequestContext ctx, bool enforce, Json p) {
   auto type = textOf(p, "contentType");
   return TranslateDocumentRequest(tenantOf(ctx), callerOf(ctx, enforce), textOf(p, "sourceLanguage"), textOf(p, "targetLanguage"),
-    textOf(p, "content"), type.length ? type : "text/plain", textOf(p, "provider"), textOf(p, "domainName"));
+    textOf(p, "content"), type.length ? type : "text/plain", textOf(p, "provider"), textOf(p, "domainName"),
+    textOf(p, "encoding"));
 }
 
 CreateUserRequest createUserRequest(const RequestContext ctx, Json p) {

@@ -76,7 +76,10 @@ struct TranslationConfig {
   string adminPassword; /// "" = generated and logged once
   uint passwordIterations = 120_000; /// PBKDF2 rounds
   TranslationPolicy policy;
-  string tlsCertFile; /// PEM certificate chain; with tlsKeyFile: HTTPS
+  bool httpEnabled = true;
+  bool httpsEnabled; /// needs tlsCertFile and tlsKeyFile
+  ushort httpsPort = 8443; /// port is that of HTTP
+  string tlsCertFile; /// PEM certificate chain
   string tlsKeyFile;
   long shutdownDelaySeconds; /// answer on, but report not ready, so that a load balancer looks elsewhere first
   long shutdownGraceSeconds = 8; /// then finish running requests for so long
@@ -97,8 +100,9 @@ struct TranslationConfig {
     return StorageSettings(storage, dataFile, sqliteFile, postgresUrl, mongoUri, mongoDatabase);
   }
 
-  bool usesTls() const {
-    return tlsCertFile.length > 0;
+  /// Are HTTP and HTTPS offered side by side?
+  bool isDual() const {
+    return httpEnabled && httpsEnabled;
   }
 
   /// Effective configuration with secrets masked.
@@ -154,6 +158,9 @@ Json defaultConfigJson() {
   j["maxTextLength"] = d.policy.limits.maxTextLength;
   j["maxBatchSize"] = d.policy.limits.maxBatchSize;
   j["maxDocumentLength"] = d.policy.limits.maxDocumentLength;
+  j["httpEnabled"] = ""; // "" = see readProtocols
+  j["httpsEnabled"] = "";
+  j["httpsPort"] = "";
   j["tlsCertFile"] = d.tlsCertFile;
   j["tlsKeyFile"] = d.tlsKeyFile;
   j["shutdownDelaySeconds"] = d.shutdownDelaySeconds;
@@ -266,9 +273,7 @@ TranslationConfig loadTranslationConfig(Json[string] overrides = null, string co
   c.host = text(j, "host", c.host);
   if ("application" in j && c.host == "127.0.0.1")
     c.host = "0.0.0.0"; // Cloud Foundry routes to the container from outside
-  auto port = number(j, "port", c.port);
-  check(port >= 0 && port <= ushort.max, "port", "must be between 1 and 65535, or 0 for a free one");
-  c.port = cast(ushort) port;
+  c.port = portOf(j, "port", c.port);
   c.storage = text(j, "storage", c.storage);
   c.storage = c.storage.strip.toLower;
   c.dataFile = text(j, "dataFile", c.dataFile);
@@ -320,6 +325,7 @@ TranslationConfig loadTranslationConfig(Json[string] overrides = null, string co
   c.policy.defaultLanguage = c.defaultLanguage;
   c.tlsCertFile = text(j, "tlsCertFile", c.tlsCertFile);
   c.tlsKeyFile = text(j, "tlsKeyFile", c.tlsKeyFile);
+  readProtocols(c, j);
   c.shutdownDelaySeconds = number(j, "shutdownDelaySeconds", c.shutdownDelaySeconds);
   c.shutdownGraceSeconds = number(j, "shutdownGraceSeconds", c.shutdownGraceSeconds);
   validateConfig(c);
@@ -334,9 +340,37 @@ TranslationConfig loadTranslationConfig(Json[string] overrides = null, string co
     c.policy.singleUser = true;
     c.host = "127.0.0.1";
     c.port = 0; // a free one
+    c.httpEnabled = true;
+    c.httpsEnabled = false;
     c.tlsCertFile = c.tlsKeyFile = "";
   }
   return c;
+}
+
+/// Which of HTTP and HTTPS are offered. What is not set: HTTPS with a certificate, HTTP without HTTPS. HTTPS alone
+/// uses "port" unless "httpsPort" is set; next to HTTP it uses 8443.
+private void readProtocols(ref TranslationConfig c, Json j) {
+  c.httpsEnabled = switchOf(j, "httpsEnabled", c.tlsCertFile.length > 0);
+  c.httpEnabled = switchOf(j, "httpEnabled", !c.httpsEnabled);
+  auto chosen = "httpsPort" in j && !(j["httpsPort"].type == Json.Type.string && text(j, "httpsPort", "").strip.length == 0);
+  c.httpsPort = chosen ? portOf(j, "httpsPort", c.httpsPort) : c.httpEnabled ? c.httpsPort : c.port;
+}
+
+private ushort portOf(Json j, string key, ushort fallback) {
+  auto port = number(j, key, fallback);
+  check(port >= 0 && port <= ushort.max, key, "must be between 1 and 65535, or 0 for a free one");
+  return cast(ushort) port;
+}
+
+/// true or false, also as text; "" = fallback. Anything else stops the start: a typo must not open a port.
+private bool switchOf(Json j, string key, bool fallback) {
+  if (key !in j)
+    return fallback;
+  if (j[key].type == Json.Type.bool_)
+    return j[key].get!bool;
+  auto value = j[key].type == Json.Type.string ? j[key].get!string.strip.toLower : j[key].toString;
+  check(["", "true", "false"].canFind(value), key, "must be true or false, not '" ~ value ~ "'");
+  return value.length ? value == "true" : fallback;
 }
 
 private void between(string key, long value, long least, long most) {
@@ -359,6 +393,9 @@ void validateConfig(const TranslationConfig c) {
   }
   check(isValidId(c.defaultTenant), "defaultTenant", "'" ~ c.defaultTenant ~ "' is not a valid tenant id");
   check(c.restPath != c.odataPath, "odataPath", "must differ from restPath");
+  check(c.httpEnabled || c.httpsEnabled, "httpEnabled", "HTTP and HTTPS are both off: nobody could reach the service");
+  check(!c.httpsEnabled || c.isDesktop || c.tlsCertFile.length, "tlsCertFile", "needed for HTTPS, with tlsKeyFile");
+  check(!c.isDual || c.port == 0 || c.port != c.httpsPort, "httpsPort", "must differ from the port of HTTP");
   check((c.tlsCertFile.length > 0) == (c.tlsKeyFile.length > 0), "tlsKeyFile", "tlsCertFile and tlsKeyFile belong together");
   check(c.jwtSecret.length == 0 || c.jwtSecret.length >= 32, "jwtSecret", "must have at least 32 characters");
   between("maxRequestBytes", c.maxRequestBytes, 4096, 1L << 30);
@@ -382,6 +419,11 @@ private long number(Json j, string key, long fallback) {
     return fallback;
   if (j[key].type == Json.Type.int_)
     return j[key].get!long;
+  if (j[key].type == Json.Type.string) // an environment variable without a number as default
+    try
+      return text(j, key, "").strip.to!long;
+    catch (ConvException) { // refused below
+    }
   if (j[key].type == Json.Type.float_)
     return cast(long) j[key].get!double;
   check(j[key].type != Json.Type.string, key, "'" ~ text(j, key, "") ~ "' is not a number");
@@ -410,13 +452,48 @@ unittest {
   auto c = loadTranslationConfig(o, "/nonexistent");
   assert(c.port == 9001 && c.storage == "memory" && c.odataPath == "/odata/v4/th");
   assert(c.toMaskedJson()["port"].get!long == 9001);
-  assert(!c.usesTls && c.providers.length == 4 && c.policy.limits.maxBatchSize == 100);
+  assert(c.httpEnabled && !c.httpsEnabled && c.providers.length == 4 && c.policy.limits.maxBatchSize == 100);
   assert(c.host == "127.0.0.1" && c.authMode == "jwt" && c.policy.providerTenant == "default");
   o["authMode"] = "open";
   o["requireAuthentication"] = true;
   o["adminPassword"] = "correct horse";
   c = loadTranslationConfig(o, "/nonexistent");
   assert(c.authMode == "jwt" && c.toMaskedJson()["adminPassword"].get!string == "***");
+}
+
+/// HTTP and HTTPS are switched on and off.
+unittest {
+  TranslationConfig load(Json[string] o, bool certificate = true) {
+    if (certificate)
+      foreach (key; ["tlsCertFile", "tlsKeyFile"])
+        o[key] = Json("x.pem");
+    return loadTranslationConfig(o, "/nonexistent");
+  }
+
+  bool refused(Json[string] o, string variable, bool certificate = true) {
+    try
+      load(o, certificate);
+    catch (Exception e)
+      return e.msg.startsWith("TRANSLATION_" ~ variable ~ ": ");
+    return false;
+  }
+
+  auto on = Json("true"), off = Json(false);
+  auto c = load(null);
+  assert(!c.httpEnabled && c.httpsEnabled && c.httpsPort == 8096, "a certificate alone means HTTPS only, on the port");
+  c = load(["httpEnabled": on]);
+  assert(c.isDual && c.port == 8096 && c.httpsPort == 8443);
+  c = load(["httpsEnabled": on]);
+  assert(!c.httpEnabled && c.httpsEnabled, "HTTP is not opened without being asked for");
+  c = load(["httpsEnabled": off]);
+  assert(c.httpEnabled && !c.httpsEnabled, "the certificate may stay");
+  c = load(["httpEnabled": off, "httpsPort": Json("9443")]);
+  assert(!c.httpEnabled && c.httpsPort == 9443);
+  assert(refused(["httpEnabled": off], "HTTP_ENABLED", false) && refused(["httpEnabled": off, "httpsEnabled": off], "HTTP_ENABLED"));
+  assert(refused(["httpsEnabled": on], "TLS_CERT_FILE", false) && refused(["httpsEnabled": Json("yes")], "HTTPS_ENABLED"));
+  assert(refused(["httpEnabled": on, "httpsPort": Json(8096)], "HTTPS_PORT") && refused(["httpsPort": Json("x")], "HTTPS_PORT"));
+  c = load(["mode": Json("desktop"), "httpEnabled": off]);
+  assert(c.httpEnabled && !c.httpsEnabled, "the window needs HTTP on the loopback");
 }
 
 /// Errors name the variable; bound services; the desktop.

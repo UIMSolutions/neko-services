@@ -27,6 +27,8 @@ interface IManageProjects : IManageResource!(TranslationProject, TranslationProj
   TranslationProject translate(TenantId t, TranslationProjectId id, bool force, const Caller caller);
   /// By id or unique name; throws notFound.
   TranslationProject resolve(TenantId t, string idOrName, const Caller caller);
+  /// The next free id for programs that expect numbers.
+  string nextNumber(TenantId t, const Caller caller);
 }
 
 interface IManageProjectTexts : IManageResource!(ProjectText, ProjectTextId, ProjectTextInput) {
@@ -39,6 +41,10 @@ interface IManageProjectTexts : IManageResource!(ProjectText, ProjectTextId, Pro
   ProjectText putTranslations(TenantId t, ProjectTextId id, const TextTranslation[] translations, const Caller caller);
   /// Confirm the translation into a language ("" = all).
   ProjectText review(TenantId t, ProjectTextId id, string language, const Caller caller);
+  /// The post-editing of a language ("" = all) is finished; the review can start.
+  ProjectText finishPostEditing(TenantId t, ProjectTextId id, string language, const Caller caller);
+  /// Back to the post-editing.
+  ProjectText sendBack(TenantId t, ProjectTextId id, string language, const Caller caller);
   /// Many changes in one piece: the progress of the projects is computed once, at the end.
   void bulk(scope void delegate() @safe work);
 }
@@ -57,5 +63,6 @@ interface IManageJobs : IManageResource!(TranslationJob, TranslationJobId, JobIn
 
 interface ITranslate {
   TranslateTextsResult translateTexts(TranslateTextsRequest r);
+  /// Without a source language it is recognized.
   DocumentTranslationResult translateDocument(TranslateDocumentRequest r);
 }

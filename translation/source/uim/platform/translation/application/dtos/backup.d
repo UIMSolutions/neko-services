@@ -19,7 +19,10 @@ struct TenantData {
   TenantId tenantId;
   TranslationProject[] projects;
   ProjectText[] texts;
+  ProjectFile[] files;
   GlossaryEntry[] glossary;
+  CompanyMltr[] mltrs;
+  MltrFile[] mltrFiles;
   TranslationJob[] jobs;
   Role[] roles;
   UserAccount[] users;
@@ -36,7 +39,7 @@ struct TenantData {
 
   /// The names of the lists above.
   enum string[] listNames = [
-      "projects", "texts", "glossary", "jobs", "roles", "users", "logs", "settings", "tenants"
+      "projects", "texts", "files", "glossary", "mltrs", "mltrFiles", "jobs", "roles", "users", "logs", "settings", "tenants"
     ];
 }
 

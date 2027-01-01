@@ -49,6 +49,8 @@ class ProjectTranslationService {
     GlossaryEntry[][string] terms;
     foreach (lang; languages)
       terms[lang] = translator.termsFor(project.tenantId, project.sourceLanguage, lang, project.domainName, project.provider);
+    auto memory = project.companyMltrId.length ? new CompanyMemory(repos, project.tenantId, CompanyMltrId(project.companyMltrId),
+      project.sourceLanguage) : null;
     auto now = clock.now;
     foreach (text; texts) {
       run.texts++;
@@ -57,6 +59,17 @@ class ProjectTranslationService {
         auto existing = translationFor(text.translations, lang);
         if (existing.reviewed || (existing.text.length > 0 && !force))
           continue;
+        auto known = memory is null ? MemoryHit.init : memory.find(text.sourceText, lang, project.domainName, text.textTypeCode);
+        if (known.text.length) {
+          auto tooLong = text.maxLength > 0 && known.text.walkLength > text.maxLength;
+          auto quality = tooLong ? truncatedQuality : companyMltrQuality;
+          text.translations = withTranslation(text.translations, TextTranslation(lang, tooLong ? known.text.to!dstring[0 .. text.maxLength]
+              .to!string : known.text, TranslationProvider.companyMltr, quality, 0, false, now));
+          run.translations++;
+          run.scores ~= quality;
+          run.characters += text.sourceText.walkLength;
+          continue;
+        }
         auto r = translator.translate(text.sourceText, project.sourceLanguage, lang, project.provider, project.domainName,
           text.textType, text.maxLength, terms[lang]);
         text.translations = withTranslation(text.translations, TextTranslation(lang, r.translatedText, project.provider,

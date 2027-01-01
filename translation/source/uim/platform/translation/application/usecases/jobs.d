@@ -49,7 +49,7 @@ class ManageJobsUseCase : ResourceInteractor!(TranslationJob, TranslationJobId, 
   }
 
   protected override JobInput toInput(const TranslationJob e) {
-    return JobInput(e.jobType, e.projectId.value, e.sourceLanguage, e.targetLanguage, e.provider, e.domainName, e.contentType, e.content);
+    return JobInput(e.jobType, e.projectId.value, e.sourceLanguage, e.targetLanguage, e.provider, e.domainName, e.contentType, e.content, e.encoding, e.fileName, e.fileId.value, e.temporary);
   }
 
   protected override void fromInput(TenantId t, ref TranslationJob e, JobInput i, bool creating, const Caller caller) {
@@ -67,13 +67,31 @@ class ManageJobsUseCase : ResourceInteractor!(TranslationJob, TranslationJobId, 
       e.provider = project.provider;
       e.domainName = project.domainName;
       projectName = project.name;
+      if (i.fileId.length) {
+        auto file = repos.files.findById(t, ProjectFileId(i.fileId));
+        if (file.isNull || file.projectId != project.id)
+          throw TranslationException.notFound("file", i.fileId);
+        e.fileId = file.id;
+      }
     } else {
       e.sourceLanguage = normalizeLanguage(i.sourceLanguage);
       e.provider = parseDomainEnumOr!TranslationProvider(i.provider, policyOf(t).limits.defaultProvider, "provider");
       e.domainName = i.domainName.strip.toUpper;
       e.contentType = i.contentType.strip.length ? i.contentType.strip : "text/plain";
       e.content = i.content;
-      e.characterCount = i.content.walkLength;
+      e.encoding = e.jobType == JobType.document ? i.encoding.strip : "";
+      e.fileName = i.fileName.strip;
+      e.temporary = i.temporary;
+      auto type = e.jobType == JobType.document ? e.contentType : "text/plain";
+      completeLanguages(e.content, type, e.encoding, e.sourceLanguage, e.targetLanguage);
+      if (e.encoding.length || e.temporary || e.sourceLanguage.length == 0) { // what is broken is refused at once
+        requireText(e.content, "content");
+        auto d = openDocument(e.content, type, e.encoding, e.targetLanguage, policy.limits.maxDocumentLength);
+        e.characterCount = d.characters;
+        if (e.sourceLanguage.length == 0)
+          e.sourceLanguage = recognizedLanguage(d.sample);
+      } else
+        e.characterCount = i.content.walkLength;
       if (e.characterCount > policy.limits.maxDocumentLength)
         throw TranslationException.invalid("error.tooLong", "@field.content", policy.limits.maxDocumentLength.to!string);
     }
@@ -102,6 +120,7 @@ class ManageJobsUseCase : ResourceInteractor!(TranslationJob, TranslationJobId, 
   JobRunReport processPending(TenantId t, size_t limit, const Caller caller) {
     caller.require(writeScope);
     JobRunReport report;
+    removeExpired(t, caller);
     // jobs that a stopped process left behind
     foreach (j; repos.jobs.findByStatus(t, JobStatus.processing))
       if (now - j.startedAt > staleJobSeconds * hnsecsPerSecondL) {
@@ -125,6 +144,21 @@ class ManageJobsUseCase : ResourceInteractor!(TranslationJob, TranslationJobId, 
     return report;
   }
 
+  private long[TenantId] lastCleaning;
+
+  /// Temporary documents that are too old, looked for once per hour.
+  private void removeExpired(TenantId t, const Caller caller) {
+    enum hour = 3600 * hnsecsPerSecondL;
+    if (now - lastCleaning.get(t, 0) < hour)
+      return;
+    lastCleaning[t] = now;
+    foreach (j; repos.jobs.findAll(t))
+      if (j.temporary && j.status != JobStatus.processing && now - j.createdAt > temporaryJobDays * 24 * hour) {
+        repos.jobs.removeById(t, j.id);
+        emit("job.expired", t, caller.user, j.id.value, auditData(j));
+      }
+  }
+
   /// Process one job; a failure is stored in the job.
   protected TranslationJob run(TranslationJob j, const Caller caller) {
     j.status = JobStatus.processing;
@@ -139,7 +173,7 @@ class ManageJobsUseCase : ResourceInteractor!(TranslationJob, TranslationJobId, 
         project.requireWritable();
         if (project.status == ProjectStatus.draft)
           project = projects.activate(j.tenantId, project.id, caller);
-        auto r = service.translate(project, repos.texts.findByProject(j.tenantId, project.id),
+        auto r = service.translate(project, repos.texts.findByProject(j.tenantId, project.id).filter!(x => j.fileId.isNull || x.fileId == j.fileId).array,
           j.targetLanguage.length ? [j.targetLanguage] : project.targetLanguages, false, caller.user);
         j.characterCount = r.characters;
         j.qualityScore = averageQuality(r.scores);
@@ -147,7 +181,7 @@ class ManageJobsUseCase : ResourceInteractor!(TranslationJob, TranslationJobId, 
         j.statusMessage = "%d translation(s) for %d text(s)".format(r.translations, r.texts);
       } else {
         auto r = translator.translateDocument(j.tenantId, j.content, j.contentType, j.sourceLanguage, j.targetLanguage, j.provider,
-          j.domainName);
+          j.domainName, j.encoding);
         j.translatedContent = r.translatedContent;
         j.qualityScore = r.qualityScore;
         j.glossaryHits = r.glossaryHits;

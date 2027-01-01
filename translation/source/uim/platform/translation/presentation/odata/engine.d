@@ -137,7 +137,8 @@ ODataEngine translationEngine(TranslationPorts ports, IClock clock, size_t maxPa
     .provide("ProjectTexts", resource!(ProjectText, ProjectTextId, ProjectTextInput)(ports.texts, &ownedRow!ProjectText))
     .provide("GlossaryEntries", resource!(GlossaryEntry, GlossaryEntryId, GlossaryEntryInput)(ports.glossary,
       delegate Json delegate(GlossaryEntry) @safe(const RequestContext) => delegate Json(GlossaryEntry e) { auto j = entityRow(e); j["name"] = e.name; return j; }))
-    .provide("TranslationJobs", resource!(TranslationJob, TranslationJobId, JobInput)(ports.jobs, &ownedRow!TranslationJob));
+    .provide("TranslationJobs", resource!(TranslationJob, TranslationJobId, JobInput)(ports.jobs, &ownedRow!TranslationJob))
+    .provide("CompanyMltrs", resource!(CompanyMltr, CompanyMltrId, CompanyMltrInput)(ports.mltrs, &plainRow!CompanyMltr));
 
   /// Reference data.
   PortProvider catalog(T)(T[] delegate() @safe values) {
@@ -202,6 +203,10 @@ ODataEngine translationEngine(TranslationPorts ports, IClock clock, size_t maxPa
   onText("TranslateProjectText", (t, id, p, who) => ports.texts.translate(t, id, who));
   onText("SetTranslationProjectText", (t, id, p, who) => ports.texts.setTranslation(t, id, textOf(p, "language"), textOf(p, "text"), who));
   onText("ReviewProjectText", (t, id, p, who) => ports.texts.review(t, id, textOf(p, "language"), who));
+  onText("FinishPostEditingProjectText", (t, id, p, who) => ports.texts.finishPostEditing(t, id, textOf(p, "language"), who));
+  onText("SendBackProjectText", (t, id, p, who) => ports.texts.sendBack(t, id, textOf(p, "language"), who));
+  onAction("ActivateCompanyMltr", (const RequestContext ctx, Json p) => entityRow(ports.mltrs.activate(tenantOf(ctx),
+      CompanyMltrId(textOf(p, "id")), caller(ctx))));
   onJob("ProcessTranslationJob", (t, id, who) => ports.jobs.process(t, id, who));
   onJob("CancelTranslationJob", (t, id, who) => ports.jobs.cancel(t, id, who));
   onJob("RetryTranslationJob", (t, id, who) => ports.jobs.retry(t, id, who));

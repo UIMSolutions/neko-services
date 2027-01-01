@@ -7,6 +7,9 @@
 module uim.platform.translation.application.usecases;
 
 public {
+  import uim.platform.translation.application.usecases.company_mltrs;
+  import uim.platform.translation.application.usecases.project_files;
+  import uim.platform.translation.application.usecases.software;
   import uim.platform.translation.application.usecases.settings;
   import uim.platform.translation.application.usecases.access;
   import uim.platform.translation.application.usecases.glossary;

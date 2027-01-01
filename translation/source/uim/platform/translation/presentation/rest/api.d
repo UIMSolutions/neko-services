@@ -69,6 +69,7 @@ interface ITranslationApi {
   @path("projects") @property IResourceApi!(ProjectInput, ProjectRow) projects();
   @path("texts") @property IResourceApi!(ProjectTextInput, TextRow) texts();
   @path("glossaries") @property IResourceApi!(GlossaryEntryInput, GlossaryRow) glossaries();
+  @path("company-mltrs") @property IResourceApi!(CompanyMltrInput, CompanyMltrRow) companyMltrs();
   @path("jobs") @property IResourceApi!(JobInput, JobRow) jobs();
   @path("languages") @property IReferenceApi!LanguageRow languages();
   @path("domains") @property IReferenceApi!DomainRow domains();
@@ -102,6 +103,17 @@ interface ITranslationApi {
   /// Confirm a translation, or all of them (language "").
   @path("texts/:id/review") @method(HTTPMethod.POST) @bodyParam("language", "language")
   TextRow reviewText(string _id, string language = "");
+  @path("texts/:id/finish-post-editing") @method(HTTPMethod.POST) @bodyParam("language", "language")
+  TextRow finishPostEditing(string _id, string language = "");
+  @path("texts/:id/send-back") @method(HTTPMethod.POST) @bodyParam("language", "language")
+  TextRow sendBackText(string _id, string language = "");
+  /// Check the uploaded files of a company MLTR and offer their translations.
+  @path("company-mltrs/:id/activate") @method(HTTPMethod.POST)
+  CompanyMltrRow activateMltr(string _id);
+  @path("company-mltrs/:id/files") @method(HTTPMethod.GET)
+  Page!MltrFileRow mltrFiles(string _id);
+  @path("company-mltrs/:id/files/:file") @method(HTTPMethod.DELETE)
+  void removeMltrFile(string _id, string _file);
   @path("jobs/:id/process") @method(HTTPMethod.POST)
   JobRow processJob(string _id);
   @path("jobs/:id/cancel") @method(HTTPMethod.POST)

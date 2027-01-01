@@ -24,6 +24,8 @@ block content
               button.btn.btn-primary(type="submit")= page.t(creating ? "ui.create" : "ui.save")
       - if (translations.length)
         include translations
+      - if (withFiles)
+        include files
       - foreach (part; related)
         .card.mt-3
           .card-header

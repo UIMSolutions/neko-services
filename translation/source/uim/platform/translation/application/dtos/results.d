@@ -20,6 +20,7 @@ struct TranslatedText {
   QualityLevel qualityLevel = QualityLevel.unknown;
   int glossaryHits;
   bool truncationRisk; /// longer than the text type or maxLength allows
+  bool verified; /// from a repository of verified translations
 }
 
 struct TranslateTextsResult {

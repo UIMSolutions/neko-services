@@ -64,9 +64,14 @@ class TranslateUseCase : TranslationInteractor, ITranslate {
     r.caller.require(writeScope);
     requireText(r.content, "content");
     auto source = normalizeLanguage(r.sourceLanguage), target = normalizeLanguage(r.targetLanguage);
-    requireLanguagePair(source, target);
+    completeLanguages(r.content, r.contentType, r.encoding, source, target);
+    if (source.length)
+      requireLanguagePair(source, target);
+    else
+      requireLanguage(target, "targetLanguage");
     auto domainName = r.domainName.strip.toUpper;
     requireDomain(domainName);
-    return translator.translateDocument(r.tenantId, r.content, r.contentType, source, target, providerOf(r.tenantId, r.provider), domainName);
+    return translator.translateDocument(r.tenantId, r.content, r.contentType, source, target, providerOf(r.tenantId, r.provider), domainName,
+      r.encoding, r.maxCharacters);
   }
 }

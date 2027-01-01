@@ -48,6 +48,26 @@ class GlossaryRepository : GenericRepository!(GlossaryEntry, GlossaryEntryId), I
   }
 }
 
+class ProjectFileRepository : GenericRepository!(ProjectFile, ProjectFileId), IProjectFileRepository {
+  this(IDocumentStore store) {
+    super(store, Collections.files);
+  }
+
+  ProjectFile[] findByProject(TenantId t, TranslationProjectId project) {
+    return whereField(t, "projectId", project.value);
+  }
+}
+
+class MltrFileRepository : GenericRepository!(MltrFile, MltrFileId), IMltrFileRepository {
+  this(IDocumentStore store) {
+    super(store, Collections.mltrFiles);
+  }
+
+  MltrFile[] findByMltr(TenantId t, CompanyMltrId mltr) {
+    return whereField(t, "mltrId", mltr.value);
+  }
+}
+
 class TranslationJobRepository : GenericRepository!(TranslationJob, TranslationJobId), ITranslationJobRepository {
   this(IDocumentStore store) {
     super(store, Collections.jobs);

@@ -3,7 +3,7 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-/// Pages for backup, restore, export and import.
+/// Pages for backup, restore, export and import, and the files of projects and company MLTRs.
 ///
 ///   GET  {base}/data                                  the page
 ///   GET  {base}/data/export?resource=&format=         a file (Read)
@@ -11,6 +11,9 @@
 ///   POST {base}/data/save/export | save/backup        desktop: the same as a file in the download folder
 ///   POST {base}/data/import                           multipart: file, resource, overwrite (Write)
 ///   POST {base}/data/restore                          multipart: file (Admin)
+///   POST {base}/o/:key/:id/files                      multipart: file (Write)
+///   POST {base}/o/:key/:id/files/:file/delete         (Write)
+///   GET  {base}/o/projects/:id/content                the translated files; desktop: POST, into the download folder
 module uim.platform.translation.presentation.web.data;
 
 import vibe.http.router : URLRouter;
@@ -25,33 +28,6 @@ import uim.platform.translation.support;
 mixin(ShowModule!());
 
 @safe:
-
-/// vibe.d parses a form at the first access and throws if it is malformed or
-/// a file name contains a path.
-bool isReadableForm(HTTPServerRequest req) @trusted {
-  try {
-    cast(void) req.files.length;
-    return true;
-  } catch (Exception)
-    return false;
-}
-
-/// The text of the uploaded "file"; throws invalid without one.
-string uploadedText(HTTPServerRequest req, out string fileName) @trusted {
-  import std.file : read;
-  import std.utf : validate;
-
-  auto part = isReadableForm(req) ? "file" in req.files : null;
-  if (part is null || part.filename.name.length == 0)
-    throw TranslationException.invalid("error.fileMissing");
-  fileName = part.filename.name;
-  auto text = cast(string) read(part.tempPath.toString);
-  try
-    validate(text);
-  catch (Exception)
-    throw TranslationException.invalid("error.importFormat");
-  return text;
-}
 
 /// The download folder of the current user (xdg-user-dirs).
 string downloadFolder() @trusted {
@@ -82,6 +58,12 @@ class WebDataController : WebConsoleController {
     }
     router.post(base ~ "/data/import", &importUpload);
     router.post(base ~ "/data/restore", &restoreUpload);
+    router.post(base ~ "/o/:key/:id/files", &uploadFile);
+    router.post(base ~ "/o/:key/:id/files/:file/delete", &removeFile);
+    if (security.desktop !is null)
+      router.post(base ~ "/o/projects/:id/content", &contentSave);
+    else
+      router.get(base ~ "/o/projects/:id/content", &contentDownload);
     super.registerRoutes(router); // ends with the pattern for unknown pages
   }
 
@@ -135,12 +117,13 @@ class WebDataController : WebConsoleController {
       download(req, res, page, () => wantedBackup(page, req.query.get("scope", "")));
   }
 
-  protected void download(HTTPServerRequest req, HTTPServerResponse res, WebPage page, scope DataFile delegate() @safe make) {
+  protected void download(HTTPServerRequest req, HTTPServerResponse res, WebPage page, scope DataFile delegate() @safe make,
+    string origin = "") {
     DataFile f;
     int status;
     auto refused = attempt(page, status, () { f = make(); });
     if (refused.length)
-      return back(req, res, base ~ "/data", "danger", refused);
+      return back(req, res, origin.length ? origin : base ~ "/data", "danger", refused);
     writeDownload(res, f);
   }
 
@@ -157,7 +140,8 @@ class WebDataController : WebConsoleController {
   }
 
   /// The window of the desktop has no downloads.
-  protected void save(HTTPServerRequest req, HTTPServerResponse res, WebPage page, scope DataFile delegate() @safe make) {
+  protected void save(HTTPServerRequest req, HTTPServerResponse res, WebPage page, scope DataFile delegate() @safe make,
+    string origin = "") {
     import std.path : buildPath;
 
     string path;
@@ -167,7 +151,64 @@ class WebDataController : WebConsoleController {
       path = buildPath(downloadFolder, f.name);
       writePrivateFile(path, f.content);
     });
-    back(req, res, base ~ "/data", refused.length ? "danger" : "success", refused.length ? refused : page.t("data.saved", path));
+    back(req, res, origin.length ? origin : base ~ "/data", refused.length ? "danger" : "success", refused.length ? refused : page.t("data.saved", path));
+  }
+
+  // ── files of projects and company MLTRs ───────────────────────────────
+
+  void uploadFile(HTTPServerRequest req, HTTPServerResponse res) {
+    changeFiles(req, res, (WebPage page, string key, string id) {
+      auto f = uploadedFile(req);
+      if (key == "projects") {
+        UploadFile u = {tenantId: page.tenantId, caller: page.caller, projectId: id, name: f.name, data: f.data};
+        ports.files.upload(u);
+      } else {
+        string name;
+        auto text = uploadedText(req, name);
+        ports.mltrs.addFile(page.tenantId, CompanyMltrId(id), name, "", text, page.caller);
+      }
+    });
+  }
+
+  void removeFile(HTTPServerRequest req, HTTPServerResponse res) {
+    changeFiles(req, res, (WebPage page, string key, string id) {
+      auto file = req.params["file"];
+      if (key == "projects")
+        ports.files.remove(page.tenantId, TranslationProjectId(id), ProjectFileId(file), page.caller);
+      else
+        ports.mltrs.removeFile(page.tenantId, CompanyMltrId(id), MltrFileId(file), page.caller);
+    });
+  }
+
+  protected void changeFiles(HTTPServerRequest req, HTTPServerResponse res, scope void delegate(WebPage, string, string) @safe change) {
+    auto page = pageOfChange(req, res, writeScope);
+    if (page is null)
+      return;
+    auto key = req.params["key"], id = req.params["id"];
+    if (key != "projects" && key != "mltrs")
+      return problem(res, page, 404, "ui.noPage");
+    int status;
+    auto refused = attempt(page, status, () { change(page, key, id); });
+    back(req, res, page.objectUrl(key, id), refused.length ? "danger" : "success", refused.length ? refused : page.t("ui.saved"));
+  }
+
+  protected DataFile wantedContent(WebPage page, string id) {
+    return translationsZip(ports.files, ports.projects.get(page.tenantId, TranslationProjectId(id), page.caller), ProjectFileId.init, null,
+      page.caller);
+  }
+
+  void contentDownload(HTTPServerRequest req, HTTPServerResponse res) {
+    auto page = pageOf(req, res);
+    auto id = req.params["id"];
+    if (page !is null)
+      download(req, res, page, () => wantedContent(page, id), page.objectUrl("projects", id));
+  }
+
+  void contentSave(HTTPServerRequest req, HTTPServerResponse res) {
+    auto page = pageOfChange(req, res, readScope);
+    auto id = req.params["id"];
+    if (page !is null)
+      save(req, res, page, () => wantedContent(page, id), page.objectUrl("projects", id));
   }
 
   void importUpload(HTTPServerRequest req, HTTPServerResponse res) @trusted {

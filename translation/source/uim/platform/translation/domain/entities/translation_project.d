@@ -26,6 +26,11 @@ struct TranslationProject {
   string repositoryUrl; /// git
   string baseBranch; /// git
   string abapSystemId; /// abap
+  string companyMltrId; /// the company MLTR that is asked first, "" = none
+  bool reviewRequired; /// translations have to be confirmed
+  bool postEditingRequired; /// … after somebody edited them; includes the review
+  bool escapeNonAscii; /// .properties files with \uXXXX
+  string fileType; /// FileType that files must have, "" = any
   // progress, maintained by the translation runs
   ProjectStatus status = ProjectStatus.draft;
   long textCount;
@@ -53,6 +58,8 @@ struct TranslationProject {
     requireMaxLength(description, 2000, "description");
     requireTargetLanguages(sourceLanguage, targetLanguages);
     requireDomain(domainName);
+    if (fileType.length)
+      parseDomainEnum!FileType(fileType, "fileType");
     if (projectType == ProjectType.git && !isRepositoryUrl(repositoryUrl))
       throw TranslationException.invalid("error.repositoryUrl", repositoryUrl);
     if (projectType == ProjectType.abap)

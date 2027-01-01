@@ -158,6 +158,8 @@ IRecords recordsOf(ITranslationApi api, string resource) {
     return of(api.texts, "id", "name", "projectName", "sourceText", "textType", "status");
   case "glossaries":
     return of(api.glossaries, "id", "sourceTerm", "targetTerm", "sourceLanguage", "targetLanguage", "domainName", "mandatory");
+  case "company-mltrs":
+    return of(api.companyMltrs, "id", "name", "status", "sourceLanguage", "targetLanguages", "unitCount");
   case "jobs":
     return of(api.jobs, "id", "name", "status", "qualityScore", "statusMessage", "createdAt");
   case "languages":

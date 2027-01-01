@@ -21,11 +21,29 @@ classDiagram
         maxLength
         status
     }
+    class ProjectFile {
+        name : path
+        fileType
+        targetPattern
+        content
+    }
+    class CompanyMltr {
+        name
+        status
+        sourceLanguage
+        targetLanguages[]
+    }
+    class MltrFile {
+        sourceLanguage
+        targetLanguage
+        units[]
+    }
     class TextTranslation {
         language
         text
         provider
         qualityScore
+        postEdited
         reviewed
     }
     class GlossaryEntry {
@@ -43,6 +61,10 @@ classDiagram
         statusMessage
     }
     TranslationProject "1" *-- "*" ProjectText
+    TranslationProject "1" *-- "*" ProjectFile
+    ProjectFile "0..1" o-- "*" ProjectText
+    TranslationProject "*" --> "0..1" CompanyMltr
+    CompanyMltr "1" *-- "*" MltrFile
     ProjectText "1" *-- "*" TextTranslation : one per language
     TranslationJob "*" --> "0..1" TranslationProject
     GlossaryEntry ..> TextTranslation : applied to
@@ -174,6 +196,7 @@ sequenceDiagram
     P->>P: scope Write, project not archived
     P->>R: texts and glossary of the tenant
     loop text and language without a reviewed translation
+        P->>P: look in the company MLTR of the project; if found, the engine is not asked
         P->>T: translate(text)
         T->>T: glossary terms become placeholders
         T->>G: translate

@@ -7,6 +7,8 @@
 module uim.platform.translation.domain.entities;
 
 public {
+  import uim.platform.translation.domain.entities.company_mltr;
+  import uim.platform.translation.domain.entities.project_file;
   import uim.platform.translation.domain.entities.tenant_settings;
   import uim.platform.translation.domain.entities.base;
   import uim.platform.translation.domain.entities.glossary_entry;

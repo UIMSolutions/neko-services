@@ -7,6 +7,7 @@
 module uim.platform.translation.ports.usecases;
 
 public {
+  import uim.platform.translation.ports.usecases.software;
   import uim.platform.translation.ports.usecases.access;
   import uim.platform.translation.ports.usecases.translations;
   import uim.platform.translation.ports.usecases.logging;

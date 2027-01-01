@@ -30,6 +30,15 @@ T required(T)(T entity, string term, lazy string id) {
   return entity;
 }
 
+/// One more than the highest number among ids.
+string nextNumber(const string[] ids) {
+  long highest;
+  foreach (id; ids)
+    if (id.length > 0 && id.length < 16 && id.all!(c => c >= '0' && c <= '9'))
+      highest = max(highest, id.to!long);
+  return (highest + 1).to!string;
+}
+
 /// Initialise id, tenant and audit fields of a new entity.
 void stampCreated(E, TId)(ref E entity, TenantId tenantId, UserId actor, string id, long now) {
   if (tenantId.isNull)
@@ -245,5 +254,6 @@ abstract class ResourceInteractor(TEntity, TId, TInput) : TranslationInteractor,
 
 ///
 unittest {
+  assert(nextNumber([]) == "1" && nextNumber(["a", "12", "7", "9x"]) == "13");
   assert(apiName("version_") == "version" && apiName("name") == "name");
 }

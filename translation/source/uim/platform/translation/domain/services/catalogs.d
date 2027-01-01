@@ -41,7 +41,7 @@ immutable TextTypeInfo[] textTypes = [
 
 /// Is it a known subject area ("" = general)?
 bool isKnownDomain(string id) {
-  return id.length == 0 || translationDomains.any!(d => d.id == id);
+  return id.length == 0 || isDomainGroup(id) || translationDomains.any!(d => d.id == id);
 }
 
 /// Throw invalid unless the (upper case) id is known.

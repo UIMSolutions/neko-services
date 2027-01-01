@@ -1,7 +1,8 @@
 # Translation Hub
 
 Translate software texts and documents, and manage the translation of applications: projects with their texts, a
-company glossary and background jobs. It is modelled on SAP Translation Hub.
+company glossary, own translation repositories (company MLTR), files and background jobs. It is modelled on SAP
+Translation Hub and answers the requests of its APIs for software and document translation.
 
 ## Programs
 
@@ -100,12 +101,35 @@ foreach (t; client.api.translate(TextsBody("en", "de", ["Save"])).translations)
 1. Create a **project** with its source and target languages.
 2. Add **texts**, each with a key that is unique in the project, or import them (JSON, YAML, CSV, `.properties`).
 3. Maintain the **glossary**. Mandatory terms apply to every provider, the others only to `companyMltr`.
-4. **Translate** the project, or submit a **job** that does it in the background.
-5. Correct and **confirm** translations. What a person saved or confirmed is not replaced by the machine.
+4. Select a **company MLTR**, if you have one: its translations are used before any other provider.
+5. **Translate** the project, or submit a **job** that does it in the background.
+6. Correct and **confirm** translations. What a person saved or confirmed is not replaced by the machine.
 
 Changing a source text discards its translations. Each translation has an estimated quality. Documents can be plain
-text, Markdown, HTML, JSON (only the values) and `.properties` (only the values); their structure is kept.
+text, Markdown, HTML, XLIFF 1.2, JSON (only the values), `.properties` (only the values) and, as base64, Word,
+PowerPoint and Excel files (`.docx`, `.pptx`, `.xlsx` and their templates); their structure is kept. Without a source
+language it is recognized from the text.
 *Translate* in the console is for single texts, which are not stored.
+
+### Company MLTR
+
+A company MLTR (multilingual text repository) holds translations that your company already has. Create one, upload
+XLIFF 1.2 files and **activate** it. The activation checks all files together: one source language, no entry without
+an ID, text or translation, no ID twice in a language, and the same source text and type of an ID everywhere. After a
+change of its files it has to be activated again. Its translations have the quality 99, or 1 if they had to be cut to
+the maximum length of a text.
+
+### Projects with files
+
+A project of the type *File* reads its texts from files: `.properties`, JSON, XLIFF 1.2, Android `strings.xml` and iOS
+`.strings`. Upload them in the console, translate, and download a ZIP archive with one file per language
+(`i18n_de.properties`). Missing translations stay in the source language. When you upload a file again, unchanged texts
+keep their translations. Text type and maximum length are read from comments such as `#XBUT,10: on a button`.
+
+### Post-editing and review
+
+*Review required*: a new translation is *in review* until somebody confirms it. *Post-editing required*: it is first
+*in post-editing*; finish that to start the review, or send it back. A changed translation starts again.
 
 ## Users, roles and tenants
 
@@ -169,10 +193,12 @@ curl -s localhost:8096/api/v1/translation/translate -H "Authorization: Bearer $T
 
 | Path below `/api/v1/translation` | Methods |
 |---|---|
-| `/projects`, `/texts`, `/glossaries` | GET, POST; with `/{id}`: GET, PUT, PATCH, DELETE |
+| `/projects`, `/texts`, `/glossaries`, `/company-mltrs` | GET, POST; with `/{id}`: GET, PUT, PATCH, DELETE |
 | `/jobs` | GET, POST; with `/{id}`: GET, DELETE |
 | `/projects/{id}/activate`, `/translate`, `/archive`, `/reopen` | POST |
-| `/texts/{id}/translate`, `/set-translation`, `/review` | POST |
+| `/texts/{id}/translate`, `/set-translation`, `/review`, `/finish-post-editing`, `/send-back` | POST |
+| `/company-mltrs/{id}/activate` | POST |
+| `/company-mltrs/{id}/files?name=` (body: XLIFF, `application/x-xliff+xml`) | GET, POST; with `/{file}`: DELETE |
 | `/jobs/{id}/process`, `/cancel`, `/retry`; `/process-jobs` | POST |
 | `/translate`, `/documents/translate`, `/documents/translate/async` | POST |
 | `/languages`, `/domains`, `/text-types`, `/providers`, `/resources` | GET |
@@ -195,6 +221,46 @@ Outside that path: `/auth/login`, `/auth/me`, `/auth/password`, `/auth/logout`, 
 The typed interface for D programs is in
 [presentation/rest](source/uim/platform/translation/presentation/rest/api.d) (`vibe.web.rest`).
 
+### APIs of SAP Translation Hub
+
+Programs written for SAP Translation Hub need another base URL and a token of this service. Not in desktop mode.
+
+| Path below `/translationhub/api/v2` | Methods |
+|---|---|
+| `/languages`, `/domains`, `/texttypes` | GET |
+| `/translate` | POST; company MLTR, then verified translations, then machine translation; `minQuality`, `statsOnly`, `searchData` |
+| `/fileProjects` | GET, POST; with `/{id}`: GET, PUT, DELETE |
+| `/fileProjects/{id}/files` | GET, POST (multipart: `file`, `filePath`, `pathToGenerateTranslations`); with `/{file}`: DELETE |
+| `/fileProjects/{id}[/files/{file}]/executions` | GET, POST `{"operation": "PULL_TRANSLATE"}`; with `/{execution}`: GET, DELETE (cancel) |
+| `/fileProjects/{id}[/files/{file}]/translations?language=` | GET |
+| `/fileProjects/{id}/files/content`, `/files/{file}/content` | GET, a ZIP archive |
+
+| Path below `/document-translation/api/v1` | Methods |
+|---|---|
+| `/translation` | POST; a multipart `file`, the document itself, or JSON; at most 40,000 characters, fewer for ja, zh, ko, th |
+| `/translation/jobs` | GET, POST; with `/{id}`: GET, DELETE; `/{id}/result`: GET |
+| `/translation/jobs/storageconsumption`, `/languages` | GET |
+
+```bash
+curl -s "localhost:8096/document-translation/api/v1/translation?targetLanguage=de" \
+  -H "Authorization: Bearer $TOKEN" -F file=@letter.docx -o letter_de.docx
+```
+
+Documents of these jobs belong to the user who sent them and are deleted after three days (600 MiB per user).
+
+Different from SAP, or not there:
+
+- The engine is simulated, see above. Quality figures are estimates of this service.
+- Projects of Git repositories and ABAP systems can be described, but not connected: there is no `gitProjects` or
+  `abapProjects`, and no operation that pushes translations.
+- PDF files are not supported. Office texts are translated piece by piece as they are formatted: a sentence with a bold
+  word in the middle is three pieces. `strictMode` is accepted without an effect.
+- SAP does not document everything. Assumptions are the member `code` in `/languages`, the header `Source-Language` of
+  translated files, and the HTTP status as error code where SAP has no own one.
+- A backup contains company MLTRs and files, the export does not.
+
+### Errors and lists
+
 Lists return `{"items": […], "totalCount": n}`, errors `{"error": {"code", "message"}}` in the language of
 `Accept-Language`. Invalid input is answered with 400, a duplicate or unsuitable state with 409, and a violated
 business rule with 422.
@@ -209,6 +275,9 @@ message that names the variable. `neko-translation-server config` shows the effe
 | Variable | Default | Meaning |
 |---|---|---|
 | `TRANSLATION_HOST`, `TRANSLATION_PORT` | `127.0.0.1`, `8096` | address; the container image listens on all interfaces |
+| `TRANSLATION_HTTP_ENABLED` | on without HTTPS | `true` or `false`; on `TRANSLATION_PORT` |
+| `TRANSLATION_HTTPS_ENABLED` | on with a certificate | `true` or `false`; needs the two TLS files |
+| `TRANSLATION_HTTPS_PORT` | `8443`; without HTTP: `TRANSLATION_PORT` | port of HTTPS |
 | `TRANSLATION_STORAGE` | `file`, without the file `memory` | `memory`, `file`, `sqlite`, `postgres` or `mongodb` |
 | `TRANSLATION_DATA_FILE`, `TRANSLATION_SQLITE_FILE` | `data/translation.json`, `.db` | files of these storages |
 | `TRANSLATION_POSTGRES_URL` | bound service | secret; `postgresql://user:password@host:5432/database` |
@@ -219,7 +288,7 @@ message that names the variable. `neko-translation-server config` shows the effe
 | `TRANSLATION_DEFAULT_LANGUAGE` | `en` | language when the browser asks for none of the 30 |
 | `TRANSLATION_PROVIDERS`, `TRANSLATION_DEFAULT_PROVIDER` | all four, `machineMt` | translation engines on offer |
 | `TRANSLATION_JOB_INTERVAL_SECONDS` | `5` | how often pending jobs are processed; `0` = not at all |
-| `TRANSLATION_TLS_CERT_FILE`, `TRANSLATION_TLS_KEY_FILE` | – | HTTPS |
+| `TRANSLATION_TLS_CERT_FILE`, `TRANSLATION_TLS_KEY_FILE` | – | certificate chain and private key for HTTPS (PEM) |
 | `TRANSLATION_SHUTDOWN_DELAY_SECONDS` | `0` | after SIGTERM: still answer, but report "not ready" |
 | `TRANSLATION_SHUTDOWN_GRACE_SECONDS` | `8` | then take no new connections and finish running requests for so long |
 | `TRANSLATION_DESKTOP_STORAGE` | `sqlite` | desktop mode: `sqlite`, `file` or `memory` |
@@ -227,6 +296,15 @@ message that names the variable. `neko-translation-server config` shows the effe
 ## Deployment
 
 Use HTTPS for everyone outside your own computer: set the two TLS variables, or put a proxy in front.
+
+| Wanted | Settings, next to the TLS files |
+|---|---|
+| only HTTP | nothing; with TLS files: `TRANSLATION_HTTPS_ENABLED=false` |
+| only HTTPS | nothing; the TLS files are enough |
+| both | `TRANSLATION_HTTP_ENABLED=true`; HTTP on 8096, HTTPS on 8443 |
+
+With both, HTTP is not redirected to HTTPS, and a browser logs in to each of them separately. Changes take effect
+after a restart. Both off is refused. The desktop always uses HTTP inside of the computer.
 
 ### Podman and Docker
 

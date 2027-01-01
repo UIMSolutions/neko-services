@@ -21,6 +21,30 @@ enum ProjectType : string {
   api = "api" /// texts pushed through the API
 }
 
+/// Format of a software file.
+enum FileType : string {
+  properties = "properties", /// Java and SAPUI5
+  json = "json",
+  xliff = "xliff", /// version 1.2
+  androidXml = "androidXml", /// string resources
+  iosStrings = "iosStrings"
+}
+
+/// State of one translation in the process that its project demands.
+enum TranslationState : string {
+  untranslated = "untranslated",
+  translated = "translated", /// no further step is demanded
+  inPostEditing = "inPostEditing",
+  inReview = "inReview",
+  reviewed = "reviewed"
+}
+
+/// Lifecycle of a company MLTR.
+enum MltrStatus : string {
+  draft = "draft", /// new, or its files changed
+  active = "active" /// can be used
+}
+
 /// Lifecycle of a translation project.
 enum ProjectStatus : string {
   draft = "draft", /// being set up, not translated yet

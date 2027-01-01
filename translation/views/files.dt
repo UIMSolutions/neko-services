@@ -1,0 +1,33 @@
+//- the files of a project or of a company MLTR
+.card.mt-3
+  .card-header
+    h2.card-title #{page.t("term.file")} (#{files.length})
+    - if (downloadable && files.length)
+      .card-actions
+        //- a window without downloads saves the file itself
+        form(method=page.isDesktop ? "post" : "get", action=self ~ "/content")
+          - if (page.isDesktop)
+            input(type="hidden", name="_csrf", value=page.csrf)
+          button.btn.btn-sm(type="submit")
+            | !{page.icon("download")}
+            | #{page.t("ui.downloadTranslations")}
+  .list-group.list-group-flush
+    - if (files.length == 0)
+      .list-group-item.text-secondary= page.t("ui.noData")
+    - foreach (f; files)
+      .list-group-item.d-flex.align-items-center.gap-2
+        span.me-auto.break= f.name
+        span.text-secondary= f.details
+        - if (changeable)
+          form(method="post", action=self ~ "/files/" ~ page.url(f.id) ~ "/delete", data-confirm=page.t("ui.confirmDelete"))
+            input(type="hidden", name="_csrf", value=page.csrf)
+            button.btn.btn-sm.btn-outline-danger(type="submit", aria-label=page.t("ui.delete") ~ ": " ~ f.name)
+              | !{page.icon("trash")}
+  - if (changeable)
+    form.card-footer(method="post", action=self ~ "/files", enctype="multipart/form-data")
+      input(type="hidden", name="_csrf", value=page.csrf)
+      .input-group
+        input.form-control(type="file", name="file", required, accept=accepted, aria-label=page.t("data.file"), data-max=maxBytes.to!string, data-too-large=page.t("data.tooLarge", page.formatBytes(maxBytes)))
+        button.btn.btn-primary(type="submit")
+          | !{page.icon("upload")}
+          | #{page.t("ui.upload")}

@@ -38,7 +38,7 @@ private void served(TranslationConfig c, void delegate(TranslationHost, string u
     try {
       scope (exit)
         host.stop();
-      test(host, (c.usesTls ? "https://localhost:" : "http://localhost:") ~ host.port.to!string);
+      test(host, (c.httpEnabled ? "http://localhost:" : "https://localhost:") ~ host.port.to!string);
     } catch (Throwable t)
       failure = t;
     exitEventLoop();
@@ -285,5 +285,197 @@ unittest {
     assert(!fails(url, cert), "the named authority is trusted");
     assert(fails(url, ""), "an unknown certificate is not");
     assert(fails(url.replace("localhost", "127.0.0.1"), cert), "nor is a certificate for another name");
+    assert(host.httpPort == 0 && host.httpsPort == host.port, "only HTTPS");
+  });
+
+  // both at once, with one state and with cookies that do not disturb each other
+  served(config(["tlsCertFile": Json(cert), "tlsKeyFile": Json(key), "httpEnabled": Json(true), "httpsPort": Json(0)]),
+    (TranslationHost host, string url) {
+      assert(host.httpPort && host.httpsPort && host.httpPort != host.httpsPort);
+      auto secure = new TranslationClient("https://localhost:" ~ host.httpsPort.to!string, ClientOptions(caFile: cert));
+      secure.login("admin", adminPassword);
+      secure.api.projects.create(Draft!ProjectInput().set!"name"("Shared").set!"targetLanguages"(["de"]));
+      assert(loggedIn(url).api.projects.list.totalCount == 1);
+      string cookies;
+      requestHTTP(url ~ "/ui/login", (scope req) {}, (scope res) @trusted { cookies = res.headers.getAll("Set-Cookie").join("; "); res.dropBody(); });
+      assert(cookies.canFind("th_csrf_http=") && !cookies.canFind("Secure"), cookies);
+    });
+
+  // a certificate that is not used
+  served(config(["tlsCertFile": Json(cert), "tlsKeyFile": Json(key), "httpsEnabled": Json(false)]), (TranslationHost host, string url) {
+    assert(url.startsWith("http://") && host.httpsPort == 0 && statusOfPage(url ~ "/health") == 200);
+  });
+}
+
+version (unittest) {
+  /// An answer as the SAP APIs give it.
+  private struct Answer {
+    int status;
+    string body;
+    string[string] headers;
+
+    Json json() const @trusted {
+      return parseJsonString(body);
+    }
+  }
+
+  private Answer send(string url, string token, string method = "GET", string body = "", string type = "application/json",
+    string accept = "") @trusted {
+    import vibe.http.common : httpMethodFromString;
+    import vibe.stream.operations : readAll;
+
+    Answer a;
+    requestHTTP(url, (scope req) {
+      req.method = httpMethodFromString(method);
+      if (token.length)
+        req.headers["Authorization"] = "Bearer " ~ token;
+      if (accept.length)
+        req.headers["Accept"] = accept;
+      if (body.length)
+        req.writeBody(cast(const(ubyte)[]) body, type);
+    }, (scope res) {
+      a.status = res.statusCode;
+      a.body = cast(string) res.bodyReader.readAll.idup;
+      foreach (name; ["Location", "Source-Language", "Content-Type"])
+        a.headers[name] = res.headers.get(name, "");
+    });
+    return a;
+  }
+
+  private string form(string name, string content, string[string] more = null, string type = "text/plain") {
+    string s;
+    foreach (k, v; more)
+      s ~= "--XyZ\r\nContent-Disposition: form-data; name=\"" ~ k ~ "\"\r\n\r\n" ~ v ~ "\r\n";
+    return s ~ "--XyZ\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" ~ name ~ "\"\r\nContent-Type: " ~ type ~ "\r\n\r\n"
+      ~ content ~ "\r\n--XyZ--\r\n";
+  }
+
+  private enum formType = "multipart/form-data; boundary=XyZ";
+}
+
+/// The API of the SAP Translation Hub for software.
+unittest {
+  served(config, (TranslationHost host, string url) {
+    auto token = loggedIn(url).token;
+    auto root = url ~ "/translationhub/api/v2";
+    Answer call(string method, string path, string body = "", string type = "application/json") {
+      return send(root ~ path, token, method, body, type);
+    }
+
+    long code(Answer a) {
+      return a.json["error"]["code"].get!long;
+    }
+
+    assert(send(root ~ "/languages", "").status == 401);
+    assert(call("GET", "/languages?search=bulg").json["languages"][0]["bcpcode"].get!string == "bg-BG");
+    assert(call("GET", "/domains?onlyGroups=true").json["domains"].length == 8 && call("GET", "/texttypes").json["texttypes"].length > 20);
+
+    auto a = call("POST", "/translate", `{"targetLanguages": ["de"], "units": [{"textType": "XBUT", "key": "K", "value": "Save"}]}`);
+    auto unit = a.json["units"][0];
+    assert(a.status == 200 && unit["key"].get!string == "K" && unit["translations"][0]["value"].get!string == "Speichern"
+        && unit["translations"][0]["translationProvider"].get!long == 0, a.body);
+    assert(call("POST", "/translate", `{"units": []}`).status == 400);
+    assert(call("POST", "/translate", `{"targetLanguages": "de", "units": [{"value": "Save"}]}`).status == 400, "wrong type");
+
+    a = call("POST", "/fileProjects", `{"name": "App", "sourceLanguage": "en", "targetLanguages": ["de"], "fileType": "PROPERTIES",
+      "isReviewMandatory": true, "escapeNonAscii": true}`);
+    assert(a.status == 201 && a.json["id"].get!long == 1 && a.json["fileType"].get!string == "PROPERTIES", a.body);
+    assert(code(call("POST", "/fileProjects", `{"name": "B", "nonsense": 1}`)) == 1123);
+    assert(code(call("GET", "/fileProjects/77")) == 1008 && call("GET", "/fileProjects").json.length == 1);
+    assert(call("PUT", "/fileProjects/1", `{"name": "App 2"}`).json["name"].get!string == "App 2");
+    assert(code(call("POST", "/fileProjects/1/executions", `{"operation": "PULL_TRANSLATE"}`)) == 1011);
+    assert(code(call("POST", "/fileProjects/1/executions", `{"operation": "PULL_TRANSLATE_PUSH"}`)) == 99);
+    assert(code(call("POST", "/fileProjects/1/files", form("a.json", "{}"), formType)) == 1127);
+    a = call("POST", "/fileProjects/1/files", form("i18n.properties", "close=Close\nsave=Save\n", ["filePath": "src"]), formType);
+    assert(a.status == 201 && a.json["pathToFile"].get!string == "src/i18n.properties", a.body);
+    auto file = "/fileProjects/1/files/" ~ a.json["id"].toString;
+    assert(code(call("GET", file ~ "/content")) == 1012 && code(call("GET", "/fileProjects/1/files/99/content")) == 1116);
+
+    a = call("POST", file ~ "/executions", `{"operation": "PULL_TRANSLATE"}`);
+    assert(a.status == 201 && a.json["status"].get!string == "CREATED" && !a.json["cancelled"].get!bool, a.body);
+    auto execution = "/fileProjects/1/executions/" ~ a.json["id"].to!string.strip(`"`);
+    assert(code(call("POST", "/fileProjects/1/executions", `{"operation": "PULL_TRANSLATE"}`)) == 1114);
+    loggedIn(url).api.processJobs();
+    a = call("GET", execution);
+    assert(a.json["status"].get!string == "COMPLETED" && a.json["percentDone"].get!long == 100 && a.json["log"].length == 3, a.body);
+    a = call("GET", file ~ "/translations?language=de");
+    assert(a.json.length == 2 && a.json[0]["status"].get!string == "IN_REVIEW" && a.json[0]["targetLanguage"].get!string == "de", a.body);
+    a = call("GET", "/fileProjects/1/files/content");
+    assert(a.status == 200 && a.headers["Content-Type"] == "application/zip" && a.body.startsWith("PK")
+        && a.body.canFind("src/i18n_de.properties"));
+    () @trusted {
+      import std.zip : ZipArchive;
+
+      auto archive = new ZipArchive(a.body.representation.dup);
+      assert((cast(string) archive.expand(archive.directory["src/i18n_de.properties"])).canFind(`Schlie\u00DFen`), "escaped");
+    }();
+    assert(call("DELETE", file).status == 204 && call("DELETE", "/fileProjects/1").status == 204);
+    assert(call("GET", "/fileProjects").json.length == 0);
+  });
+}
+
+/// The API of the SAP Translation Hub for documents.
+unittest {
+  served(config, (TranslationHost host, string url) {
+    auto client = loggedIn(url);
+    auto token = client.token;
+    client.api.users.create(draftOf(UserInput(displayName: "Eve", email: "", language: "en", password: "eve password 1", roles: ["Translator"]), "eve"));
+    auto eve = loggedIn(url, "", "eve", "eve password 1").token;
+    auto root = url ~ "/document-translation/api/v1";
+    auto jobs = root ~ "/translation/jobs";
+    string code(Answer a) {
+      return a.json["error"]["code"].get!string;
+    }
+
+    auto a = send(root ~ "/translation", token, "POST", `{"targetLanguage": "de-DE", "contentType": "text/html", "encoding": "plain",
+      "data": "<p>Please save the changes before you cancel this.</p>"}`);
+    assert(a.status == 200 && a.json["sourceLanguage"].get!string.startsWith("en") && a.json["data"].get!string.startsWith("<p>"), a.body);
+    a = send(root ~ "/translation/?sourceLanguage=en-US&targetLanguage=de-DE", token, "POST", form("demo.txt", "Save"), formType);
+    assert(a.status == 200 && a.body == "Speichern" && a.headers["Source-Language"] == "en-US", a.body);
+    a = send(root ~ "/translation?sourceLanguage=en&targetLanguage=de", token, "POST", "Save", "text/plain", "application/json");
+    assert(a.json["data"].get!string == "Speichern", a.body);
+    assert(send(root ~ "/translation?targetLanguage=de", "", "POST", "Save", "text/plain").status == 401);
+    a = send(root ~ "/translation?sourceLanguage=en&targetLanguage=de", token, "POST", "%PDF", "application/pdf");
+    assert(a.status == 415 && code(a) == "UnsupportedInputFormat", a.body);
+    a = send(root ~ "/translation?sourceLanguage=th&targetLanguage=de", token, "POST", "a".replicate(7001), "text/plain");
+    assert(a.status == 413 && code(a) == "CodePointCountLimitExceeded", a.body);
+    a = send(root ~ "/translation?sourceLanguage=en&targetLanguage=en", token, "POST", "Save", "text/plain");
+    assert(a.status == 400 && code(a) == "UnsupportedLanguagePair", a.body);
+
+    a = send(jobs ~ "?sourceLanguage=en&targetLanguage=de", token, "POST", form("demo.txt", "Save"), formType);
+    assert(a.status == 202 && a.json["status"].get!string == "PENDING", a.body);
+    auto job = jobs ~ "/" ~ a.json["id"].get!string;
+    a = send(job ~ "/result", token);
+    assert(a.status == 424 && code(a) == "TranslationTaskNotFinished");
+    client.api.processJobs();
+    a = send(job ~ "?enableRedirect=false", token);
+    assert(a.status == 200 && a.json["status"].get!string == "DONE");
+    a = send(job, token);
+    assert(a.status == 303 && a.headers["Location"].endsWith("/result"));
+    assert(send(job ~ "/result", token).body == "Speichern");
+    assert(send(job, eve).status == 404 && send(jobs, eve).json["count"].get!long == 0, "documents belong to their user");
+    a = send(jobs ~ "/?$top=1", token);
+    assert(a.json["count"].get!long == 1 && a.json["value"][0]["sourceFilename"].get!string == "demo.txt"
+        && a.json["value"][0]["sourceSize"].get!long == 4, a.body);
+    assert(send(jobs ~ "/storageconsumption", token).json["usedBytes"].get!long == 13);
+    assert(send(job, token, "DELETE").status == 200 && code(send(job, token)) == "ResourceNotFound");
+    assert(send(root ~ "/languages", token).json["languages"][0]["to"].length > 20);
+  });
+}
+
+/// Company MLTRs over REST, and the pages of files in the console.
+unittest {
+  served(config, (TranslationHost host, string url) {
+    auto client = loggedIn(url);
+    auto api = client.api;
+    auto m = api.companyMltrs.create(draftOf(CompanyMltrInput("Own", "")));
+    auto files = url ~ "/api/v1/translation/company-mltrs/" ~ m.id ~ "/files?name=own.xlf";
+    enum xliff = `<xliff version="1.2"><file original="x" source-language="en" target-language="de" datatype="plaintext"><body>`
+      ~ `<trans-unit id="1"><source>Shop floor</source><target>Fertigung</target></trans-unit></body></file></xliff>`;
+    assert(send(files, client.token, "POST", xliff, "text/plain").status == 415);
+    assert(send(files, client.token, "POST", xliff, "application/x-xliff+xml").status == 201);
+    assert(api.activateMltr(m.id).unitCount == 1 && api.mltrFiles(m.id).items[0].targetLanguage == "de");
+    api.removeMltrFile(m.id, api.mltrFiles(m.id).items[0].id);
+    assert(api.companyMltrs.get(m.id).status == "draft");
   });
 }

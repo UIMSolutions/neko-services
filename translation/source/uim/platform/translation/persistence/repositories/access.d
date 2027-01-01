@@ -75,6 +75,9 @@ TranslationRepositories createRepositories(IDocumentStore store) {
   r.projects = new TranslationProjectRepository(store);
   r.texts = new ProjectTextRepository(store);
   r.glossary = new GlossaryRepository(store);
+  r.files = new ProjectFileRepository(store);
+  r.mltrs = new GenericRepository!(CompanyMltr, CompanyMltrId)(store, Collections.mltrs);
+  r.mltrFiles = new MltrFileRepository(store);
   r.jobs = new TranslationJobRepository(store);
   r.tenants = new TenantEntryRepository(store);
   r.roles = new RoleRepository(store);

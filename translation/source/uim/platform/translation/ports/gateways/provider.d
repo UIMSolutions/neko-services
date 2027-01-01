@@ -20,6 +20,7 @@ mixin(ShowModule!());
 struct ProviderTranslation {
   string text;
   int qualityScore; /// estimate of the engine, 0–100
+  bool verified; /// found in a repository of verified translations, not made by a machine
 }
 
 interface ITranslationProviderGateway {

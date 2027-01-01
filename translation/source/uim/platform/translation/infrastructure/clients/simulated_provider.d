@@ -66,6 +66,7 @@ class SimulatedTranslationProvider : ITranslationProviderGateway {
     auto total = known + unknown;
     auto coverage = total == 0 ? 1.0 : cast(double) known / total;
     r.qualityScore = cast(int)(baseScore(provider) - 25 * (1.0 - coverage) + 0.5);
+    r.verified = provider == TranslationProvider.mltr && known > 0 && unknown == 0;
     return r;
   }
 

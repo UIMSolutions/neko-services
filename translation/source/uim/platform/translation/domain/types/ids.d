@@ -61,6 +61,21 @@ struct GlossaryEntryId {
   mixin IdTemplate;
 }
 
+/// A file of a translation project.
+struct ProjectFileId {
+  mixin IdTemplate;
+}
+
+/// A company multilingual text repository.
+struct CompanyMltrId {
+  mixin IdTemplate;
+}
+
+/// An XLIFF file of a company MLTR.
+struct MltrFileId {
+  mixin IdTemplate;
+}
+
 /// An asynchronous translation job.
 struct TranslationJobId {
   mixin IdTemplate;

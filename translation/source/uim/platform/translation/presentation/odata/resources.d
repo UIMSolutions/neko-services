@@ -36,9 +36,11 @@ ResourceInfo[] resourceInfos() pure {
     ]),
     ResourceInfo("texts", "ProjectTexts", [
       ResourceAction("translate", "TranslateProjectText"), ResourceAction("set-translation", "SetTranslationProjectText"),
-      ResourceAction("review", "ReviewProjectText")
+      ResourceAction("review", "ReviewProjectText"), ResourceAction("finish-post-editing", "FinishPostEditingProjectText"),
+      ResourceAction("send-back", "SendBackProjectText")
     ]),
     ResourceInfo("glossaries", "GlossaryEntries"),
+    ResourceInfo("company-mltrs", "CompanyMltrs", [ResourceAction("activate", "ActivateCompanyMltr")]),
     ResourceInfo("jobs", "TranslationJobs", [
       ResourceAction("process", "ProcessTranslationJob"), ResourceAction("cancel", "CancelTranslationJob"),
       ResourceAction("retry", "RetryTranslationJob")

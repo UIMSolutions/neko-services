@@ -30,7 +30,7 @@ void writeDownload(HTTPServerResponse res, DataFile f) @trusted {
   res.headers["Content-Disposition"] = `attachment; filename="` ~ f.name ~ `"`; // generated names are ASCII
   res.headers["X-Content-Type-Options"] = "nosniff";
   res.headers["Cache-Control"] = "no-store";
-  res.writeBody(f.content, f.contentType);
+  res.writeBody(f.content.representation, f.contentType); // may be binary
 }
 
 string contentTypeOf(DataFormat f) {
@@ -48,6 +48,13 @@ DataFile backupFile(IManageBackups backups, TenantId t, bool wholeService, const
   auto text = backups.create(t, wholeService, caller);
   return DataFile("translation-backup-" ~ (wholeService ? "all" : t.value) ~ "-" ~ timeStamp ~ ".json",
     "application/json; charset=UTF-8", text);
+}
+
+/// The translated files of a project. file null: of all files.
+DataFile translationsZip(IManageProjectFiles files, const TranslationProject project, ProjectFileId file, const string[] languages,
+  const Caller caller) @trusted {
+  auto data = files.download(project.tenantId, project.id, file, languages, caller);
+  return DataFile("translations-" ~ project.id.value ~ ".zip", "application/zip", cast(string) data);
 }
 
 private string timeStamp() {

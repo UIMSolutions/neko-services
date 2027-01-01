@@ -91,19 +91,29 @@ abstract class WebSessionController {
 
   // ── cookies ───────────────────────────────────────────────────────────
 
+  protected static bool isSecure(HTTPServerRequest req) @trusted {
+    return req.tls || req.headers.get("X-Forwarded-Proto", "") == "https";
+  }
+
+  /// Cookies do not know ports, and browsers do not let HTTP replace those of HTTPS: where both are offered,
+  /// HTTP has names of its own. Otherwise nobody could log in with HTTP after HTTPS.
+  protected string cookieName(HTTPServerRequest req, string name) {
+    return config.isDual && !isSecure(req) ? name ~ "_http" : name;
+  }
+
   protected void setCookie(HTTPServerRequest req, HTTPServerResponse res, string name, string value, long maxAge, bool forSession = false) @trusted {
-    auto c = res.setCookie(name, value, base, Cookie.Encoding.raw); // the values are ASCII
+    auto c = res.setCookie(cookieName(req, name), value, base, Cookie.Encoding.raw); // the values are ASCII
     c.httpOnly = true;
     c.sameSite = Cookie.SameSite.strict;
-    c.secure = req.tls || req.headers.get("X-Forwarded-Proto", "") == "https";
+    c.secure = isSecure(req);
     if (maxAge > 0)
       c.maxAge = maxAge;
     else if (!forSession) // delete the cookie; vibe.d does not write a Max-Age of 0
       c.expires = "Thu, 01 Jan 1970 00:00:00 GMT";
   }
 
-  protected static string cookie(HTTPServerRequest req, string name) @trusted {
-    return req.cookies.get(name, "");
+  protected string cookie(HTTPServerRequest req, string name) @trusted {
+    return req.cookies.get(cookieName(req, name), "");
   }
 
   // ── page model ────────────────────────────────────────────────────────
@@ -214,7 +224,7 @@ abstract class WebSessionController {
     return page;
   }
 
-  protected static bool csrfMatches(HTTPServerRequest req) @trusted {
+  protected bool csrfMatches(HTTPServerRequest req) @trusted {
     auto expected = cookie(req, csrfCookie);
     auto sent = req.headers.get("X-CSRF-Token", "");
     if (sent.length == 0 && isReadableForm(req))

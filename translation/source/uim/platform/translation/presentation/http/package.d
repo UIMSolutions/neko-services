@@ -9,5 +9,6 @@ public {
   import uim.platform.translation.presentation.http.controllers;
   import uim.platform.translation.presentation.http.downloads;
   import uim.platform.translation.presentation.http.language;
+  import uim.platform.translation.presentation.http.uploads;
   import uim.platform.translation.presentation.http.security;
 }

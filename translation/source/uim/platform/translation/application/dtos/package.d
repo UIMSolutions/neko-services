@@ -7,6 +7,7 @@
 module uim.platform.translation.application.dtos;
 
 public {
+  import uim.platform.translation.application.dtos.software;
   import uim.platform.translation.application.dtos.access;
   import uim.platform.translation.application.dtos.changes;
   import uim.platform.translation.application.dtos.inputs;

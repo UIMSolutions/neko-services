@@ -43,7 +43,7 @@ class ManageProjectsUseCase : ResourceInteractor!(TranslationProject, Translatio
 
   protected override ProjectInput toInput(const TranslationProject e) {
     return ProjectInput(e.name, e.description, e.projectType, e.sourceLanguage, e.targetLanguages.dup, e.provider, e.domainName,
-      e.repositoryUrl, e.baseBranch, e.abapSystemId);
+      e.repositoryUrl, e.baseBranch, e.abapSystemId, e.companyMltrId, e.reviewRequired, e.postEditingRequired, e.escapeNonAscii, e.fileType);
   }
 
   protected override void fromInput(TenantId t, ref TranslationProject e, ProjectInput i, bool creating, const Caller caller) {
@@ -63,12 +63,21 @@ class ManageProjectsUseCase : ResourceInteractor!(TranslationProject, Translatio
     if (e.projectType == ProjectType.git && e.baseBranch.length == 0)
       e.baseBranch = "main";
     e.abapSystemId = i.abapSystemId.strip;
+    e.companyMltrId = i.companyMltrId.strip;
+    e.postEditingRequired = i.postEditingRequired;
+    e.reviewRequired = i.reviewRequired || i.postEditingRequired;
+    e.escapeNonAscii = i.escapeNonAscii;
+    e.fileType = i.fileType.strip.length ? cast(string) parseDomainEnum!FileType(i.fileType, "fileType") : "";
   }
 
   protected override void beforeSave(TenantId t, ref TranslationProject e, bool creating, const string[] changed, const Caller caller) {
     auto same = repos.projects.findByName(t, e.name);
     if (!same.isNull && same.id != e.id)
       throw TranslationException.exists("project", e.name);
+    if (e.companyMltrId.length && (creating || changed.canFind("companyMltrId")))
+      required(repos.mltrs.findById(t, CompanyMltrId(e.companyMltrId)), "mltr", e.companyMltrId);
+    if (!creating && (changed.canFind("projectType") || changed.canFind("fileType")) && repos.files.findByProject(t, e.id).length)
+      throw TranslationException.conflict("error.immutable", "@field.type", e.name);
     if (creating) {
       auto limit = tenantQuotaOf(t).projects;
       if (TenantQuota.exceeded(limit, repos.projects.countAll(t)))
@@ -95,7 +104,16 @@ class ManageProjectsUseCase : ResourceInteractor!(TranslationProject, Translatio
     auto texts = repos.texts.findByProject(t, e.id);
     foreach (x; texts)
       repos.texts.removeById(t, x.id);
+    foreach (f; repos.files.findByProject(t, e.id))
+      repos.files.removeById(t, f.id);
     return ["texts": texts.length.to!string];
+  }
+
+  string nextNumber(TenantId t, const Caller caller) {
+    caller.require(readScope);
+    // jobs outlive their project: its number is not given again
+    auto used = repos.projects.findAll(t).map!(p => p.id.value).array ~ repos.jobs.findAll(t).map!(j => j.projectId.value).array;
+    return uim.platform.translation.application.services.interactor.nextNumber(used);
   }
 
   // ── life cycle ─────────────────────────────────────────────────────────

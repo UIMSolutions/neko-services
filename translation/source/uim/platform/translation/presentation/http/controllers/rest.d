@@ -13,8 +13,13 @@
 ///   DELETE <root>/<resource>/:id                                           → 204
 ///   POST   <root>/<resource>/:id/<action>                                  → entity
 ///            projects: activate, translate {"force": true}, archive, reopen
-///            texts:    translate, set-translation {"language", "text"}, review {"language"}
+///            texts:    translate, set-translation {"language", "text"}, review {"language"},
+///                      finish-post-editing {"language"}, send-back {"language"}
+///            company-mltrs: activate
 ///            jobs:     process, cancel, retry        users: unlock
+///   GET    <root>/company-mltrs/:id/files                                  → {items, totalCount}
+///   POST   <root>/company-mltrs/:id/files?name=&description=   body: XLIFF  → 201 {items, totalCount}
+///   DELETE <root>/company-mltrs/:id/files/:file                            → 204
 ///   GET    <root>/resources                                                → paths, attributes and actions
 ///   GET    <root>/statistics                                               → key figures
 ///   POST   <root>/translate        {"sourceLanguage", "targetLanguage", "texts": […]}
@@ -30,7 +35,7 @@
 ///   GET    <root>/backup[?scope=service]                                   → a file (Admin)
 ///   POST   <root>/restore          body: the backup                        → {tenants, records, createdAt} (Admin)
 ///
-/// Resources: projects, texts, glossaries, jobs, languages, domains, text-types, providers.
+/// Resources: projects, texts, glossaries, company-mltrs, jobs, languages, domains, text-types, providers.
 /// Administration (Admin): tenants (provider tenant), users, roles, logs (read only).
 ///
 /// Errors: {"error": {"code": "...", "message": "..."}} with the HTTP status.
@@ -147,11 +152,44 @@ class TranslationRestController {
     router.post(root ~ "/process-jobs", (HTTPServerRequest req, HTTPServerResponse res) {
       handle(req, res, 200, (const RequestContext ctx) => engine.invoke(ctx, "ProcessJobs", bodyOf(req)));
     });
+    mltrFiles(router);
     foreach (r; resourceInfos) {
       foreach (a; r.actions)
         action(router, r.path ~ "/:id/" ~ a.name, a.odataAction);
       mount(router, r.path, r.entitySet);
     }
+  }
+
+  protected void mltrFiles(URLRouter router) {
+    auto path = root ~ "/company-mltrs/:id/files";
+    router.get(path, (HTTPServerRequest req, HTTPServerResponse res) {
+      handle(req, res, 200, (const RequestContext ctx) => listed(ports.mltrs.files(tenantOf(ctx), CompanyMltrId(req.params["id"]),
+          security.callerOf(ctx)).map!(f => mltrFileRow(f)).array));
+    });
+    router.post(path, (HTTPServerRequest req, HTTPServerResponse res) {
+      handle(req, res, 201, (const RequestContext ctx) {
+        auto caller = security.callerOf(ctx);
+        caller.require(writeScope); // before the body is read
+        auto text = bodyText(req, maxUpload, ["application/x-xliff+xml", "application/xliff+xml", "application/xml", "text/xml"]);
+        return listed(ports.mltrs.addFile(tenantOf(ctx), CompanyMltrId(req.params["id"]), req.query.get("name", ""),
+          req.query.get("description", ""), text, caller).map!(f => mltrFileRow(f)).array);
+      });
+    });
+    router.delete_(path ~ "/:file", (HTTPServerRequest req, HTTPServerResponse res) {
+      handle(req, res, 204, (const RequestContext ctx) {
+        ports.mltrs.removeFile(tenantOf(ctx), CompanyMltrId(req.params["id"]), MltrFileId(req.params["file"]), security.callerOf(ctx));
+        return Json(null);
+      });
+    });
+  }
+
+  /// Without the units.
+  protected static Json mltrFileRow(const MltrFile f) {
+    return Json([
+      "id": Json(f.id.value), "name": Json(f.name), "description": Json(f.description), "sourceLanguage": Json(f.sourceLanguage),
+      "targetLanguage": Json(f.targetLanguage), "domainName": Json(f.domainName), "objectName": Json(f.objectName),
+      "unitCount": Json(cast(long) f.units.length), "createdAt": isoTime(f.createdAt), "createdBy": Json(f.createdBy.value)
+    ]);
   }
 
   /// "text" for one text, and "domain" for "domainName".

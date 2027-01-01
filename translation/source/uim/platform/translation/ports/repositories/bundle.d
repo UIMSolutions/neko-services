@@ -19,6 +19,9 @@ struct TranslationRepositories {
   ITranslationProjectRepository projects;
   IProjectTextRepository texts;
   IGlossaryRepository glossary;
+  IProjectFileRepository files;
+  IEntityRepository!(CompanyMltr, CompanyMltrId) mltrs;
+  IMltrFileRepository mltrFiles;
   ITranslationJobRepository jobs;
   ITenantEntryRepository tenants;
   IRoleRepository roles;

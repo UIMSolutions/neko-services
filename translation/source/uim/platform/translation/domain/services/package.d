@@ -7,6 +7,9 @@
 module uim.platform.translation.domain.services;
 
 public {
+  import uim.platform.translation.domain.services.detection;
+  import uim.platform.translation.domain.services.document_types;
+  import uim.platform.translation.domain.services.sap_catalogs;
   import uim.platform.translation.domain.services.quotas;
   import uim.platform.translation.domain.services.roles;
   import uim.platform.translation.domain.services.validation;

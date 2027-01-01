@@ -58,6 +58,9 @@ class TranslationContainer {
     ports.texts = wire!ManageProjectTextsUseCase(ports.projects, service);
     ports.glossary = wire!ManageGlossaryUseCase();
     ports.jobs = wire!ManageJobsUseCase(ports.projects, translator, service);
+    ports.files = wire!ManageProjectFilesUseCase(ports.projects, ports.jobs, service);
+    ports.mltrs = wire!ManageCompanyMltrsUseCase();
+    ports.software = wire!TranslateSoftwareUseCase(translator);
     ports.translate = wire!TranslateUseCase(translator);
     ports.catalog = new TranslationCatalogService(gateway);
     ports.statistics = new StatisticsService(repositories, config.policy);

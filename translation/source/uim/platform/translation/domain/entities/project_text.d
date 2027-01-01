@@ -19,9 +19,11 @@ enum size_t maxSourceTextLength = 5000;
 struct ProjectText {
   mixin TenantEntity!ProjectTextId;
   TranslationProjectId projectId;
+  ProjectFileId fileId; /// the file it comes from, if any
   string name; /// text key, unique in the project, e.g. "BUTTON_SAVE"
   string sourceText;
   TextType textType = TextType.uiText;
+  string textTypeCode; /// of SAP as named in the file, e.g. "XBUT"
   long maxLength; /// 0 = unlimited
   string context; /// hint for translators
   TextTranslation[] translations;
@@ -30,7 +32,12 @@ struct ProjectText {
   void validate() const {
     if (projectId.isNull)
       throw TranslationException.invalid("error.required", "@term.project");
-    requireTextKey(name);
+    if (fileId.isNull)
+      requireTextKey(name);
+    else { // the file decides about its keys
+      requireText(name, "textKey");
+      requireMaxLength(name, 200, "textKey");
+    }
     requireText(sourceText, "sourceText");
     requireMaxLength(sourceText, maxSourceTextLength, "sourceText");
     requireMaxLength(context, 2000, "context");

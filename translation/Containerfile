@@ -40,7 +40,7 @@ VOLUME ["/data"]
 
 # Podman keeps this only with: podman build --format docker
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD p=${PORT:-${TRANSLATION_PORT:-8096}}; curl -fs http://localhost:$p/health/ready || curl -fsk https://localhost:$p/health/ready || exit 1
+  CMD p=${PORT:-${TRANSLATION_PORT:-8096}}; s=${TRANSLATION_HTTPS_PORT:-$p}; curl -fs http://localhost:$p/health/ready || curl -fsk https://localhost:$s/health/ready || exit 1
 
 # The process handles SIGTERM itself: it finishes running requests, then ends
 ENTRYPOINT ["./translation"]

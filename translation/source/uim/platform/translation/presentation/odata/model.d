@@ -40,7 +40,7 @@ ODataServiceModel translationModel() {
   describe!ProjectText(m.entitySet("ProjectTexts", "ProjectText").tenantAware())
     .property("projectName", Edm.string_, "Project")
     .required("projectId", "name", "sourceText")
-    .computed("projectName", "translations", "status")
+    .computed("projectName", "fileId", "textTypeCode", "translations", "status")
     .immutableProps("projectId")
     .writable()
     .titled("Text", "Texts", "name", "sourceText")
@@ -60,7 +60,7 @@ ODataServiceModel translationModel() {
 
   describe!TranslationJob(m.entitySet("TranslationJobs", "TranslationJob").tenantAware())
     .property("projectName", Edm.string_, "Project")
-    .computed("name", "projectName", "translatedContent", "characterCount", "qualityScore", "qualityLevel", "glossaryHits", "status",
+    .computed("name", "projectName", "temporary", "translatedContent", "characterCount", "qualityScore", "qualityLevel", "glossaryHits", "status",
       "statusMessage", "attempts", "startedAt", "completedAt")
     .writable(true, false, true)
     .titled("Job", "Jobs", "name", "statusMessage")
@@ -68,6 +68,14 @@ ODataServiceModel translationModel() {
     .filters("status", "jobType", "projectId", "provider")
     .scopes(readScope, writeScope);
 
+  describe!CompanyMltr(m.entitySet("CompanyMltrs", "CompanyMltr").tenantAware())
+    .required("name")
+    .computed("status", "sourceLanguage", "targetLanguages", "unitCount", "activatedAt")
+    .writable()
+    .titled("Company MLTR", "Company MLTRs", "name", "description")
+    .columns("name", "status", "sourceLanguage", "targetLanguagesText", "unitCount")
+    .filters("status", "sourceLanguage")
+    .scopes(readScope, writeScope);
   referenceSet!Language(m, "Languages", "Language");
   referenceSet!TranslationDomain(m, "TranslationDomains", "TranslationDomain");
   referenceSet!TextTypeInfo(m, "TextTypes", "TextType");
@@ -90,6 +98,9 @@ ODataServiceModel translationModel() {
   onId("SetTranslationProjectText", "ProjectText", "Set a translation").parameter("language", Edm.string_, false)
     .parameter("text", Edm.string_, false);
   onId("ReviewProjectText", "ProjectText", "Confirm a translation").parameter("language", Edm.string_);
+  onId("FinishPostEditingProjectText", "ProjectText", "Finish the post-editing").parameter("language", Edm.string_);
+  onId("SendBackProjectText", "ProjectText", "Send back for post-editing").parameter("language", Edm.string_);
+  onId("ActivateCompanyMltr", "CompanyMltr", "Activate");
   onId("ProcessTranslationJob", "TranslationJob", "Process now");
   onId("CancelTranslationJob", "TranslationJob", "Cancel");
   onId("RetryTranslationJob", "TranslationJob", "Retry");
@@ -103,9 +114,9 @@ ODataServiceModel translationModel() {
     .parameter("targetLanguage", Edm.string_, false);
   translateTexts.parameters ~= ODataPropertyDef("texts", Edm.string_, false, true);
   translateTexts.parameter("provider").parameter("domainName").parameter("textType").labelled("Translate texts").requires(writeScope);
-  m.action("TranslateDocument", "DocumentTranslationResult").parameter("sourceLanguage", Edm.string_, false)
+  m.action("TranslateDocument", "DocumentTranslationResult").parameter("sourceLanguage", Edm.string_)
     .parameter("targetLanguage", Edm.string_, false).parameter("content", Edm.string_, false).parameter("contentType")
-    .parameter("provider").parameter("domainName").labelled("Translate a document").requires(writeScope);
+    .parameter("encoding").parameter("provider").parameter("domainName").labelled("Translate a document").requires(writeScope);
   m.action("ProcessJobs", "JobRunReport").parameter("limit", Edm.int32).labelled("Process the pending jobs").requires(writeScope);
   m.action("SeedDemoData", "DemoDataResult").labelled("Create demo data in an empty tenant").requires(writeScope);
 

@@ -131,9 +131,10 @@ struct Page(T) {
 
 struct ProjectRow {
   string id, tenantId, name, description, projectType, sourceLanguage, provider, domainName, repositoryUrl, baseBranch, abapSystemId,
-    status, lastTranslatedAt, createdAt, createdBy, updatedAt, updatedBy;
+    companyMltrId, fileType, status, lastTranslatedAt, createdAt, createdBy, updatedAt, updatedBy;
   string[] targetLanguages;
   long textCount, completionPercent;
+  bool reviewRequired, postEditingRequired, escapeNonAscii;
   mixin JsonRecord;
 }
 
@@ -141,12 +142,12 @@ struct ProjectRow {
 struct TextTranslationRow {
   string language, text, provider, translatedAt;
   long qualityScore, glossaryHits;
-  bool reviewed;
+  bool reviewed, postEdited;
   mixin JsonRecord;
 }
 
 struct TextRow {
-  string id, tenantId, projectId, projectName, name, sourceText, textType, context, status, createdAt, createdBy, updatedAt, updatedBy;
+  string id, tenantId, projectId, projectName, fileId, name, sourceText, textType, textTypeCode, context, status, createdAt, createdBy, updatedAt, updatedBy;
   TextTranslationRow[] translations;
   long maxLength;
   mixin JsonRecord;
@@ -168,9 +169,26 @@ struct GlossaryRow {
 }
 
 struct JobRow {
-  string id, tenantId, name, jobType, projectId, projectName, sourceLanguage, targetLanguage, provider, domainName, contentType,
+  string id, tenantId, name, jobType, projectId, projectName, fileId, fileName, encoding, sourceLanguage, targetLanguage, provider, domainName, contentType,
     content, translatedContent, qualityLevel, status, statusMessage, startedAt, completedAt, createdAt, createdBy, updatedAt, updatedBy;
   long characterCount, qualityScore, glossaryHits, attempts;
+  mixin JsonRecord;
+}
+
+/// Own translations that are used again.
+struct CompanyMltrRow {
+  string id, tenantId, name, description, status, sourceLanguage, activatedAt, createdAt, createdBy, updatedAt, updatedBy;
+  string[] targetLanguages;
+  long unitCount;
+
+  mixin JsonRecord;
+}
+
+/// An XLIFF file of a company MLTR.
+struct MltrFileRow {
+  string id, name, description, sourceLanguage, targetLanguage, domainName, objectName, createdAt, createdBy;
+  long unitCount;
+
   mixin JsonRecord;
 }
 

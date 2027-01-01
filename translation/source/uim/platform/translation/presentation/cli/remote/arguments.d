@@ -34,7 +34,7 @@ Projects     PROJECT: id or name
 Jobs
   process ID | cancel ID | retry ID | process-jobs [--limit=N]
 
-Records      RESOURCE: projects texts glossaries jobs languages domains text-types providers
+Records      RESOURCE: projects texts glossaries company-mltrs jobs languages domains text-types providers
                        tenants users roles logs
   list RESOURCE                    [--filter="status eq 'active'"] [--search=TEXT] [--orderby=NAME] [--top=N] [--skip=N]
   get RESOURCE ID

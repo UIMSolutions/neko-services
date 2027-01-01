@@ -162,11 +162,20 @@ class ManageBackupsUseCase : TranslationInteractor, IManageBackups {
       projects[e.id.value] = true;
     }
     foreach (e; d.texts) {
-      auto key = e.projectId.value ~ "/" ~ e.name;
+      auto key = e.projectId.value ~ "/" ~ e.fileId.value ~ "/" ~ e.name;
       if (e.projectId.value !in projects || key in keys)
         throw inconsistent(e.name);
       keys[key] = true;
     }
+    foreach (e; d.files)
+      if (e.projectId.value !in projects)
+        throw inconsistent(e.name);
+    foreach (e; d.texts)
+      if (!e.fileId.isNull && !d.files.any!(f => f.id == e.fileId))
+        throw inconsistent(e.name);
+    foreach (e; d.mltrFiles)
+      if (!d.mltrs.any!(m => m.id == e.mltrId))
+        throw inconsistent(e.name);
     // jobs are a history: their project may be gone
     foreach (r; d.roles)
       normalizeScopes(r.scopes);

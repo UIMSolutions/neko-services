@@ -35,4 +35,6 @@ struct TranslateDocumentRequest {
   string contentType = "text/plain";
   string provider;
   string domainName;
+  string encoding; /// of the content: "" or "base64"
+  long maxCharacters; /// 0 = limit of the service
 }

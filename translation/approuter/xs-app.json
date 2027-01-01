@@ -28,6 +28,22 @@
       "scope": "$XSAPPNAME.Read"
     },
     {
+      "source": "^/translationhub/api/v2(.*)$",
+      "target": "/translationhub/api/v2$1",
+      "destination": "translation-srv",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true,
+      "scope": "$XSAPPNAME.Read"
+    },
+    {
+      "source": "^/document-translation/api/v1(.*)$",
+      "target": "/document-translation/api/v1$1",
+      "destination": "translation-srv",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true,
+      "scope": "$XSAPPNAME.Read"
+    },
+    {
       "source": "^/auth/(config|me)$",
       "target": "/auth/$1",
       "destination": "translation-srv",

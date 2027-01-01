@@ -27,6 +27,10 @@ class Translator {
     this.limits = limits;
   }
 
+  bool isAvailable(TranslationProvider provider) {
+    return gateway.available(provider);
+  }
+
   void requireAvailable(TranslationProvider provider) {
     if (!gateway.available(provider))
       throw TranslationException.ruleViolation("rule.providerUnavailable", cast(string) provider);
@@ -55,47 +59,45 @@ class Translator {
     r.qualityScore = adjustQuality(engine.qualityScore, r.glossaryHits, length, maxLength);
     r.qualityLevel = qualityLevelOf(r.qualityScore);
     auto limit = maxLength > 0 ? maxLength : textTypeInfo(textType).recommendedMaxLength;
+    r.verified = engine.verified;
     r.truncationRisk = limit > 0 && length > limit;
     return r;
   }
 
-  /// Translate a document and keep its structure: of JSON the string values,
-  /// of .properties the values, of every other type line by line.
+  /// Translate a document and keep its format and structure. An empty source language is recognized.
   DocumentTranslationResult translateDocument(TenantId t, string content, string contentType, string sourceLanguage,
-    string targetLanguage, TranslationProvider provider, string domainName) @trusted {
+    string targetLanguage, TranslationProvider provider, string domainName, string encoding = "", long maxCharacters = 0) {
     requireAvailable(provider);
-    auto characters = content.walkLength;
-    if (characters > limits.maxDocumentLength)
-      throw TranslationException.invalid("error.tooLong", "@field.content", limits.maxDocumentLength.to!string);
+    auto d = openDocument(content, contentType, encoding, targetLanguage,
+      maxCharacters > 0 ? min(maxCharacters, limits.maxDocumentLength) : limits.maxDocumentLength);
+    if (sourceLanguage.length == 0) {
+      sourceLanguage = recognizedLanguage(d.sample);
+      requireLanguagePair(sourceLanguage, targetLanguage);
+    }
     auto terms = termsFor(t, sourceLanguage, targetLanguage, domainName, provider);
     int[] scores;
     DocumentTranslationResult r;
-    string one(string s) @safe {
-      auto part = translate(s, sourceLanguage, targetLanguage, provider, domainName, TextType.documentation, 0, terms);
-      scores ~= part.qualityScore;
-      r.glossaryHits += part.glossaryHits;
-      return part.translatedText;
-    }
-
     r.sourceLanguage = sourceLanguage;
     r.targetLanguage = targetLanguage;
     r.provider = provider;
     r.contentType = contentType.length ? contentType : "text/plain";
-    r.characterCount = characters;
-    auto type = r.contentType.toLower;
-    if (type.canFind("json")) {
-      r.translatedContent = translateJsonText(content, &one);
-    } else if (type.canFind("properties"))
-      r.translatedContent = content.split("\n").map!((line) {
-        auto trimmed = line.strip;
-        auto eq = line.indexOf('=');
-        return trimmed.length == 0 || trimmed[0] == '#' || trimmed[0] == '!' || eq < 0 ? line
-          : line[0 .. eq + 1] ~ one(line[eq + 1 .. $]);
-      }).join("\n");
-    else
-      r.translatedContent = content.split("\n").map!(line => one(line)).join("\n");
+    r.characterCount = d.characters;
+    r.translatedContent = d.translate((string s) {
+      auto part = translate(s, sourceLanguage, targetLanguage, provider, domainName, TextType.documentation, 0, terms);
+      scores ~= part.qualityScore;
+      r.glossaryHits += part.glossaryHits;
+      return part.translatedText;
+    });
     r.qualityScore = averageQuality(scores);
     r.qualityLevel = qualityLevelOf(r.qualityScore);
     return r;
   }
+}
+
+/// Throws invalid if a text does not tell its language.
+string recognizedLanguage(string text) {
+  auto language = detectLanguage(text);
+  if (language.length == 0)
+    throw TranslationException.invalid("error.detection");
+  return language;
 }

@@ -23,6 +23,7 @@ struct TextTranslation {
   int glossaryHits; /// glossary terms enforced in this translation
   bool reviewed; /// confirmed by a person
   long translatedAt; /// std time
+  bool postEdited; /// the post-editing is finished
 }
 
 /// The translation into `language` (TextTranslation.init if missing).

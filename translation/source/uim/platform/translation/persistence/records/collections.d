@@ -21,7 +21,10 @@ mixin(ShowModule!());
 enum Collections : string {
   projects = "th.projects",
   texts = "th.texts",
+  files = "th.files",
   glossary = "th.glossary",
+  mltrs = "th.mltrs",
+  mltrFiles = "th.mltrFiles",
   jobs = "th.jobs",
   tenants = "th.tenants",
   roles = "th.roles",

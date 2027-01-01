@@ -13,7 +13,7 @@
 ///   GET  {base}/o/:key/:id, POST {base}/o/:key/:id
 ///   POST {base}/o/:key/:id/delete | {base}/o/:key/:id/action/:index
 ///   GET  {base}/translate, POST {base}/translate  texts without storing them (htmx: only the result)
-///   POST {base}/texts/:id/translation | {base}/texts/:id/review  (htmx: only the translations)
+///   POST {base}/texts/:id/translation | review | finish-post-editing | send-back  (htmx: only the translations)
 ///   GET  {base}/rights, POST {base}/rights/toggle, POST {base}/roles/:id/copy
 ///   GET  {base}/search?q=, {base}/help, {base}/panel/notifications
 ///   GET  {base}/settings, POST {base}/settings     settings of the tenant
@@ -90,6 +90,8 @@ class WebConsoleController : WebSessionController {
     router.post(base ~ "/translate", &translate);
     router.post(base ~ "/texts/:id/translation", &setTranslation);
     router.post(base ~ "/texts/:id/review", &reviewTranslation);
+    router.post(base ~ "/texts/:id/finish-post-editing", &finishPostEditing);
+    router.post(base ~ "/texts/:id/send-back", &sendBack);
     router.get(base ~ "/rights", &rights);
     router.post(base ~ "/rights/toggle", &toggleRight);
     router.post(base ~ "/roles/:id/copy", &copyRole);
@@ -481,8 +483,25 @@ class WebConsoleController : WebSessionController {
     if (key == "texts" && !creating)
       translations = translationsOf(page, ProjectTextId(id));
     auto translatable = editable;
+    auto downloadable = key == "projects" && valueText(stored, "projectType") == "file";
+    auto withFiles = !creating && (key == "mltrs" || downloadable);
+    FileView[] files;
+    if (withFiles)
+      files = filesOf(page, key, id);
+    auto accepted = key == "mltrs" ? ".xlf,.xliff" : ".properties,.json,.xlf,.xliff,.xml,.strings";
+    auto changeable = page.can(r.writeScope) && status != "archived";
+    auto maxBytes = config.maxUploadBytes;
     res.render!("object.dt", page, translations, translatable, key, id, kind, creating, editable, status, fields, facts, actions, actionIndex, related, self,
-      listUrl, removable, removeLabel, confirmDelete, scopes, members);
+      listUrl, removable, removeLabel, confirmDelete, scopes, members, withFiles, files, downloadable, accepted, changeable, maxBytes);
+  }
+
+  /// The files of a project or of a company MLTR.
+  protected FileView[] filesOf(WebPage page, string key, string id) {
+    if (key == "mltrs")
+      return ports.mltrs.files(page.tenantId, CompanyMltrId(id), page.caller).map!(f => FileView(f.id.value, f.name,
+          f.sourceLanguage ~ " → " ~ f.targetLanguage ~ " (" ~ f.units.length.to!string ~ ")")).array;
+    return ports.files.list(page.tenantId, TranslationProjectId(id), page.caller).map!(f => FileView(f.id.value, f.name,
+        "(" ~ f.textCount.to!string ~ ")")).array;
   }
 
   /// Objects that refer to the shown one, newest first.
@@ -514,7 +533,8 @@ class WebConsoleController : WebSessionController {
     foreach (language; project.targetLanguages) {
       auto t = translationFor(text.translations, language);
       views ~= TranslationView(language, page.enumText(language, "language."), translationLanguageOf(language).rightToLeft, t.text,
-        t.language.length ? page.enumText(t.provider) : "", t.qualityScore, t.glossaryHits, t.reviewed,
+        t.language.length ? page.enumText(t.provider) : "", t.qualityScore, t.glossaryHits,
+        translationStateOf(project, t), project.postEditingRequired && (t.postEdited || t.reviewed),
         text.maxLength > 0 && t.text.walkLength > text.maxLength, t.translatedAt);
     }
     return views;
@@ -526,6 +546,14 @@ class WebConsoleController : WebSessionController {
 
   void reviewTranslation(HTTPServerRequest req, HTTPServerResponse res) {
     changeTranslation(req, res, "ReviewProjectText", ["language"]);
+  }
+
+  void finishPostEditing(HTTPServerRequest req, HTTPServerResponse res) {
+    changeTranslation(req, res, "FinishPostEditingProjectText", ["language"]);
+  }
+
+  void sendBack(HTTPServerRequest req, HTTPServerResponse res) {
+    changeTranslation(req, res, "SendBackProjectText", ["language"]);
   }
 
   /// Answers with the translations (htmx) or the page of the text.

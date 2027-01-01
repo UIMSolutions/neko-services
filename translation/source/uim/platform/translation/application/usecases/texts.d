@@ -73,7 +73,7 @@ class ManageProjectTextsUseCase : ResourceInteractor!(ProjectText, ProjectTextId
     auto at = t.value ~ "/" ~ project.value;
     if (at !in bulkKeys) {
       bool[string] keys;
-      foreach (x; repos.texts.findByProject(t, project))
+      foreach (x; repos.texts.findByProject(t, project).filter!(x => x.fileId.isNull))
         keys[x.name] = true;
       bulkKeys[at] = keys;
     }
@@ -83,7 +83,7 @@ class ManageProjectTextsUseCase : ResourceInteractor!(ProjectText, ProjectTextId
   protected override void beforeSave(TenantId t, ref ProjectText e, bool creating, const string[] changed, const Caller caller) {
     if (!creating)
       return;
-    if (bulkDepth ? (e.name in keysOf(t, e.projectId)) !is null : repos.texts.findByProject(t, e.projectId).any!(x => x.name == e.name))
+    if (bulkDepth ? (e.name in keysOf(t, e.projectId)) !is null : repos.texts.findByProject(t, e.projectId).any!(x => x.name == e.name && x.fileId == e.fileId))
       throw TranslationException.exists("text", e.name);
     auto limit = tenantQuotaOf(t).texts;
     if (TenantQuota.exceeded(limit, repos.texts.countAll(t)))
@@ -170,7 +170,8 @@ class ManageProjectTextsUseCase : ResourceInteractor!(ProjectText, ProjectTextId
     requireMaxLength(text, 4 * maxSourceTextLength, "translation");
     auto existing = translationFor(e.translations, lang);
     e.translations = withTranslation(e.translations, TextTranslation(lang, text,
-        existing.text.length ? existing.provider : TranslationProvider.companyMltr, 100, 0, true, now));
+        existing.text.length ? existing.provider : TranslationProvider.companyMltr, 100, 0,
+        !project.reviewRequired && !project.postEditingRequired, now)); // a demanded review starts again
     return store(e, project, caller, "text.translated", lang);
   }
 
@@ -195,6 +196,9 @@ class ManageProjectTextsUseCase : ResourceInteractor!(ProjectText, ProjectTextId
     TranslationProject project;
     auto e = writable(t, id, caller, project);
     auto lang = normalizeLanguage(language);
+    if (project.postEditingRequired && e.translations.any!(x => (lang.length == 0 || x.language == lang) && x.text.length && !x.reviewed
+        && !x.postEdited))
+      throw TranslationException.conflict("rule.postEditingOpen", e.name);
     string[] confirmed;
     e.translations = e.translations.dup;
     foreach (ref x; e.translations)
@@ -205,5 +209,31 @@ class ManageProjectTextsUseCase : ResourceInteractor!(ProjectText, ProjectTextId
     if (confirmed.length == 0)
       throw TranslationException.conflict("rule.nothingToReview", e.name);
     return store(e, project, caller, "text.reviewed", confirmed.join(", "));
+  }
+
+  ProjectText finishPostEditing(TenantId t, ProjectTextId id, string language, const Caller caller) {
+    return postEdited(t, id, language, caller, true, "text.postEdited");
+  }
+
+  ProjectText sendBack(TenantId t, ProjectTextId id, string language, const Caller caller) {
+    return postEdited(t, id, language, caller, false, "text.sentBack");
+  }
+
+  private ProjectText postEdited(TenantId t, ProjectTextId id, string language, const Caller caller, bool finished, string event) {
+    TranslationProject project;
+    auto e = writable(t, id, caller, project);
+    auto lang = normalizeLanguage(language);
+    string[] changed;
+    e.translations = e.translations.dup;
+    if (project.postEditingRequired)
+      foreach (ref x; e.translations)
+        if ((lang.length == 0 || x.language == lang) && x.text.length > 0 && x.postEdited != finished) {
+          x.postEdited = finished;
+          x.reviewed = false;
+          changed ~= x.language;
+        }
+    if (changed.length == 0)
+      throw TranslationException.conflict("rule.nothingToReview", e.name);
+    return store(e, project, caller, event, changed.join(", "));
   }
 }

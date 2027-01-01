@@ -21,6 +21,9 @@ struct TranslationPorts {
   IManageProjectTexts texts;
   IManageGlossary glossary;
   IManageJobs jobs;
+  IManageProjectFiles files;
+  IManageCompanyMltrs mltrs;
+  ITranslateSoftware software;
   ITranslate translate;
   ITranslationCatalog catalog;
   ITranslationStatistics statistics;

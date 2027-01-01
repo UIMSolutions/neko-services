@@ -87,7 +87,7 @@ class JsonBackupFormat : IBackupFormat {
         {
           alias E = typeof(__traits(getMember, t, name)[0]);
           auto lists = members[tenant];
-          if (name == "settings" && lists.isObject && name !in lists) // backups of version 2.0
+          if (["settings", "files", "mltrs", "mltrFiles"].canFind(name) && lists.isObject && name !in lists) // backups of former versions
             lists[name] = Json.emptyArray;
           if (!lists.isObject || name !in lists || lists[name].type != Json.Type.array)
             throw TranslationException.invalid("error.backupFormat");

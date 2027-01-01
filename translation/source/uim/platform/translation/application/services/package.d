@@ -7,6 +7,10 @@
 module uim.platform.translation.application.services;
 
 public {
+  import uim.platform.translation.application.services.company_memory;
+  import uim.platform.translation.application.services.documents;
+  import uim.platform.translation.application.services.file_formats;
+  import uim.platform.translation.application.services.markup;
   import uim.platform.translation.application.services.health;
   import uim.platform.translation.application.services.demo_data;
   import uim.platform.translation.application.services.interactor;

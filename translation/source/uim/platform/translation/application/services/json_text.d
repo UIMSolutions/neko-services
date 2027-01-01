@@ -7,7 +7,7 @@
 /// written: names, numbers of any size, the order of the members, the layout.
 module uim.platform.translation.application.services.json_text;
 
-import std.json : JSONOptions, JSONValue, parseJSON;
+import std.json : JSONOptions, parseJSON;
 import std.utf : byCodeUnit;
 import uim.platform.translation.application;
 import uim.platform.translation.base;
@@ -18,28 +18,13 @@ mixin(ShowModule!());
 
 @safe:
 
-/// Passes every string value (not the names of the members) through one.
-string translateJsonText(string content, scope string delegate(string) @safe one) {
+/// Throws invalid unless the text is JSON that is not nested too deeply.
+void requireJson(string content) {
   requireJsonDepth(content); // before a recursive parser sees it
   try
     parseJSON(withoutLongNumbers(content), -1, JSONOptions.strictParsing);
   catch (Exception) // JSONException, or ConvException for 1e999
     throw TranslationException.invalid("error.documentJson");
-
-  auto o = appender!string;
-  size_t i;
-  while (i < content.length) {
-    if (content[i] != '"') {
-      o ~= content[i++];
-      continue;
-    }
-    auto start = i++;
-    while (content[i] != '"')
-      i += content[i] == '\\' ? 2 : 1;
-    auto literal = content[start .. ++i];
-    o ~= content[i .. $].stripLeft.startsWith(":") ? literal : literalOf(one(textOf(literal)));
-  }
-  return o[];
 }
 
 /// The parser only knows integers of 64 bits. For its check two digits are as good as 20.
@@ -64,23 +49,15 @@ private string withoutLongNumbers(string content) {
   return o[];
 }
 
-private string textOf(string literal) @trusted {
+/// The text of a JSON string with its quotes.
+string textOfJson(string literal) @trusted {
   return parseJSON(literal).str;
-}
-
-private string literalOf(string text) @trusted {
-  return JSONValue(text).toString(JSONOptions.doNotEscapeSlashes);
 }
 
 ///
 unittest {
-  string up(string s) @safe {
-    return s.toUpper;
-  }
-
-  assert(translateJsonText(`{"b": "x \"y\" \\", "a" : ["é/", 1.50, 12345678901234567890123, null, true], "": ""}`, &up)
-      == `{"b": "X \"Y\" \\", "a" : ["É/", 1.50, 12345678901234567890123, null, true], "": ""}`);
-  assert(translateJsonText(`"a\u00e9\n"`, &up) == "\"AÉ\\n\"");
+  requireJson(`{"b": "x \"y\" \\", "a" : ["é/", 1.50, 12345678901234567890123, null, true]}`);
+  assert(textOfJson(`"a\u00e9\n"`) == "aé\n");
   foreach (wrong; ["", "{", `{"a": x}`, `["a"] b`, `"open`, `"a\`, "[1e999]"])
-    assert(failsWith(TranslationErrorKind.invalid, () { translateJsonText(wrong, &up); }), wrong);
+    assert(failsWith(TranslationErrorKind.invalid, () { requireJson(wrong); }), wrong);
 }

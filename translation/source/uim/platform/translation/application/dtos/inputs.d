@@ -42,6 +42,16 @@ struct ProjectInput {
   string repositoryUrl;
   string baseBranch;
   string abapSystemId;
+  string companyMltrId;
+  bool reviewRequired;
+  bool postEditingRequired;
+  bool escapeNonAscii;
+  string fileType;
+}
+
+struct CompanyMltrInput {
+  string name;
+  string description;
 }
 
 struct ProjectTextInput {
@@ -73,6 +83,10 @@ struct JobInput {
   string domainName;
   string contentType = "text/plain";
   string content;
+  string encoding; /// "base64": a binary document
+  string fileName;
+  string fileId; /// software: only the texts of this file
+  bool temporary; /// delete it after three days
 }
 
 struct TenantSettingsInput {

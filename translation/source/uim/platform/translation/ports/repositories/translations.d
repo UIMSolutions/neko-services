@@ -29,6 +29,14 @@ interface IGlossaryRepository : IEntityRepository!(GlossaryEntry, GlossaryEntryI
   GlossaryEntry[] findByLanguagePair(TenantId t, string sourceLanguage, string targetLanguage);
 }
 
+interface IProjectFileRepository : IEntityRepository!(ProjectFile, ProjectFileId) {
+  ProjectFile[] findByProject(TenantId t, TranslationProjectId project);
+}
+
+interface IMltrFileRepository : IEntityRepository!(MltrFile, MltrFileId) {
+  MltrFile[] findByMltr(TenantId t, CompanyMltrId mltr);
+}
+
 interface ITranslationJobRepository : IEntityRepository!(TranslationJob, TranslationJobId) {
   /// Oldest first.
   TranslationJob[] findByStatus(TenantId t, JobStatus status);

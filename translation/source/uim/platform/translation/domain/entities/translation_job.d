@@ -14,16 +14,23 @@ mixin(ShowModule!());
 
 @safe:
 
+/// Documents of the document API are kept for so long.
+enum long temporaryJobDays = 3;
+
 struct TranslationJob {
   mixin TenantEntity!TranslationJobId;
   string name; /// "document en→de", "software Shop en→*"
   JobType jobType = JobType.document;
   TranslationProjectId projectId; /// software
+  ProjectFileId fileId; /// software: only the texts of this file
   string sourceLanguage;
   string targetLanguage; /// software: "" = every target language of the project
   TranslationProvider provider = TranslationProvider.machineMt;
   string domainName;
   string contentType = "text/plain";
+  string encoding; /// of both contents: "" = text, "base64" = binary
+  string fileName; /// document
+  bool temporary; /// deleted after temporaryJobDays
   string content;
   string translatedContent;
   long characterCount;
@@ -51,6 +58,9 @@ struct TranslationJob {
     }
     requireLanguagePair(sourceLanguage, targetLanguage);
     requireText(content, "content");
+    if (encoding.length && encoding != "base64")
+      throw TranslationException.invalid("error.invalidValue", "encoding", encoding, "base64");
+    requireMaxLength(fileName, 500, "name");
     requireDomain(domainName);
   }
 }

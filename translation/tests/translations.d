@@ -197,3 +197,186 @@ unittest {
     assert(isTranslationLanguage(language), language);
   }
 }
+
+version (unittest) {
+  private enum xliff = `<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2"><file datatype="plaintext" original="self" source-language="en" target-language="de"><body>
+<trans-unit id="c1" resname="C1" maxwidth="30"><source>Cancel</source><target>Stornieren</target></trans-unit>
+<trans-unit id="c2"><source>Cancel</source><target>Abbrechen</target></trans-unit>
+<trans-unit id="s1"><source>Shop floor</source><target>Fertigung</target></trans-unit>
+</body></file></xliff>`;
+
+  private CompanyMltr activeMltr(TranslationPorts p) {
+    auto m = p.mltrs.create(createCommand(t, jane, "", CompanyMltrInput("Own", "")));
+    p.mltrs.addFile(t, m.id, "own.xlf", "", xliff, jane);
+    return p.mltrs.activate(t, m.id, jane);
+  }
+
+  private UploadFile fileFor(const TranslationProject project, string name, string content) {
+    UploadFile u = {tenantId: t, caller: jane, projectId: project.id.value, name: name, data: content.representation};
+    return u;
+  }
+}
+
+/// Company MLTR: files, activation, use, protection.
+unittest {
+  auto p = container().ports;
+  auto m = p.mltrs.create(createCommand(t, jane, "", CompanyMltrInput("Own", "")));
+  assert(m.id.value == "1" && !m.isActive);
+  assert(fails(Kind.conflict, () { p.mltrs.create(createCommand(t, jane, "", CompanyMltrInput("Own", ""))); }));
+  assert(fails(Kind.ruleViolation, () { p.mltrs.activate(t, m.id, jane); }), "no files");
+  assert(fails(Kind.invalid, () { p.mltrs.addFile(t, m.id, "a.xlf", "", "<html/>", jane); }));
+  assert(fails(Kind.ruleViolation, () {
+      p.mltrs.addFile(t, m.id, "a.xlf", "", xliff.replace(`id="c2"`, `id="c1"`).replace(`resname="C1" `, ""), jane);
+    }), "a key twice");
+  assert(p.mltrs.addFile(t, m.id, "own.xlf", "", xliff, jane).length == 1);
+  p.mltrs.addFile(t, m.id, "own.xlf", "", xliff, jane);
+  assert(p.mltrs.files(t, m.id, jane).length == 1, "the same name replaces the file");
+  m = p.mltrs.activate(t, m.id, jane);
+  assert(m.isActive && m.unitCount == 3 && m.sourceLanguage == "en" && m.targetLanguages == ["de"]);
+
+  ProjectInput i = {name: "Plant", targetLanguages: ["de", "fr"], companyMltrId: m.id.value};
+  auto project = p.projects.create(createCommand(t, jane, "", i));
+  assert(fails(Kind.conflict, () { p.mltrs.remove(t, m.id, jane); }), "in use");
+  auto text = p.texts.create(createCommand(t, jane, "", ProjectTextInput(project.id.value, "T", "Shop floor")));
+  p.projects.translate(t, project.id, false, jane);
+  auto de = translationFor(p.texts.get(t, text.id, jane).translations, "de");
+  assert(de.text == "Fertigung" && de.provider == TranslationProvider.companyMltr && de.qualityScore == 99);
+  assert(translationFor(p.texts.get(t, text.id, jane).translations, "fr").provider == TranslationProvider.machineMt);
+
+  p.mltrs.removeFile(t, m.id, p.mltrs.files(t, m.id, jane)[0].id, jane);
+  assert(!p.mltrs.get(t, m.id, jane).isActive, "changed: to be activated again");
+  i.companyMltrId = "nope";
+  i.name = "Other";
+  assert(fails(Kind.notFound, () { p.projects.create(createCommand(t, jane, "", i)); }));
+}
+
+/// Texts of software: company MLTR, verified translations, machine.
+unittest {
+  auto p = container().ports;
+  auto m = activeMltr(p);
+  SoftwareRequest r = {tenantId: t, caller: jane, targetLanguages: ["de"], companyMltrId: m.id.value, units: [
+    SoftwareUnit("a", "Shop floor", "XFLD"), SoftwareUnit("b", "Save", "XBUT"), SoftwareUnit("c", "Quantum flux", "XFLD")
+  ]};
+  auto u = p.software.translate(r);
+  assert(u.length == 3 && u[0].unit.key == "a");
+  assert(u[0].translations[0].value == "Fertigung" && u[0].translations[0].source == TranslationSource.companyMltr
+      && u[0].translations[0].qualityIndex == 99);
+  assert(u[1].translations[0].value == "Speichern" && u[1].translations[0].source == TranslationSource.mltr);
+  assert(u[2].translations[0].source == TranslationSource.machine && u[2].translations[0].qualityIndex == 25);
+
+  r.statsOnly = true;
+  assert(p.software.translate(r)[0].translations[0].value == "");
+  r.statsOnly = false;
+  r.minQuality = 30;
+  assert(p.software.translate(r)[2].translations.length == 0);
+  r.minQuality = 0;
+  r.enableMachine = false;
+  assert(p.software.translate(r)[2].translations.length == 0);
+  r.units = [SoftwareUnit("a", "Shop floor", "XFLD", 4)];
+  r.enableMachine = true;
+  assert(p.software.translate(r)[0].translations.all!(x => x.value.length <= 4), "too long");
+  r.units = [SoftwareUnit("a", "Cancel", "", 0, "de", "Abbrechen")];
+  assert(p.software.translate(r)[0].translations[0].value == "Abbrechen", "chosen by the search data");
+  r.units = [SoftwareUnit("a", "Cancel", "", 0, "de", "Sonstwas")];
+  assert(p.software.translate(r)[0].translations.length == 0);
+  r.units = [SoftwareUnit("a", "Save")];
+  r.targetLanguages = null;
+  assert(p.software.translate(r)[0].translations.length > 20, "all languages");
+  r.companyMltrId = "9";
+  assert(fails(Kind.notFound, () { p.software.translate(r); }));
+  r.caller = Caller.withScopes("vic", [readScope]);
+  assert(fails(Kind.forbidden, () { p.software.translate(r); }));
+}
+
+/// Projects with files: upload, translate, edit, review, download.
+unittest {
+  import std.zip : ZipArchive;
+
+  auto c = container();
+  auto p = c.ports;
+  ProjectInput i = {name: "App", targetLanguages: ["de", "fr"], projectType: "file", postEditingRequired: true};
+  auto project = p.projects.create(createCommand(t, jane, "", i));
+  assert(project.reviewRequired, "the post-editing includes the review");
+  auto none = ProjectFileId.init;
+  assert(fails(Kind.conflict, () { p.files.execute(t, project.id, none, jane); }), "no files");
+  auto f = p.files.upload(fileFor(project, "i18n/app.properties", "#XBUT,10: on a button\nsave=Save\nbye=Goodbye\n"));
+  assert(f.textCount == 2 && fails(Kind.conflict, () { p.files.download(t, project.id, none, null, jane); }), "not translated");
+  assert(fails(Kind.invalid, () { p.files.upload(fileFor(project, "../app.properties", "a=b")); }));
+  assert(fails(Kind.invalid, () { p.files.upload(fileFor(project, "app.exe", "a=b")); }));
+  p.files.upload(fileFor(project, "b.json", `{"x": {"save": "Save"}}`));
+  auto texts = p.texts.byProject(t, project.id, jane);
+  auto save = texts.find!(x => x.name == "save")[0];
+  assert(texts.length == 3 && save.textTypeCode == "XBUT" && save.maxLength == 10, "length and type come from the file");
+
+  auto job = p.files.execute(t, project.id, none, jane);
+  assert(fails(Kind.conflict, () { p.files.execute(t, project.id, f.id, jane); }), "already running");
+  assert(fails(Kind.conflict, () { p.files.remove(t, project.id, f.id, jane); }));
+  assert(p.jobs.process(t, job.id, jane).status == JobStatus.completed);
+
+  string[string] unzipped(ProjectFileId file, string[] languages) @trusted {
+    auto archive = new ZipArchive(p.files.download(t, project.id, file, languages, jane).dup);
+    string[string] found;
+    foreach (name, m; archive.directory)
+      found[name] = cast(string) archive.expand(m).idup;
+    return found;
+  }
+
+  auto all = unzipped(none, null);
+  assert(all.length == 4 && all["i18n/app_de.properties"].canFind("save=Speichern") && all["i18n/app_de.properties"].startsWith("#XBUT"));
+  assert(parseJsonString(all["b_de.json"])["x"]["save"].get!string == "Speichern");
+  assert(unzipped(f.id, ["fr"]).length == 1);
+
+  // first the post-editing, then the review
+  assert(fails(Kind.conflict, () { p.texts.review(t, save.id, "de", jane); }));
+  p.texts.finishPostEditing(t, save.id, "de", jane);
+  p.texts.sendBack(t, save.id, "de", jane);
+  assert(fails(Kind.conflict, () { p.texts.review(t, save.id, "de", jane); }));
+  p.texts.setTranslation(t, save.id, "de", "Sichern", jane);
+  p.texts.finishPostEditing(t, save.id, "de", jane);
+  save = p.texts.review(t, save.id, "de", jane);
+  assert(translationFor(save.translations, "de").reviewed && !translationFor(save.translations, "fr").reviewed);
+
+  // the same file again: what did not change keeps its translation
+  auto again = p.files.upload(fileFor(project, "i18n/app.properties", "#XBUT,10: on a button\nsave=Save\nbye=See you\nnew=Close\n"));
+  assert(again.id == f.id && p.files.list(t, project.id, jane).length == 2);
+  texts = p.texts.byProject(t, project.id, jane).filter!(x => x.fileId == f.id).array;
+  assert(texts.length == 3 && translationFor(texts.find!(x => x.name == "save")[0].translations, "de").text == "Sichern");
+  assert(texts.find!(x => x.name == "bye")[0].translations.length == 0);
+
+  // everything survives a backup, and nothing remains of a deleted project
+  auto admin = Caller.withScopes("root", [readScope, writeScope, adminScope]);
+  auto backup = p.backups.create(t, false, admin);
+  p.projects.remove(t, project.id, jane);
+  assert(c.repositories.files.findAll(t).length == 0 && c.repositories.texts.findAll(t).length == 0);
+  p.backups.restore(t, backup, admin);
+  assert(p.files.list(t, project.id, jane).length == 2 && p.texts.byProject(t, project.id, jane).length == 4);
+}
+
+/// Documents: languages that are recognized or named by the file, markup, binary content, expiry.
+unittest {
+  auto c = container();
+  auto p = c.ports;
+  TranslateDocumentRequest r = {tenantId: t, caller: jane, targetLanguage: "de", contentType: "text/html",
+    content: "<p title=\"Save\">Please save the changes before you <b>cancel</b> this.</p><script>Save</script>"};
+  auto d = p.translate.translateDocument(r);
+  assert(d.sourceLanguage == "en" && d.translatedContent.endsWith("</p><script>Save</script>") && d.translatedContent.canFind("<b>"));
+  r.content = "12345";
+  assert(fails(Kind.invalid, () { p.translate.translateDocument(r); }), "no language");
+  TranslateDocumentRequest x = {tenantId: t, caller: jane, contentType: "application/x-xliff+xml", content: xliff.replace("Abbrechen", "")};
+  d = p.translate.translateDocument(x);
+  assert(d.sourceLanguage == "en" && d.targetLanguage == "de" && d.translatedContent.canFind("<target"));
+
+  JobInput i = {jobType: "document", targetLanguage: "de", content: "Please save the changes before you cancel this.", temporary: true};
+  auto job = p.jobs.create(createCommand(t, jane, "", i));
+  assert(job.sourceLanguage == "en" && job.temporary);
+  p.jobs.processPending(t, 0, jane);
+  auto old = c.repositories.jobs.findById(t, job.id);
+  assert(old.status == JobStatus.completed);
+  old.createdAt -= 4L * 24 * 3600 * 10_000_000;
+  c.repositories.jobs.save(old);
+  auto later = container();
+  later.repositories.jobs.save(old);
+  later.ports.jobs.processPending(t, 0, jane);
+  assert(later.repositories.jobs.findById(t, job.id).isNull, "deleted after three days");
+}

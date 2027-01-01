@@ -104,6 +104,12 @@ struct RelatedView {
 }
 
 /// The translation of a text into one target language.
+struct FileView {
+  string id;
+  string name;
+  string details;
+}
+
 struct TranslationView {
   string language;
   string languageName;
@@ -112,7 +118,8 @@ struct TranslationView {
   string provider;
   int quality;
   int glossaryHits;
-  bool reviewed;
+  string state; /// TranslationState
+  bool sendable; /// back to the post-editing
   bool tooLong;
   long translatedAt;
 }
@@ -333,9 +340,9 @@ class WebPage {
       return "bg-green-lt";
     case "failed", "error", "critical", "poor":
       return "bg-red-lt";
-    case "suspended", "warning", "partial", "adequate":
+    case "suspended", "warning", "partial", "adequate", "inPostEditing":
       return "bg-orange-lt";
-    case "pending", "processing", "inProgress", "info":
+    case "pending", "processing", "inProgress", "info", "inReview":
       return "bg-blue-lt";
     default:
       return "bg-secondary-lt";

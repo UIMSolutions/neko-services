@@ -37,7 +37,7 @@ GlossaryEntry[] applicableEntries(const GlossaryEntry[] entries, string sourceLa
     if (primaryLanguage(e.sourceLanguage) != primaryLanguage(sourceLanguage)
         || primaryLanguage(e.targetLanguage) != primaryLanguage(targetLanguage))
       continue;
-    if (e.domainName.length > 0 && e.domainName != domainName)
+    if (!domainApplies(e.domainName, domainName))
       continue;
     if (!e.mandatory && provider != TranslationProvider.companyMltr)
       continue;

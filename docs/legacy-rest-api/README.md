@@ -1,5 +1,7 @@
 # Legacy REST v1 contracts
 
+For the Systems, Modeller and Portals applications, see the [legacy server declarations](../legacy-servers/README.md).
+
 [Source snapshot](https://github.com/UIMSolutions/uim-rest-api/tree/292a124179071ea48913c9ec3407ad5a903e47b3/source/uim/rest/api) · [Interfaces](interfaces.csv) · [Operation declarations](operations.csv)
 
 The 2019 library describes interfaces for vibe.d 0.8.5. This inventory is a migration aid. It registers no routes and makes no claim of wire compatibility.

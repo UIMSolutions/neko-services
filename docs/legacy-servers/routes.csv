@@ -1,0 +1,53 @@
+source,line,kind,path,handler,entity,review,candidate
+server-systems,19,GET,/system,uimSystemIndex,,portal,
+server-systems,21,family,/system/accounts,uimSystemAccounts,SystemAccount,authentication,
+server-systems,22,family,/system/apps,uimSystemApps,SystemApp,management,
+server-systems,23,family,/system/groups,uimSystemGroups,SystemGroup,directory,
+server-systems,24,family,/system/logins,uimSystemLogins,SystemLogin,authentication,
+server-systems,25,family,/system/organizations,uimSystemOrganizations,SystemOrganization,directory,
+server-systems,26,family,/system/passwords,uimSystemPasswords,SystemPassword,authentication,
+server-systems,27,family,/system/passwordrules,uimSystemPasswordRules,SystemPasswordRule,authentication,
+server-systems,28,family,/system/requests,uimSystemRequests,SystemRequest,review,
+server-systems,29,family,/system/rights,uimSystemRights,SystemRight,authorization,GET /api/v1/rights
+server-systems,30,family,/system/roles,uimSystemRoles,SystemRole,authorization,GET /roles
+server-systems,31,family,/system/sessions,uimSystemSessions,SystemSession,authentication,
+server-systems,32,family,/system/sites,uimSystemSites,SystemSite,portal,GET /sites
+server-systems,33,family,/system/tenants,uimSystemTenants,SystemTenant,provisioning,
+server-systems,34,family,/system/users,uimSystemUsers,SystemUser,directory,GET /users
+server-systems,37,GET,/,uimIndex,,portal,GET /
+server-systems,38,GET,/login,uimLoginPage,,authentication,GET /login
+server-systems,39,GET,/login2,uimLogin2Page,,authentication,
+server-systems,40,GET,/register,uimRegister,,authentication,
+server-systems,41,GET,/logout,uimLogout,,authentication,
+server-systems,43,GET,/sites,uimSites,,portal,GET /sites
+server-systems,46,POST,/login_action,uimLoginAction,,authentication,
+server-systems,47,POST,/login2_action,uimLogin2Action,,authentication,
+server-systems,48,POST,/sites/select,uimSiteSelectAction,,portal,
+server-modeller,19,GET,/modeller,uimModellerPage,,uim-developer,
+server-modeller,21,family,/modeller/apis,uimApis,MDLApi,uim-developer,
+server-modeller,22,family,/modeller/apps,uimApps,MDLApp,uim-developer,
+server-modeller,23,family,/modeller/attributes,uimAttributes,MDLAttribute,uim-developer,
+server-modeller,24,family,/modeller/classes,uimClasses,MDLClass,uim-developer,
+server-modeller,25,family,/modeller/components,uimComponents,MDLComponent,uim-developer,
+server-modeller,26,family,/modeller/controls,uimControls,MDLControl,uim-developer,
+server-modeller,27,family,/modeller/elements,uimElements,MDLElement,uim-developer,
+server-modeller,28,family,/modeller/entities,uimEntities,MDLEntity,uim-developer,
+server-modeller,30,family,/modeller/interfaces,uimInterfaces,MDLInterface,uim-developer,
+server-modeller,31,family,/modeller/libraries,uimLibraries,MDLLibrary,uim-developer,
+server-modeller,32,family,/modeller/methods,uimMethods,MDLMethod,uim-developer,
+server-modeller,33,family,/modeller/models,uimModels,MDLModel,uim-developer,
+server-modeller,34,family,/modeller/modules,uimModules,MDLModule,uim-developer,
+server-modeller,35,family,/modeller/packages,uimPackages,MDLPackage,uim-developer,
+server-modeller,38,POST,/modeller/entities/actions/attributes/add,uimAddAttributesToEntityAction,,uim-developer,
+server-modeller,39,POST,/modeller/entities/actions/attributes/remove,uimRemoveAttributesFromEntityAction,,uim-developer,
+server-modeller,42,GET,/,uimIndex,,portal,GET /
+server-modeller,43,GET,/login,uimLoginPage,,authentication,GET /login
+server-modeller,44,GET,/login2,uimLogin2Page,,authentication,
+server-modeller,45,GET,/register,uimRegister,,authentication,
+server-modeller,46,GET,/logout,uimLogout,,authentication,
+server-modeller,47,GET,/server,uimServer,,review,
+server-modeller,48,GET,/sites,uimSites,,portal,GET /sites
+server-modeller,51,POST,/login_action,uimLoginAction,,authentication,
+server-modeller,52,POST,/login2_action,uimLogin2Action,,authentication,
+server-modeller,53,POST,/sites/select,uimSiteSelectAction,,portal,
+server-portals,54,dynamic-GET,/{lowercase-class}*,DataController,,portal,

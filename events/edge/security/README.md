@@ -2,11 +2,11 @@
 
 ## Embedded service publication (experimental)
 
-The optional neko-protected-events DUB package consumes the unmerged
-[Security Foundation reference core](https://github.com/UIMSolutions/neko-security-foundation/tree/e8881f8b18ef446848446013722b1b2c861eee3d).
+The optional neko-protected-events DUB package consumes the pinned
+[Security Foundation reference core](https://github.com/UIMSolutions/neko-security-foundation/tree/553ce710eca03dfd5037ed09634c19b939a7ab2f).
 Use that exact revision in a sibling neko-security-foundation checkout next to
 neko-services. Test with current LDC using `dub test --compiler=ldc2` here.
-No draft code is linked into the standalone HTTP application.
+No Security Foundation code is linked into the standalone HTTP application.
 
 Construct ProtectedPublisher once per trusted tenant, domain and topic.
 Keep the raw bus and security administrator inaccessible to callers.
@@ -56,3 +56,19 @@ Each new invocation resolves the directory once. Do not mix configuration modes.
 The loopback handshake test uses ephemeral certificates and exercises the Python
 SSL context. Kafka uses its own client library. Test broker-specific PKI, ACLs
 and revocation separately.
+
+## Authenticated audit option
+
+Use ProtectedPublisher.withLedger to supply a dedicated 32-byte key and a
+trusted IAuditLedger. Back this interface with atomic compare-and-append and
+an independently protected checkpoint for each stream. The stream is the
+tenant, domain and topic resource ID. Store the exact UTF-8 JSON line including
+its newline alongside the seal. To verify, recompute its uppercase SHA-256
+hex digest and compare it with seal.operation, then call verifyAudit with
+the trusted start and end cursors. Keep the key and checkpoint separate
+from the log. Never use the fixture key or in-memory test ledger in deployment.
+
+The ledger replaces local JSONL in this mode. If an attempt cannot be recorded
+the operation is denied. A failed result record after publication means the
+outcome must be reconciled. The current implementation provides a ledger port,
+not a deployed immutable storage service. Default JSONL remains unchanged.

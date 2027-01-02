@@ -16,6 +16,8 @@ jobs:
         run: |
           python3 tools/check_service_package_paths.py
           python3 -m unittest discover -s tools -p 'test_check_service_package_paths.py'
+      - name: Check legacy server declarations against Portal
+        run: python3 -m unittest discover -s tools -p 'test_legacy_servers.py'
       - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
         with:
           compiler: ldc-latest

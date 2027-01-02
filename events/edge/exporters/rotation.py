@@ -17,7 +17,9 @@ def leaf(name, usage):
     directory = root / name
     directory.mkdir()
     (directory / "ca.pem").write_bytes((root / "ca.pem").read_bytes())
-    extension = "extendedKeyUsage=" + usage + "\n"
+    extension = ("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n"
+                 "authorityKeyIdentifier=keyid:always\nsubjectKeyIdentifier=hash\n"
+                 "extendedKeyUsage=" + usage + "\n")
     if usage == "serverAuth":
         extension += "subjectAltName=IP:127.0.0.1\n"
     (directory / "extensions").write_text(extension)
@@ -37,13 +39,18 @@ def receive():
 def verify(endpoint, expected):
     future = pool.submit(receive)
     with socket.create_connection((endpoint.host, endpoint.port), timeout=5) as conn:
-        with endpoint.tls().wrap_socket(conn, server_hostname=endpoint.host):
+        context = endpoint.tls()
+        context.verify_flags |= ssl.VERIFY_X509_STRICT
+        with context.wrap_socket(conn, server_hostname=endpoint.host):
             assert future.result(timeout=5) == expected
 
 
 with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener, ThreadPoolExecutor(1) as pool:
     root = Path(tmp)
     openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+            "-addext", "basicConstraints=critical,CA:TRUE,pathlen:0",
+            "-addext", "keyUsage=critical,keyCertSign,cRLSign",
+            "-addext", "subjectKeyIdentifier=hash",
             "-subj", "/CN=test-ca", "-keyout", "ca.key", "-out", "ca.pem")
     leaf("server", "serverAuth")
     leaf("worker1", "clientAuth")
@@ -51,6 +58,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener, ThreadPo
     server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     server.load_cert_chain(root / "server/cert.pem", root / "server/key.pem")
     server.load_verify_locations(root / "ca.pem")
+    server.verify_flags |= ssl.VERIFY_X509_STRICT
     server.verify_mode = ssl.CERT_REQUIRED
     listener.bind(("127.0.0.1", 0))
     listener.listen()

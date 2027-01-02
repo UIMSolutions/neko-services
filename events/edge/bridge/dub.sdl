@@ -1,0 +1,5 @@
+name "neko-key-event-bridge"
+targetType "library"
+license "Apache-2.0"
+dependency "neko-edge-events" path=".."
+dependency "neko-offline-key-relay" path="../../../database/modules/relay"

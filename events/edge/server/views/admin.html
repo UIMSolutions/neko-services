@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neko · Event Bus</title><link rel="stylesheet" href="/tabler.css">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0}'>
+<script defer src="/htmx.js"></script><script defer src="/admin.js"></script></head>
+<body><main class="container py-5"><div class="subheader">Neko Services · Edge</div>
+<h1>Event Bus</h1><form class="card card-body mb-4" hx-get="/groups" hx-target="#groups" hx-params="none" autocomplete="off">
+<label for="token" class="form-label">Administrationsschlüssel</label>
+<div class="input-group"><input class="form-control" id="token" type="password" required autocomplete="off">
+<button class="btn btn-primary" type="submit">Gruppen laden</button></div></form>
+<div role="status" id="groups">Zum Prüfen von Rückständen und gesperrten Nachrichten die Gruppen laden.</div>
+</main></body></html>

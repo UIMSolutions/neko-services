@@ -1,0 +1,45 @@
+name: Edge events
+on:
+  pull_request:
+    paths: ['events/edge/**', 'database/modules/**', 'database/source/**', '.github/workflows/edge-events.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: neko-services
+      - uses: actions/checkout@v4
+        with:
+          repository: UIMSolutions/neko-integration-foundation
+          ref: 89115c4fbac3ae0676bd3cabc1a4e342d86fbde4
+          path: neko-integration-foundation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: UIMSolutions/neko-edge-foundation
+          ref: 8e07bdd1e45f80c4aa288c7bfb7be6d0a03532eb
+          path: neko-edge-foundation
+          persist-credentials: false
+      - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
+        with:
+          compiler: ldc-latest
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.51.0
+      - name: Test broker and offline relay
+        working-directory: neko-services/events/edge
+        run: |
+          dub test --compiler=ldc2
+          (cd bridge && dub test --compiler=ldc2)
+      - name: Test HTTP, SQLite restart and offline administration
+        working-directory: neko-services/events/edge
+        run: |
+          (cd server && dub build --compiler=ldc2)
+          BROWSER_TEST=1 CHROMIUM="$(which google-chrome)" "$RUNNER_TEMP/browser/bin/python" tests/smoke.py

@@ -111,7 +111,8 @@ def brokers():
         from confluent_kafka import Consumer
         from confluent_kafka.admin import AdminClient, NewTopic
         cfg = {"bootstrap.servers": "127.0.0.1:9092"}
-        AdminClient(cfg).create_topics([NewTopic(dest, 1, 1)])[dest].result(timeout=30)
+        admin_client = AdminClient(cfg)
+        admin_client.create_topics([NewTopic(dest, 1, 1)])[dest].result(timeout=30)
         client = Consumer({**cfg, "group.id": "verify", "auto.offset.reset": "earliest"})
         try:
             client.subscribe([dest])

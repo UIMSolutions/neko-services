@@ -1,0 +1,5 @@
+name "neko-protected-events"
+license "Apache-2.0"
+targetType "library"
+dependency "neko-edge-events" path=".."
+dependency "neko-security-foundation" path="../../../../neko-security-foundation"

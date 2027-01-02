@@ -5,6 +5,10 @@ import neko.services.events.edge.ports : EventBus;
 import std.algorithm : all, canFind;
 import std.ascii : isAlphaNum;
 import std.exception : enforce;
+import neko.services.database.persistence.storages.blobs.scoped : ScopedBlobStore;
+import neko.services.database.ports.storages.blobs : addText, getText, putText;
+import std.datetime : Clock;
+import std.conv : to;
 import std.json : J = JSONValue, parseJSON;
 
 @safe:
@@ -13,7 +17,11 @@ import std.json : J = JSONValue, parseJSON;
 struct ExportRules {
     private J[string] routes;
 
-    this(string config, EventBus bus, string[] reserved) {
+    private ScopedBlobStore audit;
+
+    this(string config, EventBus bus, string[] reserved, ScopedBlobStore audit, bool requireLeases) {
+        this.audit = audit;
+        enforce(!requireLeases || config.length, "Missing leased export routes");
         if (!config.length) return;
         try {
             foreach (item; parseJSON(config, 4).arrayNoRef) {
@@ -24,8 +32,13 @@ struct ExportRules {
                 enforce(bus.owns(item["tenant"].str, item["domain"].str));
                 enforce(item["destination"].str.length && item["topic"].str.length &&
                     item["group"].str.length && !protects(item["topic"].str, item["group"].str));
+                if (requireLeases || "validFrom" in item.objectNoRef || "validUntil" in item.objectNoRef) {
+                    auto start = item["validFrom"].integer;
+                    enforce(start > 0 && item["validUntil"].integer > start);
+                }
                 routes[token] = item;
             }
+            enforce(!requireLeases || routes.length);
         } catch (Exception) {
             throw new Exception("Invalid export configuration");
         }
@@ -41,6 +54,24 @@ struct ExportRules {
 
     J execute(EventBus bus, string token, string path, J body) {
         auto rule = routes[token];
+        if ("validUntil" in rule.objectNoRef) {
+            enum watermark = "events/exports-clock";
+            auto now = Clock.currTime().toUnixTime();
+            auto last = audit.exists(watermark) ? audit.getText(watermark, 32).to!long : 0L;
+            bool allowed = now >= last && now >= rule["validFrom"].integer &&
+                now < rule["validUntil"].integer && bus.owns(rule["tenant"].str, rule["domain"].str);
+            if (now > last) audit.putText(watermark, now.to!string);
+            auto entry = J.emptyObject;
+            entry["time"] = now;
+            entry["tenant"] = rule["tenant"];
+            entry["domain"] = rule["domain"];
+            entry["group"] = rule["group"];
+            entry["topic"] = rule["topic"];
+            entry["operation"] = path;
+            entry["leaseValid"] = allowed;
+            audit.addText("events/export-leases.jsonl", entry.toString() ~ "\n");
+            enforce(allowed);
+        }
         foreach (name; ["tenant", "domain", "topic", "group", "broker", "destination"])
             enforce(rule[name].str == body[name].str);
         auto topic = rule["topic"].str, group = rule["group"].str;

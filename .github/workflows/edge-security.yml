@@ -1,0 +1,34 @@
+name: Edge security
+on:
+  pull_request:
+    paths: ['events/edge/**', '.github/workflows/edge-security.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: neko-services
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: UIMSolutions/neko-security-foundation
+          ref: e8881f8b18ef446848446013722b1b2c861eee3d
+          path: neko-security-foundation
+          persist-credentials: false
+      - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
+        with:
+          compiler: ldc-latest
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Test pinned reference core
+        working-directory: neko-security-foundation
+        run: dub test --compiler=ldc2
+      - name: Verify one-shot event publication and offline denial
+        working-directory: neko-services/events/edge/security
+        run: dub test --compiler=ldc2
+      - name: Test mutual TLS identity rotation on loopback
+        run: python3 neko-services/events/edge/exporters/rotation.py

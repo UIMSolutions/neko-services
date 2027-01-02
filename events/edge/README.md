@@ -105,3 +105,7 @@ uses temporary storage and no network. Use a persistent volume for real data.
 ## External brokers
 
 See [optional outbound adapters](exporters/README.md) for NATS JetStream, MQTT 5, Kafka and RabbitMQ. Export is disabled by default.
+
+## Security integration
+
+See [security profiles](security/README.md) for scoped publishing, time-limited exports, audit records and client certificate rotation.

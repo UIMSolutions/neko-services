@@ -101,3 +101,7 @@ by UID 10001 at /data, set BUS_DB=/data/events.db for SQLite, and inject the
 role tokens and scope at runtime. The listener remains on loopback. A client
 must share its network namespace. The isolated smoke test in tests/container.sh
 uses temporary storage and no network. Use a persistent volume for real data.
+
+## External brokers
+
+See [optional outbound adapters](exporters/README.md) for NATS JetStream, MQTT 5, Kafka and RabbitMQ. Export is disabled by default.

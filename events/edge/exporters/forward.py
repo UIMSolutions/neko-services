@@ -4,6 +4,7 @@ import hashlib
 import http.client
 import json
 import logging
+from pathlib import Path
 import os
 import re
 import ssl
@@ -164,12 +165,25 @@ def forward(source, route, endpoint, send=dispatch):
     return "confirmed"
 
 
+def configured_endpoint(env):
+    # Resolve the current generation once. Never mix a new key with an old leaf.
+    if "BROKER_IDENTITY_DIR" in env:
+        if not env["BROKER_IDENTITY_DIR"] or any(k in env for k in ("BROKER_CA", "BROKER_CERT", "BROKER_KEY")):
+            raise ValueError("Ambiguous broker identity")
+        generation = Path(env["BROKER_IDENTITY_DIR"]).resolve(strict=True)
+        files = [generation / name for name in ("ca.pem", "cert.pem", "key.pem")]
+        if not all(p.is_file() and not p.is_symlink() for p in files):
+            raise ValueError("Incomplete identity generation")
+        return Endpoint(env["BROKER_HOST"], int(env["BROKER_PORT"]), *map(str, files))
+    return Endpoint(env["BROKER_HOST"], int(env["BROKER_PORT"]), env["BROKER_CA"],
+                    env["BROKER_CERT"], env["BROKER_KEY"])
+
+
 def main():
     logging.disable(logging.CRITICAL)
     env = os.environ
     source = Source(int(env.get("BUS_PORT", "8097")), env["EXPORT_TOKEN"])
-    endpoint = Endpoint(env["BROKER_HOST"], int(env["BROKER_PORT"]), env["BROKER_CA"],
-                        env["BROKER_CERT"], env["BROKER_KEY"])
+    endpoint = configured_endpoint(env)
     return forward(source, json.loads(env["EXPORT_ROUTE"]), endpoint)
 
 

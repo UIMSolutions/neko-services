@@ -82,7 +82,10 @@ int main() {
     scope(exit) db.close();
     db.claim();
     EventBus bus = new EdgeLog(new ScopedBlobStore(db, "events/" ~ tenant), required("BUS_DOMAIN"), keep);
-    auto rules = ExportRules(environment.get("BUS_EXPORT_ROUTES", ""), bus, [producer, consumer, admin]);
+    auto leaseMode = environment.get("BUS_REQUIRE_LEASES", "0");
+    enforce(leaseMode == "0" || leaseMode == "1", "Invalid lease mode");
+    auto rules = ExportRules(environment.get("BUS_EXPORT_ROUTES", ""), bus,
+        [producer, consumer, admin], new ScopedBlobStore(db, "events/" ~ tenant), leaseMode == "1");
     auto settings = new HTTPServerSettings;
     settings.bindAddresses = ["127.0.0.1"];
     settings.port = environment.get("BUS_PORT", "8097").to!ushort;

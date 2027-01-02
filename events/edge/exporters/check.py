@@ -18,6 +18,7 @@ ports = dict(nats=4222, kafka=9092, amqp=5672, mqtt=1883)
 endpoint = Endpoint("127.0.0.1", ports[broker], "", "", "", local_test=True)
 route = dict(tenant="Alpha", domain="local", topic="stock/change", group="export1",
              broker=broker, destination="stock.change")
+expired = secrets.token_hex(24)
 token, admin, producer, consumer = [secrets.token_hex(24) for _ in range(4)]
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
@@ -29,7 +30,7 @@ def api(path, auth, status=200, **values):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     try:
         conn.request("POST", "/v1/" + path,
-                     json.dumps(dict(topic=route["topic"], group=route["group"], **values)),
+                     json.dumps({**dict(topic=route["topic"], group=route["group"]), **values}),
                      {"Content-Type": "application/json", "Authorization": "Bearer " + auth})
         res = conn.getresponse()
         assert res.status == status, (path, res.status, status)
@@ -127,7 +128,11 @@ def brokers():
 with tempfile.TemporaryDirectory() as tmp:
     env = dict(os.environ, BUS_PORT=str(port), BUS_DB=tmp + "/events.db",
                BUS_TENANT="Alpha", BUS_DOMAIN="local", BUS_STORAGE="sqlite",
-               BUS_EXPORT_ROUTES=json.dumps([{**route, "token": token}]),
+               BUS_REQUIRE_LEASES="1",
+               BUS_EXPORT_ROUTES=json.dumps([
+                   {**route, "token": token, "validFrom": int(time.time()) - 60,
+                    "validUntil": int(time.time()) + 600},
+                   {**route, "group": "old", "token": expired, "validFrom": 1, "validUntil": 2}]),
                BUS_ADMIN=admin, BUS_CONSUMER=consumer, BUS_PRODUCER=producer)
     with subprocess.Popen(["./server/neko-event-bus"], env=env) as process:
         try:
@@ -139,6 +144,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     time.sleep(.05)
             else:
                 raise RuntimeError("Server unavailable")
+            api("subscribe", admin, group="old")
+            reject(lambda: Source(port, expired).request("peek", {**route, "group": "old"}))
             assert forward(source, route, endpoint) == "empty"
             api("publish", producer, id="001", payload="Änderung")
             api("peek", consumer, 403)

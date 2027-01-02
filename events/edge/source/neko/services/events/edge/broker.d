@@ -33,7 +33,13 @@ final class EdgeLog : EventBus {
     private ScopedBlobStore store;
     private string domain;
 
-    this(ScopedBlobStore store, string domain) {
+    private long keep;
+
+    /// -1 preserves the entire history. A nonnegative value retains this
+    /// many acknowledged payloads behind the slowest group.
+    this(ScopedBlobStore store, string domain, long keep = -1) {
+        enforce(keep >= -1, "Invalid retention");
+        this.keep = keep;
         enforce(store !is null && validName(store.scopeName) && validName(domain), "Invalid scope");
         this.store = store;
         this.domain = domain;
@@ -58,17 +64,76 @@ final class EdgeLog : EventBus {
         validate(bytes);
         auto state = parseJSON(bytes, 10);
         enforce(state["tenant"].str == store.scopeName && state["domain"].str == domain &&
-            state["version"].integer == 1, "Event scope mismatch");
+            (state["version"].integer == 1 || state["version"].integer == 2), "Event scope mismatch");
         foreach (topic, data; state["topics"].objectNoRef) {
             enforce(validName(topic, true), "Invalid topic");
+            auto first = floorOf(data);
+            auto entries = data["events"].arrayNoRef;
+            enforce(first >= 0 && first <= entries.length &&
+                (first == 0 || state["version"].integer == 2), "Invalid replay floor");
+            foreach (i, event; entries) {
+                enforce(event["id"].str.length, "Missing event ID");
+                if (i < first)
+                    enforce(event["digest"].str.length == 64, "Invalid receipt");
+                else
+                    enforce(event["payload"].str.length <= 524288, "Invalid payload");
+            }
             foreach (group, cursor; data["groups"].objectNoRef) {
                 auto pos = cursor["next"].integer;
-                enforce(validName(group) && pos >= 0 && pos <= data["events"].arrayNoRef.length &&
+                enforce(validName(group) && pos >= first && pos <= data["events"].arrayNoRef.length &&
                     cursor["attempt"].integer >= 0 && cursor["failures"].integer >= 0 &&
                     cursor["failures"].integer <= 3, "Invalid cursor");
             }
         }
         return state;
+    }
+
+    private static long floorOf(J data) {
+        return "first" in data.objectNoRef ? data["first"].integer : 0;
+    }
+
+    private static string fingerprint(string value) {
+        import std.digest.sha : sha256Of;
+        import std.digest : toHexString;
+        return toHexString(sha256Of(value)).idup;
+    }
+
+    private void compact(ref J state, string topic) {
+        if (keep < 0) return;
+        auto data = state["topics"][topic];
+        auto events = data["events"].arrayNoRef;
+        auto first = floorOf(data);
+        long lowest = cast(long)events.length;
+        foreach (cursor; data["groups"].objectNoRef)
+            if (cursor["next"].integer < lowest) lowest = cursor["next"].integer;
+        long stop = lowest - keep;
+        if (stop <= first) return;
+        foreach (index; cast(size_t)first .. cast(size_t)stop) {
+            auto receipt = J.emptyObject;
+            receipt["id"] = events[index]["id"];
+            receipt["digest"] = fingerprint(events[index]["payload"].str);
+            events[index] = receipt;
+        }
+        state["topics"][topic]["first"] = stop;
+        state["topics"][topic]["events"] = J(events);
+        state["version"] = 2;
+    }
+
+    // A short payload can be smaller than its receipt. Reserve that growth
+    // during admission rather than blocking acknowledgments at capacity.
+    private void admit(J state) {
+        size_t growth;
+        if (keep >= 0) {
+            foreach (topic, data; state["topics"].objectNoRef) {
+                growth += 32;
+                auto events = data["events"].arrayNoRef;
+                foreach (event; events[cast(size_t)floorOf(data) .. $]) {
+                    auto n = event["payload"].str.length;
+                    if (n < 64) growth += 64 - n;
+                }
+            }
+        }
+        enforce(state.toString().length + growth <= limit - 65536, "Ingress full");
     }
 
     private void save(J state) {
@@ -88,10 +153,11 @@ final class EdgeLog : EventBus {
         }
         if (group in state["topics"][topic]["groups"].objectNoRef) return;
         auto cursor = J.emptyObject;
-        cursor["next"] = 0;
+        cursor["next"] = floorOf(state["topics"][topic]);
         cursor["attempt"] = 0;
         cursor["failures"] = 0;
         state["topics"][topic]["groups"][group] = cursor;
+        admit(state);
         save(state);
     }
 
@@ -104,7 +170,9 @@ final class EdgeLog : EventBus {
         auto events = state["topics"][topic]["events"].arrayNoRef;
         foreach (i, event; events) {
             if (event["id"].str != id) continue;
-            enforce(event["payload"].str == payload, "Divergent replay");
+            enforce(i < floorOf(state["topics"][topic])
+                ? event["digest"].str == fingerprint(payload)
+                : event["payload"].str == payload, "Divergent replay");
             return cast(long)i;
         }
         auto event = J.emptyObject;
@@ -113,7 +181,7 @@ final class EdgeLog : EventBus {
         events ~= event;
         state["topics"][topic]["events"] = J(events);
         // Reserve room for cursor growth even when ingress reaches capacity.
-        enforce(state.toString().length <= limit - 65536, "Ingress full");
+        admit(state);
         save(state);
         return cast(long)events.length - 1;
     }
@@ -145,6 +213,13 @@ final class EdgeLog : EventBus {
         cursor["failures"] = accepted ? 0L : failures + 1;
         if (accepted) cursor["next"] = offset + 1;
         state["topics"][topic]["groups"][group] = cursor;
+        if (accepted && keep >= 0) {
+            // Legacy snapshots predate the reserved receipt budget. Keep
+            // their payloads if conversion would prevent an acknowledgment.
+            auto previous = state.toString();
+            compact(state, topic);
+            if (state.toString().length > limit) state = parseJSON(previous, 10);
+        }
         save(state);
     }
 
@@ -166,6 +241,7 @@ final class EdgeLog : EventBus {
                 row["topic"] = topic;
                 row["group"] = group;
                 row["next"] = cursor["next"];
+                row["first"] = floorOf(data);
                 row["lag"] = cast(long)data["events"].arrayNoRef.length - cursor["next"].integer;
                 row["dead"] = cursor["failures"].integer == 3;
                 rows ~= row;
@@ -199,4 +275,36 @@ unittest {
     bus.subscribe(t, "one");
     assert(bus.committed(t, "one") == 1 && bus.committed(t, "two") == 0);
     assert(!bus.peek(t, "one").id.length);
+}
+
+unittest {
+    import neko.services.database.persistence.storages.blobs.memory : MemoryBlobStore;
+    import std.exception : assertThrown;
+    import std.algorithm : canFind;
+    auto disk = new MemoryBlobStore;
+    auto store = new ScopedBlobStore(disk, "sites/a");
+    auto bus = new EdgeLog(store, "blue");
+    enum t = "items/posted";
+    bus.subscribe(t, "fast");
+    bus.subscribe(t, "slow");
+    bus.publish(t, "a", "removed-value");
+    bus.publish(t, "b", "retained-value");
+    bus = new EdgeLog(store, "blue", 1);
+    bus.settle(t, "fast", 0, 0, true);
+    bus.settle(t, "fast", 1, 1, true);
+    foreach (i; 0 .. 3) bus.settle(t, "slow", 0, i, false);
+    assert(bus.peek(t, "slow").payload == "removed-value");
+    bus.retry(t, "slow", 0);
+    bus.settle(t, "slow", 0, 3, true);
+    assert(store.getText(EdgeLog.path).canFind("removed-value"));
+    bus.settle(t, "slow", 1, 4, true);
+    assert(!store.getText(EdgeLog.path).canFind("removed-value"));
+    bus = new EdgeLog(store, "blue");
+    assert(bus.publish(t, "a", "removed-value") == 0);
+    assertThrown(bus.publish(t, "a", "changed"));
+    bus.subscribe(t, "new");
+    assert(bus.committed(t, "new") == 1);
+    assert(bus.peek(t, "new").payload == "retained-value");
+    assert(bus.publish(t, "c", "next") == 2);
+    assert(bus.peek(t, "fast").offset == 2);
 }

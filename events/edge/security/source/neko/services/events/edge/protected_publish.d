@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 module neko.services.events.edge.protected_publish;
 
+import neko.security.audit : AuditCursor, AuditEntry, sealAudit;
 import neko.security.administrator : PolicyAdministrator;
 import neko.security.domain;
 import neko.security.enforcement;
@@ -12,6 +13,13 @@ import std.exception : enforce;
 import std.json : J = JSONValue;
 
 @safe:
+
+/// Trusted implementation atomically appends the exact JSON line and seal
+/// against the expected cursor. Protect the current cursor outside log storage.
+interface IAuditLedger {
+    bool current(string stream, out AuditCursor cursor);
+    bool append(string line, AuditEntry seal, AuditCursor expected);
+}
 
 /// Canonical scope includes the tenant because SecurityContext has no tenant field.
 string publishResource(string tenant, string domain, string topic) {
@@ -31,6 +39,19 @@ final class ProtectedPublisher {
     private OperationScope binding;
     private string topic;
     private bool busy;
+    private IAuditLedger ledger;
+    private immutable(ubyte)[] key;
+
+    /// Opt in at composition time. An unavailable ledger never falls back to JSONL.
+    static ProtectedPublisher withLedger(EventBus bus, string tenant, string domain,
+            string topic, PolicyAdministrator policy, ITrustedClock clock,
+            ScopedBlobStore audit, IAuditLedger ledger, immutable(ubyte)[] key) {
+        enforce(ledger !is null && key.length == 32, "Invalid audit configuration");
+        auto publisher = new ProtectedPublisher(bus, tenant, domain, topic, policy, clock, audit);
+        publisher.ledger = ledger;
+        publisher.key = key;
+        return publisher;
+    }
 
     this(EventBus bus, string tenant, string domain, string topic, PolicyAdministrator policy,
          ITrustedClock clock, ScopedBlobStore audit) {
@@ -56,7 +77,18 @@ final class ProtectedPublisher {
         row["request"] = context.requestId.value;
         row["subject"] = context.subject.id.value;
         row["status"] = status;
-        audit.addText("events/publish.jsonl", row.toString() ~ "\n");
+        auto line = row.toString() ~ "\n";
+        if (ledger is null) {
+            audit.addText("events/publish.jsonl", line);
+            return;
+        }
+        import std.digest.sha : sha256Of;
+        import std.digest : toHexString;
+        AuditCursor before;
+        enforce(ledger.current(binding.resourceId, before), "Missing audit cursor");
+        auto seal = sealAudit(key, before, binding.resourceId, context.requestId.value,
+            toHexString(sha256Of(line)).idup, status, now);
+        enforce(ledger.append(line, seal, before), "Audit commit failed");
     }
 
     private static final class Write : IProtectedOperation {
@@ -155,6 +187,38 @@ unittest {
     other.resource.id = ResourceId.fromValue(publishResource("B", "blue", topic));
     assert(publisher.publish(other, proofs, "2", "blocked") == EnforcementStatus.denied);
     assert(publisher.publish(ctx, PresentedProofs.init, "2", "blocked") == EnforcementStatus.denied);
+    final class Ledger : IAuditLedger {
+        AuditEntry[] entries;
+        AuditCursor tip;
+        bool writable = true;
+        bool current(string stream, out AuditCursor cursor) {
+            cursor = tip;
+            return true;
+        }
+        bool append(string line, AuditEntry seal, AuditCursor expected) {
+            import std.digest.sha : sha256Of;
+            import std.digest : toHexString;
+            if (!writable || expected != tip || toHexString(sha256Of(line)) != seal.operation)
+                return false;
+            entries ~= seal;
+            tip = seal.cursor;
+            return true;
+        }
+    }
+    import neko.security.audit : verifyAudit;
+    auto ledger = new Ledger;
+    auto key = new immutable(ubyte)[32];
+    auto sealed = ProtectedPublisher.withLedger(bus, "A", "blue", topic, admin,
+        clock, store, ledger, key);
+    ctx.requestId = RequestId.fromValue("ledger");
+    assert(sealed.publish(ctx, proofs, "1", "sensitive") == EnforcementStatus.completed);
+    assert(ledger.entries.length == 2 && verifyAudit(key, resource, AuditCursor.init,
+        ledger.entries, ledger.tip));
+    ledger.entries[1].outcome = "denied";
+    assert(!verifyAudit(key, resource, AuditCursor.init, ledger.entries, ledger.tip));
+    ledger.writable = false;
+    ctx.requestId = RequestId.fromValue("fail-closed");
+    assert(sealed.publish(ctx, proofs, "2", "blocked") == EnforcementStatus.denied);
     clock.time = 1200;
     assert(publisher.publish(ctx, proofs, "2", "blocked") == EnforcementStatus.denied);
     bus.settle(topic, "check", 0, 0, true);

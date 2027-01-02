@@ -17,13 +17,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: UIMSolutions/neko-security-foundation
-          ref: e8881f8b18ef446848446013722b1b2c861eee3d
+          ref: 553ce710eca03dfd5037ed09634c19b939a7ab2f
           path: neko-security-foundation
           persist-credentials: false
       - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
         with:
           compiler: ldc-latest
-      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libssl-dev
       - name: Test pinned reference core
         working-directory: neko-security-foundation
         run: dub test --compiler=ldc2

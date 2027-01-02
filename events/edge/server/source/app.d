@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 module app;
+import exports : ExportRules;
 
 import neko.services.events.edge.broker;
 import neko.services.database.persistence.storages.blobs.sqlite;
@@ -81,6 +82,7 @@ int main() {
     scope(exit) db.close();
     db.claim();
     EventBus bus = new EdgeLog(new ScopedBlobStore(db, "events/" ~ tenant), required("BUS_DOMAIN"), keep);
+    auto rules = ExportRules(environment.get("BUS_EXPORT_ROUTES", ""), bus, [producer, consumer, admin]);
     auto settings = new HTTPServerSettings;
     settings.bindAddresses = ["127.0.0.1"];
     settings.port = environment.get("BUS_PORT", "8097").to!ushort;
@@ -112,6 +114,18 @@ int main() {
         bool isAdmin = auth == "Bearer " ~ admin;
         bool isProducer = auth == "Bearer " ~ producer;
         bool isConsumer = auth == "Bearer " ~ consumer;
+        if (req.method == HTTPMethod.POST && (path == "/v1/export/peek" || path == "/v1/export/confirm")) {
+            import std.algorithm : startsWith;
+            if (!auth.startsWith("Bearer ") || !rules.known(auth[7 .. $]))
+                return res.writeBody("Unauthorized", 401, "text/plain");
+            try {
+                auto body = parseJSON(req.bodyReader.readAllUTF8(false, 1048576), 4);
+                auto result = rules.execute(bus, auth[7 .. $], path, body);
+                return res.writeBody(result.toString(), "application/json");
+            } catch (Exception) {
+                return res.writeBody("Export rejected", 409, "text/plain");
+            }
+        }
         if (!isAdmin && !isProducer && !isConsumer)
             return res.writeBody("Unauthorized", 401, "text/plain");
         try {
@@ -129,6 +143,8 @@ int main() {
             }
             auto body = parseJSON(req.bodyReader.readAllUTF8(false, 1048576), 4);
             auto topic = body["topic"].str;
+            if (isConsumer && rules.protects(topic, body["group"].str))
+                return res.writeBody("Forbidden", 403, "text/plain");
             auto reply = J.emptyObject;
             if (isAdmin && path == "/v1/subscribe")
                 bus.subscribe(topic, body["group"].str);

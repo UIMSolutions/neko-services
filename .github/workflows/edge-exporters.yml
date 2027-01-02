@@ -1,0 +1,33 @@
+name: Edge broker exports
+on:
+  pull_request:
+    paths: ['events/edge/**', '.github/workflows/edge-exporters.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        broker: [nats, mqtt, kafka, amqp]
+    defaults:
+      run:
+        working-directory: events/edge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@4c99aa991ce7d19dd3064de0a4f2f6b2f152e2d7
+        with:
+          compiler: ldc-latest
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+          python3 -m venv "$RUNNER_TEMP/sdk"
+          "$RUNNER_TEMP/sdk/bin/pip" install -r exporters/requirements.txt
+          (cd server && dub build --compiler=ldc2)
+      - name: Publish and independently read back one event
+        run: |
+          source "$RUNNER_TEMP/sdk/bin/activate"
+          bash exporters/live.sh "${{ matrix.broker }}"

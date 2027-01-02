@@ -61,9 +61,12 @@ final class PostgresBlobStore : IBlobStore {
     private enum lockKey = "7301815";
     private PGconn* connection;
     private bool owner, inTransaction;
+    private bool reconnect;
 
     /// `url`: postgresql://user:password@host:5432/database?sslmode=require
-    this(string url) @trusted {
+    /// Disable reconnect for snapshot writers that must not continue after losing a session lock.
+    this(string url, bool reconnect = true) @trusted {
+        this.reconnect = reconnect;
         enforce(url.length, "HDB_STORAGE=postgres needs HDB_POSTGRES_URL");
         loadLibrary();
         const(char*)[4] names = ["connect_timeout".ptr, "application_name".ptr, "dbname".ptr, null];
@@ -198,12 +201,16 @@ final class PostgresBlobStore : IBlobStore {
         // A lost connection is opened again before the statement. A statement that failed on the way is not repeated:
         // it may have been executed, and an append would count twice.
         if (PQstatus(connection) != 0 && !inTransaction) {
+            enforce(reconnect, "Storage session lost, restart the writer");
             PQreset(connection);
             if (owner && PQstatus(connection) == 0) {
                 auto again = PQexecParams(connection, "SELECT 1 WHERE pg_try_advisory_lock(" ~ lockKey ~ ")", 0, null, null, null, null, 1);
                 scope (exit)
                     PQclear(again);
-                enforce(PQntuples(again) == 1, "PostgreSQL: another process took over the storage");
+                if (again is null || PQntuples(again) != 1) {
+                    close();
+                    throw new Exception("PostgreSQL: another process took over the storage");
+                }
             }
         }
         auto result = execute();

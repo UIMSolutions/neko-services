@@ -3,6 +3,8 @@ module app;
 
 import neko.services.events.edge.broker;
 import neko.services.database.persistence.storages.blobs.sqlite;
+import neko.services.database.persistence.storages.blobs.postgres;
+import neko.services.database.ports.storages.blobs : IBlobStore;
 import neko.services.database.persistence.storages.blobs.scoped;
 import vibe.http.server;
 import vibe.stream.operations : readAllUTF8;
@@ -39,6 +41,32 @@ string required(string name) {
     return value;
 }
 
+private IBlobStore openStore() {
+    auto kind = environment.get("BUS_STORAGE", "sqlite");
+    if (kind == "sqlite") {
+        enforce(!environment.get("BUS_POSTGRES_URL", "").length, "Unexpected PostgreSQL configuration");
+        auto file = required("BUS_DB");
+        enforce(file != ":memory:", "Persistent SQLite path required");
+        return new SqliteBlobStore(file);
+    }
+    enforce(kind == "postgres" && !environment.get("BUS_DB", "").length, "Invalid storage configuration");
+    auto url = required("BUS_POSTGRES_URL");
+    try return new PostgresBlobStore(url, false);
+    catch (Exception) throw new Exception("PostgreSQL unavailable");
+}
+
+private string metrics(EventBus bus) {
+    long groups, lag, blocked;
+    foreach (row; parseJSON(bus.status()).arrayNoRef) {
+        ++groups;
+        lag += row["lag"].integer;
+        if (row["dead"].boolean) ++blocked;
+    }
+    return "neko_event_groups " ~ groups.to!string ~ "\n" ~
+        "neko_event_group_lag " ~ lag.to!string ~ "\n" ~
+        "neko_event_quarantined_groups " ~ blocked.to!string ~ "\n";
+}
+
 int main() {
     auto producer = required("BUS_PRODUCER"), consumer = required("BUS_CONSUMER"),
         admin = required("BUS_ADMIN");
@@ -47,12 +75,12 @@ int main() {
     enforce(producer != consumer && admin != consumer && admin != producer, "Use distinct tokens");
     auto tenant = required("BUS_TENANT");
     enforce(tenant.all!isAlphaNum, "Invalid tenant");
-    auto file = required("BUS_DB");
-    enforce(file != ":memory:", "Persistent SQLite path required");
-    auto db = new SqliteBlobStore(file);
+    auto keep = environment.get("BUS_RETAIN_ACKED", "-1").to!long;
+    enforce(keep >= -1, "Invalid retention");
+    auto db = openStore();
     scope(exit) db.close();
     db.claim();
-    EventBus bus = new EdgeLog(new ScopedBlobStore(db, "events/" ~ tenant), required("BUS_DOMAIN"));
+    EventBus bus = new EdgeLog(new ScopedBlobStore(db, "events/" ~ tenant), required("BUS_DOMAIN"), keep);
     auto settings = new HTTPServerSettings;
     settings.bindAddresses = ["127.0.0.1"];
     settings.port = environment.get("BUS_PORT", "8097").to!ushort;
@@ -64,6 +92,15 @@ int main() {
         auto path = req.requestPath.toString();
         if (req.method == HTTPMethod.GET) {
             switch (path) {
+                case "/live": return res.writeBody("ok", "text/plain");
+                case "/ready":
+                    try {
+                        db.ping();
+                        bus.status();
+                    } catch (Exception) {
+                        return res.writeBody("unavailable", 503, "text/plain");
+                    }
+                    return res.writeBody("ready", "text/plain");
                 case "/": return res.writeBody(import("admin.html"), "text/html; charset=utf-8");
                 case "/admin.js": return res.writeBody(import("admin.js"), "application/javascript");
                 case "/htmx.js": return res.writeBody(import("htmx.min.js"), "application/javascript");
@@ -78,6 +115,8 @@ int main() {
         if (!isAdmin && !isProducer && !isConsumer)
             return res.writeBody("Unauthorized", 401, "text/plain");
         try {
+            if (isAdmin && req.method == HTTPMethod.GET && path == "/metrics")
+                return res.writeBody(metrics(bus), "text/plain; version=0.0.4");
             if (isAdmin && req.method == HTTPMethod.GET && path == "/groups")
                 return res.writeBody(groups(bus), "text/html; charset=utf-8");
             if (isAdmin && req.method == HTTPMethod.GET && path == "/v1/status")

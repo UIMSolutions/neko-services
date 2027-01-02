@@ -1,0 +1,11 @@
+# Build server/neko-event-bus on a compatible Linux runner before packaging.
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl libpq5 libsqlite3-0 libssl3t64 libgcc-s1 libzstd1 zlib1g \
+    && rm -rf /var/lib/apt/lists/* \
+    && install -d -o 10001 -g 10001 -m 0700 /data
+COPY --chmod=0555 neko-event-bus /usr/local/bin/neko-event-bus
+USER 10001:10001
+WORKDIR /data
+HEALTHCHECK --interval=15s --timeout=4s --retries=3 CMD curl --fail --silent --max-time 3 "http://127.0.0.1:${BUS_PORT:-8097}/ready" || exit 1
+ENTRYPOINT ["/usr/local/bin/neko-event-bus"]

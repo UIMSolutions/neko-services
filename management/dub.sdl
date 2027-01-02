@@ -10,7 +10,7 @@ dependency "uim-domains:management" version="~>0.2.4"
 
 dependency "uim-foundation" version="~>0.3.0"  
 dependency "uim-framework" version="~>26.12.4"
-dependency "neko-services:service" path="../.."
+dependency "neko-services:service" path=".."
 targetPath "build"
 sourcePaths "source"
 importPaths "source"

@@ -1,0 +1,22 @@
+//- Error page without a session (no layout, no user data).
+doctype html
+html(lang=page.lang, data-bs-theme=page.themeAttr)
+  head
+    meta(charset="utf-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1")
+    title #{page.t("error.title")} · #{page.t("app.name")}
+    link(rel="icon", href="data:,")
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css", rel="stylesheet")
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/tabler-icons.min.css", rel="stylesheet")
+  body.d-flex.flex-column
+    div.page.page-center
+      div.container-tight.py-4
+        div.empty
+          div.empty-icon
+            i.ti.ti-alert-triangle
+          p.empty-title= page.t("error.title")
+          p.empty-subtitle.text-secondary= page.err
+          div.empty-action
+            a.btn.btn-primary(href=page.url("/login"))
+              i.ti.ti-login-2.me-1
+              | #{page.t("login.title")}

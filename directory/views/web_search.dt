@@ -1,0 +1,33 @@
+extends web_layout
+
+block content
+  form.card.mb-3(action=page.url("/search"), method="get", role="search")
+    div.card-body
+      p.text-secondary= page.t("search.intro")
+      div.input-group
+        input.form-control(type="search", name="q", value=page.searchQuery, placeholder=page.t("search.placeholder"), aria-label=page.t("search.title"), minlength="2", autofocus=page.searchQuery.length == 0)
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-search.me-1
+          | #{page.t("search.submit")}
+  - if (page.searchQuery.length >= 2)
+    - if (hits.length == 0)
+      div.empty
+        div.empty-icon
+          i.ti.ti-mood-empty
+        p.empty-title= page.tf("search.none", page.searchQuery)
+    - else
+      div.mb-2.text-secondary= page.tf("search.results", hits.length, page.searchQuery)
+      div.card
+        div.list-group.list-group-flush
+          - foreach (h; hits)
+            div.list-group-item(id=page.hitAnchor(h))
+              div.row.align-items-center
+                div.col-auto
+                  span(class="avatar " ~ (h.kind == "user" ? "bg-primary-lt" : "bg-azure-lt"))
+                    i(class="ti " ~ (h.kind == "user" ? "ti-user" : "ti-users"))
+                div.col.text-truncate
+                  div.fw-medium.text-truncate= h.title
+                  - if (h.subtitle.length)
+                    div.small.text-secondary.text-truncate= h.subtitle
+                div.col-auto
+                  span.badge= page.t(h.kind == "user" ? "search.user" : "search.group")

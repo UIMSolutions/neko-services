@@ -1,0 +1,17 @@
+//- Header search dropdown (htmx partial). web.js shows the menu when it has items.
+- if (page.searchQuery.length < 2)
+  span.dropdown-item.disabled.small= page.t("search.hint")
+- else if (hits.length == 0)
+  span.dropdown-item.disabled= page.tf("search.none", page.searchQuery)
+- else
+  - foreach (h; hits)
+    a.dropdown-item(href=page.hitUrl(h), role="option")
+      i(class="ti me-2 " ~ (h.kind == "user" ? "ti-user" : "ti-users"))
+      div.text-truncate
+        div.text-truncate= h.title
+        - if (h.subtitle.length)
+          div.small.text-secondary.text-truncate= h.subtitle
+  div.dropdown-divider
+  a.dropdown-item.text-primary(href=page.searchUrl(page.searchQuery))
+    i.ti.ti-arrow-right.me-2
+    | #{page.t("header.allResults")}

@@ -1,0 +1,44 @@
+extends web_layout
+
+block content
+  div.row.row-cards
+    div.col-lg-8
+      div.card
+        div.card-header
+          div
+            h3.card-title= page.t("help.title")
+            div.card-subtitle= page.t("help.intro")
+        div.card-body
+          div#help-faq.accordion
+            - foreach (n; ["1", "2", "3", "4", "5", "6"])
+              div.accordion-item
+                h3.accordion-header(id="help-h" ~ n)
+                  button.accordion-button(type="button", class=n == "1" ? "" : "collapsed", data-bs-toggle="collapse", data-bs-target="#help-a" ~ n, aria-expanded=n == "1" ? "true" : "false", aria-controls="help-a" ~ n)= page.t("help.q" ~ n)
+                div.accordion-collapse.collapse(id="help-a" ~ n, class=n == "1" ? "show" : "", data-bs-parent="#help-faq", aria-labelledby="help-h" ~ n)
+                  div.accordion-body.pt-0= page.t("help.a" ~ n)
+    div.col-lg-4
+      div.card
+        div.card-header
+          h3.card-title
+            i.ti.ti-keyboard.me-1
+            | #{page.t("help.shortcuts")}
+        table.table.table-vcenter.card-table
+          tbody
+            tr
+              td
+                kbd /
+              td= page.t("help.keySearch")
+            tr
+              td
+                kbd [
+              td= page.t("help.keyLeft")
+            tr
+              td
+                kbd ]
+              td= page.t("help.keyRight")
+      div.card.mt-3
+        div.card-body
+          h3.card-title
+            i.ti.ti-lifebuoy.me-1
+            | #{page.t("help.contact")}
+          p.text-secondary.mb-0= page.t("help.contactText")

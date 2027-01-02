@@ -1,0 +1,209 @@
+//- Layout of the self-service web interface: header (search, notifications,
+//- language, theme, user panel), collapsible left navigation and right side panel.
+doctype html
+html(lang=page.lang, data-bs-theme=page.themeAttr, data-theme-pref=page.prefs.theme, data-bs-navbar-position="combined")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1, viewport-fit=cover")
+    title #{page.title} · #{page.t("app.name")}
+    link(rel="icon", href="data:,")
+    //- "auto" theme: resolve before the first paint, no flicker
+    script.
+      (function(){var d=document.documentElement;if(d.dataset.themePref==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches)d.setAttribute("data-bs-theme","dark");})();
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css", rel="stylesheet")
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/tabler-icons.min.css", rel="stylesheet")
+    link(href=page.url("/assets/web.css"), rel="stylesheet")
+    script(src="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/js/tabler.min.js", defer=true)
+    script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js", defer=true)
+    script(src=page.url("/assets/web.js"), defer=true)
+
+  body(class=page.bodyClass, hx-headers=page.csrfHeaders, data-base=page.base)
+    a.visually-hidden-focusable.skip-link(href="#content")= page.t("nav.skip")
+    div.page
+      //- ── left sidebar ───────────────────────────────────────────────
+      aside#sidebar-left.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("nav.main"))
+        div.container-fluid
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label=page.t("nav.toggleLeft"))
+            span.navbar-toggler-icon
+          a.navbar-brand.navbar-brand-autodark(href=page.url("/"))
+            i.ti.ti-address-book.brand-icon
+            span.brand-text= page.t("app.name")
+          div#sidebar-menu.collapse.navbar-collapse
+            ul.navbar-nav.pt-lg-3
+              li(class=page.navClass("dashboard"))
+                a.nav-link(href=page.url("/"), title=page.t("nav.dashboard"))
+                  span.nav-link-icon
+                    i.ti.ti-layout-dashboard
+                  span.nav-link-title= page.t("nav.dashboard")
+              li.nav-section= page.t("nav.account")
+              li(class=page.navClass("profile"))
+                a.nav-link(href=page.url("/profile"), title=page.t("nav.profile"))
+                  span.nav-link-icon
+                    i.ti.ti-user
+                  span.nav-link-title= page.t("nav.profile")
+              li(class=page.navClass("password"))
+                a.nav-link(href=page.url("/password"), title=page.t("nav.password"))
+                  span.nav-link-icon
+                    i.ti.ti-key
+                  span.nav-link-title= page.t("nav.password")
+              li(class=page.navClass("notifications"))
+                a.nav-link(href=page.url("/notifications"), title=page.t("nav.notifications"))
+                  span.nav-link-icon
+                    i.ti.ti-bell
+                  span.nav-link-title= page.t("nav.notifications")
+                  - if (page.unread)
+                    span.badge.bg-red.text-red-fg.ms-auto.nav-badge= page.unread
+              li(class=page.navClass("settings"))
+                a.nav-link(href=page.url("/settings"), title=page.t("nav.settings"))
+                  span.nav-link-icon
+                    i.ti.ti-settings
+                  span.nav-link-title= page.t("nav.settings")
+              li.nav-section= page.t("nav.directory")
+              li(class=page.navClass("search"))
+                a.nav-link(href=page.url("/search"), title=page.t("nav.search"))
+                  span.nav-link-icon
+                    i.ti.ti-search
+                  span.nav-link-title= page.t("nav.search")
+              - if (page.fioriUrl.length)
+                li.nav-item
+                  a.nav-link(href=page.fioriUrl, title=page.t("nav.fiori"))
+                    span.nav-link-icon
+                      i.ti.ti-apps
+                    span.nav-link-title= page.t("nav.fiori")
+              li.nav-section= page.t("nav.support")
+              li(class=page.navClass("help"))
+                a.nav-link(href=page.url("/help"), title=page.t("nav.help"))
+                  span.nav-link-icon
+                    i.ti.ti-help-circle
+                  span.nav-link-title= page.t("nav.help")
+
+      //- ── header ─────────────────────────────────────────────────────
+      header.navbar.navbar-expand-md.d-print-none.app-header
+        div.container-fluid
+          button.btn.btn-icon.btn-ghost-secondary.d-none.d-lg-inline-flex.me-2(type="button", data-toggle-sidebar="left", aria-controls="sidebar-left", aria-label=page.t("nav.toggleLeft"), title=page.t("nav.toggleLeft") ~ " ( [ )")
+            i.ti.ti-layout-sidebar-left-collapse
+          //- search with live suggestions (htmx)
+          form.app-search.me-auto(action=page.url("/search"), method="get", role="search", autocomplete="off")
+            div.input-icon
+              span.input-icon-addon
+                i.ti.ti-search
+              input#header-search.form-control(type="search", name="q", value=page.searchQuery, placeholder=page.t("header.search"), aria-label=page.t("header.searchLabel"), hx-get=page.url("/search/suggest"), hx-trigger="input changed delay:250ms, search", hx-target="#search-suggest", hx-sync="this:replace", aria-controls="search-suggest")
+            div#search-suggest.dropdown-menu.app-search-menu(role="listbox")
+          div.navbar-nav.flex-row.align-items-center.order-md-last
+            //- language
+            div.nav-item.dropdown
+              a.nav-link.px-2(href="#", data-bs-toggle="dropdown", aria-label=page.t("header.language"), title=page.t("header.language"))
+                i.ti.ti-language
+                span.ms-1.text-uppercase.small= page.lang
+              div.dropdown-menu.dropdown-menu-end
+                - foreach (l; page.languages)
+                  a.dropdown-item(href=page.langUrl(l[0]), class=l[0] == page.lang ? "active" : "", lang=l[0], hreflang=l[0])= l[1]
+            //- theme
+            div.nav-item
+              button.nav-link.px-2.btn.btn-link(type="button", data-theme-toggle=true, aria-label=page.t("header.theme"), title=page.t("header.theme"))
+                i.ti.ti-moon.theme-icon-dark
+                i.ti.ti-sun.theme-icon-light
+            //- notifications (refreshed every minute)
+            include web_bell
+            //- right sidebar
+            div.nav-item
+              button.nav-link.px-2.btn.btn-link(type="button", data-toggle-sidebar="right", aria-controls="sidebar-right", aria-label=page.t("nav.toggleRight"), title=page.t("nav.toggleRight") ~ " ( ] )")
+                i.ti.ti-layout-sidebar-right
+            //- user panel
+            div.nav-item.dropdown.ms-2
+              a.nav-link.d-flex.lh-1.p-0.px-2(href="#", data-bs-toggle="dropdown", aria-label=page.t("header.userMenu"))
+                span.avatar.avatar-sm.bg-primary-lt= page.user.initials
+                div.d-none.d-xl-block.ps-2.text-start
+                  div.text-reset= page.user.name
+                  div.mt-1.small.text-secondary= page.user.userName
+              div.dropdown-menu.dropdown-menu-end.dropdown-menu-arrow
+                div.dropdown-header
+                  | #{page.t("user.signedInAs")}
+                  strong.d-block.text-reset.text-truncate= page.user.userName
+                a.dropdown-item(href=page.url("/profile"))
+                  i.ti.ti-user.dropdown-item-icon
+                  | #{page.t("user.profile")}
+                a.dropdown-item(href=page.url("/settings"))
+                  i.ti.ti-settings.dropdown-item-icon
+                  | #{page.t("user.settings")}
+                a.dropdown-item(href=page.url("/password"))
+                  i.ti.ti-key.dropdown-item-icon
+                  | #{page.t("user.password")}
+                div.dropdown-divider
+                form(action=page.url("/logout"), method="post")
+                  input(type="hidden", name="_csrf", value=page.csrf)
+                  button.dropdown-item.text-danger(type="submit")
+                    i.ti.ti-logout.dropdown-item-icon
+                    | #{page.t("user.logout")}
+
+      //- ── content ────────────────────────────────────────────────────
+      div.page-wrapper
+        div.page-header.d-print-none
+          div.container-xl
+            div.row.g-2.align-items-center
+              div.col
+                div.page-pretitle= page.t("app.name")
+                h2.page-title= page.title
+              block actions
+        main#content.page-body(tabindex="-1")
+          div.container-xl
+            - if (page.ok.length)
+              div.alert.alert-success(role="status")
+                div.d-flex
+                  i.ti.ti-circle-check.alert-icon
+                  div= page.ok
+            - if (page.err.length)
+              div.alert.alert-danger(role="alert")
+                div.d-flex
+                  i.ti.ti-alert-circle.alert-icon
+                  div
+                    div= page.err
+                    - if (page.errDetail.length)
+                      div.text-secondary.small.mt-1= page.errDetail
+            block content
+        footer.footer.footer-transparent.d-print-none
+          div.container-xl
+            div.text-secondary.small
+              | #{page.t("common.footer")} ·
+              a.link-secondary.ms-1(href=page.url("/help"))= page.t("nav.help")
+
+      //- ── right sidebar ──────────────────────────────────────────────
+      aside#sidebar-right.app-aside(aria-label=page.t("aside.title"))
+        div.app-aside-header
+          h3.m-0= page.t("aside.title")
+          button.btn-close(type="button", data-toggle-sidebar="right", aria-label=page.t("aside.close"))
+        div.app-aside-body
+          div.card.card-sm.mb-3
+            div.card-body
+              div.d-flex.align-items-center
+                span.avatar.me-3.bg-primary-lt= page.user.initials
+                div.text-truncate
+                  div.fw-bold.text-truncate= page.user.name
+                  div.small.text-secondary.text-truncate= page.user.email.length ? page.user.email : page.user.userName
+              div.mt-3.d-flex.justify-content-between.small
+                span.text-secondary= page.t("dashboard.status")
+                span(class="badge bg-" ~ page.statusColor ~ "-lt")= page.statusText
+              div.mt-2.d-flex.justify-content-between.small
+                span.text-secondary= page.t("dashboard.lastLogin")
+                span= page.ago(page.user.lastLoginAt)
+          h4.app-aside-title= page.t("aside.activity")
+          - if (page.notifications.length == 0)
+            div.small.text-secondary.mb-3= page.t("aside.noActivity")
+          - else
+            ul.list-unstyled.app-activity.mb-3
+              - foreach (n; page.notifications)
+                li.d-flex.mb-2
+                  span(class="avatar avatar-xs me-2 bg-" ~ page.notificationColor(n) ~ "-lt")
+                    i(class="ti " ~ page.notificationIcon(n))
+                  div.small
+                    div= page.notificationText(n)
+                    div.text-secondary= page.ago(n.at)
+          h4.app-aside-title= page.t("aside.quickHelp")
+          ul.small.text-secondary.ps-3
+            li= page.t("help.quick1")
+            li= page.t("help.quick2")
+            li= page.t("help.quick3")
+          a.btn.btn-outline-primary.btn-sm.w-100(href=page.url("/help"))
+            i.ti.ti-help-circle.me-1
+            | #{page.t("help.more")}
+      div.app-aside-backdrop(data-toggle-sidebar="right")

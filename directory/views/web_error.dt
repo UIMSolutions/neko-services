@@ -1,0 +1,12 @@
+extends web_layout
+
+block content
+  div.empty
+    div.empty-icon
+      i.ti.ti-alert-triangle
+    p.empty-title= page.t("error.title")
+    p.empty-subtitle.text-secondary= page.err
+    div.empty-action
+      a.btn.btn-primary(href=page.url("/"))
+        i.ti.ti-arrow-left.me-1
+        | #{page.t("error.back")}

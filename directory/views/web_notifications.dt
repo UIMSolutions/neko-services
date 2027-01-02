@@ -1,0 +1,41 @@
+extends web_layout
+
+block actions
+  - if (page.unread)
+    div.col-auto.ms-auto
+      form(action=page.url("/notifications/read"), method="post")
+        input(type="hidden", name="_csrf", value=page.csrf)
+        input(type="hidden", name="back", value=page.url("/notifications"))
+        button.btn(type="submit")
+          i.ti.ti-checks.me-1
+          | #{page.t("header.markRead")}
+
+block content
+  div.card
+    div.card-header
+      div
+        h3.card-title= page.t("notifications.title")
+        div.card-subtitle= page.t("notifications.intro")
+    - if (all.length == 0)
+      div.empty
+        div.empty-icon
+          i.ti.ti-bell-off
+        p.empty-title= page.t("notifications.empty")
+    - else
+      div.list-group.list-group-flush
+        - foreach (n; all)
+          div.list-group-item
+            div.row.align-items-center
+              div.col-auto
+                span(class="avatar bg-" ~ page.notificationColor(n) ~ "-lt")
+                  i(class="ti " ~ page.notificationIcon(n))
+              div.col
+                div.d-flex.align-items-center
+                  strong= page.notificationText(n)
+                  - if (page.isUnread(n))
+                    span.badge.bg-red-lt.ms-2= page.t("notifications.new")
+                div.small.text-secondary
+                  | #{page.dateTime(n.at)}
+                  - if (n.ipAddress.length)
+                    | · #{page.tf("notifications.from", n.ipAddress)}
+              div.col-auto.small.text-secondary.d-none.d-md-block= page.ago(n.at)

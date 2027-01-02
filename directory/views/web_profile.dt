@@ -1,0 +1,91 @@
+extends web_layout
+
+block actions
+  div.col-auto.ms-auto
+    a.btn(href=page.url("/settings"))
+      i.ti.ti-settings.me-1
+      | #{page.t("nav.settings")}
+
+block content
+  div.row.row-cards
+    div.col-lg-4
+      div.card
+        div.card-body.p-4.text-center
+          span.avatar.avatar-xl.mb-3.bg-primary-lt= page.user.initials
+          h3.m-0.mb-1= page.user.name
+          div.text-secondary= page.orDash(page.user.title)
+          div.mt-3
+            span(class="badge bg-" ~ page.statusColor ~ "-lt")= page.statusText
+        div.d-flex
+          a.card-btn(href=page.url("/password"))
+            i.ti.ti-key.me-2
+            | #{page.t("nav.password")}
+      div.card.mt-3
+        div.card-header
+          h3.card-title= page.t("profile.security")
+        div.card-body
+          dl.row.mb-0
+            dt.col-6.fw-normal.text-secondary= page.t("dashboard.lastLogin")
+            dd.col-6= page.dateTime(page.user.lastLoginAt)
+            dt.col-6.fw-normal.text-secondary= page.t("dashboard.passwordAge")
+            dd.col-6= page.dateTime(page.user.passwordChangedAt)
+            dt.col-6.fw-normal.text-secondary= page.t("profile.policy")
+            dd.col-6.mb-0= page.user.passwordPolicy.length ? page.user.passwordPolicy : page.t("profile.policyDefault")
+    div.col-lg-8
+      div.card
+        div.card-header
+          h3.card-title= page.t("profile.title")
+        div.card-body
+          p.text-secondary= page.t("profile.intro")
+          div.datagrid
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.userName")
+              div.datagrid-content= page.user.userName
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.displayName")
+              div.datagrid-content= page.orDash(page.user.displayName)
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.givenName")
+              div.datagrid-content= page.orDash(page.user.givenName)
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.familyName")
+              div.datagrid-content= page.orDash(page.user.familyName)
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.jobTitle")
+              div.datagrid-content= page.orDash(page.user.title)
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.email")
+              div.datagrid-content
+                - if (page.user.email.length)
+                  a(href="mailto:" ~ page.user.email)= page.user.email
+                - else
+                  | #{page.t("profile.notSet")}
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.language")
+              div.datagrid-content= page.languageName(page.user.preferredLanguage)
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.timezone")
+              div.datagrid-content= page.orDash(page.user.timezone)
+            div.datagrid-item
+              div.datagrid-title= page.t("profile.tenant")
+              div.datagrid-content
+                code= page.user.tenant
+      div.card.mt-3
+        div.card-header
+          h3.card-title= page.t("profile.groups")
+        div.card-body
+          - if (page.user.groups.length + page.user.inheritedGroups.length == 0)
+            div.text-secondary= page.t("profile.noGroups")
+          - else
+            div.tags-list
+              - foreach (g; page.user.groups)
+                span.tag
+                  i.ti.ti-users.me-1
+                  | #{g}
+            - if (page.user.inheritedGroups.length)
+              div.small.text-secondary.mt-3.mb-2= page.t("profile.inherited")
+              div.tags-list
+                - foreach (g; page.user.inheritedGroups)
+                  span.tag.text-secondary
+                    i.ti.ti-hierarchy.me-1
+                    | #{g}

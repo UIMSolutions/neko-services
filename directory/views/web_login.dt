@@ -1,0 +1,56 @@
+//- Sign-in page (no layout: there is no user yet).
+doctype html
+html(lang=page.lang, data-bs-theme=page.themeAttr, data-theme-pref=page.prefs.theme)
+  head
+    meta(charset="utf-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1, viewport-fit=cover")
+    title #{page.t("login.title")} · #{page.t("app.name")}
+    link(rel="icon", href="data:,")
+    script.
+      (function(){var d=document.documentElement;if(d.dataset.themePref==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches)d.setAttribute("data-bs-theme","dark");})();
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css", rel="stylesheet")
+    link(href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/tabler-icons.min.css", rel="stylesheet")
+    link(href=page.url("/assets/web.css"), rel="stylesheet")
+    script(src=page.url("/assets/web.js"), defer=true)
+  body.d-flex.flex-column(data-base=page.base)
+    div.page.page-center
+      div.container.container-tight.py-4
+        div.text-center.mb-4
+          a.navbar-brand.navbar-brand-autodark(href=page.url("/"))
+            i.ti.ti-address-book.brand-icon.me-2
+            span.fs-2= page.t("app.name")
+        div.card.card-md
+          div.card-body
+            h2.h2.text-center.mb-2= page.t("login.title")
+            p.text-center.text-secondary.mb-4= page.t("login.intro")
+            - if (page.ok.length)
+              div.alert.alert-info(role="status")= page.ok
+            - if (page.err.length)
+              div.alert.alert-danger(role="alert")= page.err
+            form(action=page.url("/login"), method="post", autocomplete="on")
+              input(type="hidden", name="next", value=next)
+              - if (askTenant)
+                div.mb-3
+                  label.form-label(for="tenant")= page.t("login.tenant")
+                  input#tenant.form-control(type="text", name="tenant", autocomplete="organization", autocapitalize="none", spellcheck="false")
+                  div.form-hint= page.t("login.tenantHint")
+              div.mb-3
+                label.form-label(for="user")= page.t("login.userName")
+                input#user.form-control(type="text", name="user", value=userName, required=true, autofocus=userName.length == 0, autocomplete="username", autocapitalize="none", spellcheck="false")
+              div.mb-3
+                label.form-label(for="password")= page.t("login.password")
+                div.input-group.input-group-flat
+                  input#password.form-control(type="password", name="password", required=true, autofocus=userName.length > 0, autocomplete="current-password")
+                  span.input-group-text
+                    button.link-secondary.btn.btn-link.p-0(type="button", data-show-password="#password", title=page.t("login.showPassword"), aria-label=page.t("login.showPassword"))
+                      i.ti.ti-eye
+              div.form-footer
+                button.btn.btn-primary.w-100(type="submit")
+                  i.ti.ti-login-2.me-1
+                  | #{page.t("login.submit")}
+        div.text-center.text-secondary.mt-3
+          - foreach (l; page.languages)
+            - if (l[0] == page.lang)
+              strong.mx-2= l[1]
+            - else
+              a.mx-2(href=page.langUrl(l[0]), lang=l[0], hreflang=l[0])= l[1]

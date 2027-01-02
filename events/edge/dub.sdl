@@ -1,0 +1,4 @@
+name "neko-edge-events"
+license "Apache-2.0"
+targetType "library"
+dependency "neko-database-modules:storage" path="../../database/modules"

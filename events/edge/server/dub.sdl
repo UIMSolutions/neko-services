@@ -1,0 +1,6 @@
+name "neko-event-bus"
+targetType "executable"
+dependency "neko-edge-events" path=".."
+dependency "neko-database-modules:sqlite" path="../../../database/modules"
+dependency "vibe-d:http" version="~>0.10.7"
+stringImportPaths "views" "../../../database/desktop/vendor"
